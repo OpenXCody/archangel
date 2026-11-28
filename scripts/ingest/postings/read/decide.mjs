@@ -2,7 +2,7 @@
 // (career.mjs); the department and the text's own words can refuse; where the title
 // could be two careers, the one whose path's skills the text names is taken, and
 // where that is even the answer is null.
-import { readCareerTitle, initialismOption, saysNothing, SAYS_NOTHING } from './career.mjs';
+import { readCareerTitle, initialismOption, saysNothing, generalNameOf, SAYS_NOTHING } from './career.mjs';
 import { assign } from './skills.mjs';
 import { notOursWord } from './vocabulary.mjs';
 
@@ -105,8 +105,11 @@ export function decideCareer(posting, text, vocab) {
       const ours = hits(pick.career, [n.career]);
       if (theirs >= 2 && ours === 0 && (!best || theirs > best.n)) best = { n: theirs, name: n };
       // A branch whose extra word says nothing ("Product Reliability Engineer" beside
-      // "Reliability Engineer") shares the bare title: the text has to say which.
-      if (n.words.length === baseWords.length + 1 && SAYS_NOTHING.has(n.words.find((w) => !baseWords.includes(w)))) {
+      // "Reliability Engineer") shares the bare title: the text has to say which. Not one
+      // whose word is joined to the title by "and" ("Integration and Test Engineer"): that
+      // is a second discipline named beside the first, never the bare title said again. Nor a trade's
+      // general name ("Production Welder" beside "Welder"): which of the two a title is, is that name's rule.
+      if (n.words.length === baseWords.length + 1 && !/ and /i.test(n.name) && !generalNameOf(n, vocab) && SAYS_NOTHING.has(n.words.find((w) => !baseWords.includes(w)))) {
         if (theirs > ours && theirs >= 1) best = { n: theirs + 100, name: n };
         else if (!(ours > theirs)) return none(`could be ${pick.career} or ${n.career}`);
       }

@@ -2418,7 +2418,6 @@
     {
       "skill": "Circuit Simulation",
       "makes": [
-        "LTspice",
         "PSpice",
         "PLECS",
         "Simulink"

@@ -16296,7 +16296,6 @@
       "learned": "Learned at the employer in refining and chemicals, from control vendors' courses.",
       "tools": [
         "Model predictive control software",
-        "Process historians",
         "Step-test tools"
       ]
     },
@@ -17128,8 +17127,7 @@
       "learned": "Chemical engineering degrees (process simulation and design); simulator makers' training.",
       "tools": [
         "Process simulators",
-        "Physical property packages",
-        "Plant data"
+        "Physical property packages"
       ]
     },
     {
@@ -17360,7 +17358,6 @@
       "learned": "The NCEES FE Mechanical (vibrations) and Machine Design PE; aerospace and mechanical engineering degrees.",
       "tools": [
         "Finite element software",
-        "Modal test data",
         "Shock and vibration specifications"
       ]
     },
@@ -17382,8 +17379,7 @@
       "learned": "The NCEES Thermal and Fluid Systems PE (pumps, compressors, turbines); graduate turbomachinery courses.",
       "tools": [
         "Meanline and CFD software",
-        "Rotordynamics software",
-        "Test data"
+        "Rotordynamics software"
       ]
     },
     {
@@ -17393,8 +17389,7 @@
       "learned": "Aerospace engineering degrees (propulsion); learned at the employer.",
       "tools": [
         "Combustion and CFD software",
-        "Thermochemistry codes",
-        "Hot-fire data"
+        "Thermochemistry codes"
       ]
     },
     {
