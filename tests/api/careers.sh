@@ -53,7 +53,8 @@ expect "the links are the file's"                  "$(cat_ 'careers.reduce((n,x)
 expect "a folded title is another name for its career" "CNC Machinist" "$(sql "SELECT o.title FROM occupation_aliases a INNER JOIN occupations o ON o.id = a.canonical_occupation_id WHERE a.alias_text = 'Machinist'")"
 expect "a name that is now a title is nobody's other name" 0 "$(sql "SELECT COUNT(*) FROM occupation_aliases a WHERE EXISTS (SELECT 1 FROM occupations o WHERE lower(o.title) = lower(a.alias_text))")"
 expect "a name that meant another job did not follow" "Injection Molding Operator" "$(sql "SELECT o.title FROM occupation_aliases a INNER JOIN occupations o ON o.id = a.canonical_occupation_id WHERE lower(a.alias_text) = 'molder'")"
-expect "nor did the polisher's"                    0 "$(sql "SELECT COUNT(*) FROM occupation_aliases WHERE lower(alias_text) IN ('deburrer', 'polisher', 'finisher')")"
+expect "nor did the polisher's"                    0 "$(sql "SELECT COUNT(*) FROM occupation_aliases WHERE lower(alias_text) IN ('polisher', 'finisher')")"
+expect "a deburrer is the Deburr Technician since the machining careers were rebuilt (0098)" "Deburr Technician" "$(sql "SELECT o.title FROM occupation_aliases a INNER JOIN occupations o ON o.id = a.canonical_occupation_id WHERE lower(a.alias_text) = 'deburrer'")"
 expect "every career is listed for an industry"    0 "$(sql "SELECT COUNT(*) FROM occupations o WHERE o.title NOT LIKE 'E2E %' AND o.service_company_id IS NULL AND NOT EXISTS (SELECT 1 FROM industry_occupations io WHERE io.occupation_id = o.id)")"
 expect "and no military career is"                 0 "$(sql "SELECT COUNT(*) FROM industry_occupations io INNER JOIN occupations o ON o.id = io.occupation_id WHERE o.service_company_id IS NOT NULL")"
 expect "a link that followed a folded title where it does not fit is gone" 0 "$(sql "SELECT COUNT(*) FROM industry_occupations io INNER JOIN occupations o ON o.id = io.occupation_id WHERE o.title = 'Wafer Fab Operator' AND io.industry = 'Miscellaneous Manufacturing'")"
@@ -85,7 +86,8 @@ OUT=$(req anon GET '/occupations?limit=100')
 expect "every row of the whole list has a home"    true "$(printf '%s' "$OUT" | j 'data.every((c) => c.title.startsWith("E2E") || (c.home && c.home.slug && c.home.name))')"
 check "a domain nobody has is an empty list, not an error" 200 "$(req anon GET '/occupations?domain=not-a-domain')" '"total":0'
 OUT=$(req anon GET '/occupations?domain=machining&search=programmer')
-expect "a domain and a search together"            "CNC Programmer" "$(printf '%s' "$OUT" | j 'data.map((c) => c.title).join("|")')"
+# Since 0098 a "Machinist/Programmer" is the CNC machinist's other name (the machining area's).
+expect "a domain and a search together"            "CNC Programmer|CNC Machinist" "$(printf '%s' "$OUT" | j 'data.map((c) => c.title).join("|")')"
 expect "a search outside the domain finds nothing in it" 0 "$(req anon GET '/occupations?domain=machining&search=welder' | j total)"
 OUT=$(req anon GET /explore/facets)
 expect "the domains that are a career's home, in the taxonomy's order" "$(TAXONOMY="$ROOT/data/skills/taxonomy.json" cat_ '(homes => JSON.parse(require("fs").readFileSync(process.env.TAXONOMY, "utf8")).domains.map((d) => d.slug).filter((slug) => homes.has(slug)).join("|"))(new Set(careers.map((x)=>x.home)))')" "$(printf '%s' "$OUT" | j 'careerDomains.map((d) => d.slug).join("|")')"

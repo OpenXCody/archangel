@@ -863,8 +863,8 @@ function score(split: 'tune' | 'held') {
 // note). The reader's rules changed in one place (decide.mjs: a branch named with "and", "Integration and Test
 // Engineer", does not make a bare "Test Engineer" ambiguous; a trade's general name may be a branch's own title,
 // "Production Welder", and is then no branch that makes the bare "Welder" ambiguous). The careers kept right rose
-// (held 73 where 70 stood before the load, tune 90 where 87), and so did levels, skills found and makes found, and
-// those figures are raised.
+// (held 73 where 70 stood before the load, tune 90 where 87); each figure that stands above its floor now is raised
+// to where it stands.
 // Six figures fell, each for a reason found, and were lowered to it, not past it:
 // - held makes found (11 of 12): n 373, "Equipment Engineer - EPI", is kept now as it was not before, and the ASM
 //   make its title implies is not in its lines;

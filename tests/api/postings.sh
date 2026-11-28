@@ -604,22 +604,22 @@ expect "no other job of the board was touched" '0 0 1' "$(counted "$(last_run ac
 expect "and a visitor no longer finds it among the open jobs" '0' "$(req anon GET "/jobs?companyId=$ACME&q=janitorial" | j total)"
 
 # --- A posting read as another career moves its job ---------------------------------------
-# The board again: 101, a welder's posting until now, is titled "Production Welder III". A production welder is the
-# Production Welder (a career of data/careers/catalogue.json, MIG Welder until 0098), so the same posting is another career's: the job moves to
+# The board again: 101, a welder's posting until now, is titled "TIG Welder III". The title names the branch, so the
+# same posting is another career's whatever its text (boards.mjs says why it is no longer a production welder): the job moves to
 # that career and is named for it, and everything collected of it stays (its number, its level, its skills, its pay).
-MIG=$(sql "SELECT id FROM occupations WHERE title = 'Production Welder'")
+MIG=$(sql "SELECT id FROM occupations WHERE title = 'TIG Welder'")
 WAS=$(job 101 "concat_ws('|', j.id, j.serial, j.level_word, j.pay_min, j.pay_max, (SELECT string_agg(s.name, ', ' ORDER BY s.name) FROM job_skills js JOIN skills s ON s.id = js.skill_id WHERE js.job_id = j.id))")
 boards six
 ingest load postings-e2e-acme >/dev/null
 RW=$(last_run acme)
 expect "one posting changed, and its one job: none added, none closed" '1 1 0 0' "$(counted "$RW" changed jobsChanged jobsAdded jobsClosed | cut -d' ' -f2-)"
-expect "the job is the production welder's now, named for that career, the posted title kept" "Production Welder|$MIG|Production Welder III" "$(job 101 "concat_ws('|', j.title, j.occupation_id, j.posted_as)")"
+expect "the job is the TIG welder's now, named for that career, the posted title kept" "TIG Welder|$MIG|TIG Welder III" "$(job 101 "concat_ws('|', j.title, j.occupation_id, j.posted_as)")"
 expect "the same job: its number, its level, its pay and its skills are as they were" "$WAS" "$(job 101 "concat_ws('|', j.id, j.serial, j.level_word, j.pay_min, j.pay_max, (SELECT string_agg(s.name, ', ' ORDER BY s.name) FROM job_skills js JOIN skills s ON s.id = js.skill_id WHERE js.job_id = j.id))")"
 expect "the line says what changed"          'occupation_id, title' "$(sql "SELECT split_part(detail, 'the posting changed: ', 2) FROM load_log WHERE run_id = $RW AND action = 'changed'")"
 OUT=$(req anon GET /jobs/$J101)
-expect "its page is the production welder's: that career's path, with what the posting names on it" "Production Welder|career $(sql "SELECT count(*) FROM occupation_skills WHERE occupation_id = '$MIG'")|Flux-Cored Welding, MIG Welding" "$(printf '%s' "$OUT" | j "job.occupationTitle + '|' + o.path.of + ' ' + o.path.skills.length + '|' + o.path.skills.filter((x) => x.named).map((x) => x.name).sort().join(', ')")"
-expect "its address has the career's new words and the same number" "true" "$(printf '%s' "$OUT" | j "job.href.endsWith('/production-welder/' + o.job.serial)")"
-expect "found as a production welder's job and no longer as a welder's" '1 0' "$(req anon GET "/jobs?companyId=$ACME&occupationId=$MIG" | j "jobs.filter((x) => x.id === '$J101').length") $(req anon GET "/jobs?companyId=$ACME&occupationId=$WELDER&limit=100" | j "jobs.filter((x) => x.id === '$J101').length")"
+expect "its page is the TIG welder's: that career's path, with what the posting names on it" "TIG Welder|career $(sql "SELECT count(*) FROM occupation_skills WHERE occupation_id = '$MIG'")|Flux-Cored Welding, MIG Welding" "$(printf '%s' "$OUT" | j "job.occupationTitle + '|' + o.path.of + ' ' + o.path.skills.length + '|' + o.path.skills.filter((x) => x.named).map((x) => x.name).sort().join(', ')")"
+expect "its address has the career's new words and the same number" "true" "$(printf '%s' "$OUT" | j "job.href.endsWith('/tig-welder/' + o.job.serial)")"
+expect "found as a TIG welder's job and no longer as a welder's" '1 0' "$(req anon GET "/jobs?companyId=$ACME&occupationId=$MIG" | j "jobs.filter((x) => x.id === '$J101').length") $(req anon GET "/jobs?companyId=$ACME&occupationId=$WELDER&limit=100" | j "jobs.filter((x) => x.id === '$J101').length")"
 ingest load postings-e2e-acme >/dev/null
 expect "the board again changes nothing"     '0 0 0 0' "$(counted "$(last_run acme)" changed jobsChanged jobsAdded jobsClosed | cut -d' ' -f2-)"
 # Taken back, run by run (the newest first): the job is the welder's again, as it was posted before.

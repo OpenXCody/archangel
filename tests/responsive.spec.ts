@@ -547,8 +547,8 @@ async function careerByTitle(request: APIRequestContext, title: string) {
 }
 
 test('a career stands on its ladder, a tree of its own after its skills; the Careers list narrows to a home', async ({ page, request }) => {
-  // A dozen careers lead to this one and it leads to eight: the widest ladder in the catalogue.
-  const wide = await careerByTitle(request, 'Maintenance Technician');
+  // Seven careers lead to this one and it leads to three: one side cut short, the other whole.
+  const wide = await careerByTitle(request, 'Controls Technician');
   expect(wide.comesFrom.length, 'several careers lead to it').toBeGreaterThan(4);
   await page.goto(`/occupations/${wide.id}`, { waitUntil: 'domcontentloaded' });
   const view = page.locator('[data-entity-view="occupations"]');
@@ -3280,7 +3280,7 @@ test('military careers stay out of the lists until asked for: the Careers filter
   // Skills only military careers use: the Skills list leaves them out and counts what it lists, as Explore does;
   // narrowed to their own group (where a skill's page and the Atlas lead) it lists them, in every order.
   await page.goto('/explore?tab=skills', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('[data-explore-count]')).toHaveText(`${stats.skills} skills`);
+  await expect(page.locator('[data-explore-count]')).toHaveText(`${stats.skills.toLocaleString('en-US')} skills`);
   await expect(page.locator('[data-skill-group="weapons-and-munitions"]')).toHaveCount(0);
   await page.goto('/explore?tab=skills&domain=assembly&group=weapons-and-munitions', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-explore-count]')).toHaveText(/^[1-9]\d* skills$/);
