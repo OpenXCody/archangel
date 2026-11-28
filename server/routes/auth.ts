@@ -188,7 +188,7 @@ router.post(
     }
 
     await startSession(res, outcome.id);
-    const user: SessionUser = { id: outcome.id, email, name, isAdmin: outcome.isAdmin, homeZip: null, about: null };
+    const user: SessionUser = { id: outcome.id, email, name, isAdmin: outcome.isAdmin, homeZip: null, about: null, kind: 'person' };
     res.status(201).json(await accountPayload(user));
   })
 );
@@ -205,8 +205,9 @@ router.post(
 
     const [row] = await db.select().from(users).where(eq(users.email, email)).limit(1);
     // An unknown email is checked against a hash nothing matches, so it takes as long to refuse.
-    const matches = await verifyPassword(password, row?.passwordHash ?? NO_ACCOUNT_HASH);
-    if (!row || !matches) return invalid();
+    // An agent has no password: it signs in with a token (lib/agents.ts), and is refused here the same way.
+    const matches = await verifyPassword(password, row && row.kind === 'person' ? row.passwordHash : NO_ACCOUNT_HASH);
+    if (!row || row.kind !== 'person' || !matches) return invalid();
 
     clearAttempts(req, email);
     await startSession(res, row.id);
@@ -218,6 +219,7 @@ router.post(
         isAdmin: row.isAdmin,
         homeZip: row.homeZip,
         about: row.about,
+        kind: 'person',
       })
     );
   })
@@ -427,7 +429,7 @@ router.post(
     // Whatever sign-in tries led to the reset are forgotten with it.
     clearAttempts(req, person.email);
     await startSession(res, person.id);
-    res.json(await accountPayload(person));
+    res.json(await accountPayload({ ...person, kind: 'person' }));
   })
 );
 

@@ -118,7 +118,8 @@ export async function sendForgotLink(email: string): Promise<void> {
     const token = newToken();
     const expiresAt = new Date(Date.now() + RESET_HOURS * 60 * 60 * 1000);
     const made = await db.transaction(async (tx) => {
-      const [person] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1).for('update');
+      // An agent has no password to reset.
+      const [person] = await tx.select({ id: users.id }).from(users).where(and(eq(users.email, email), eq(users.kind, 'person'))).limit(1).for('update');
       if (!person) return false;
       // Asked again a moment later (a double press, or someone hammering the
       // form with another person's address): the first email stands.

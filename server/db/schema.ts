@@ -763,9 +763,35 @@ export const users = pgTable(
     adminSince: timestamp('admin_since', { withTimezone: true }),
     // Migration 0034. What the person said the account is for: 'work' or 'hire'; null when they have not said (server/lib/purpose.ts).
     purpose: text('purpose'),
+    // Migration 0101. 'person', or 'agent': an account that signs in with a token (agentTokens) and only proposes.
+    kind: text('kind').default('person').notNull(),
   },
   (table) => ({
     emailIdx: uniqueIndex('users_email_idx').on(table.email),
+  })
+);
+
+// Migration 0101. A token an agent signs in with (Authorization: Bearer). Only its SHA-256 is stored;
+// `lanes` are the kinds of change it may propose (server/lib/proposals.ts).
+export const agentTokens = pgTable(
+  'agent_tokens',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    label: text('label').notNull(),
+    lanes: text('lanes').array().notNull().default(sql`'{}'::text[]`),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  },
+  (table) => ({
+    hashIdx: uniqueIndex('agent_tokens_hash_idx').on(table.tokenHash),
+    userIdx: index('agent_tokens_user_idx').on(table.userId),
   })
 );
 
@@ -1405,5 +1431,38 @@ export const industryCountyStats = pgTable(
   },
   (table) => ({
     pk: primaryKey({ columns: [table.countyFips, table.industryCode, table.year] }),
+  })
+);
+
+// Migration 0101. A change an agent (or an admin) proposes, for an admin to approve or reject
+// (server/lib/proposals.ts). `change` is the exact body the admin's own write for the kind takes;
+// `before` the record as it stood when proposed.
+export const proposals = pgTable(
+  'proposals',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenId: uuid('token_id').references(() => agentTokens.id, { onDelete: 'set null' }),
+    lane: text('lane').notNull(),
+    kind: text('kind').notNull(),
+    targetKind: text('target_kind'),
+    targetId: uuid('target_id'),
+    change: jsonb('change').notNull(),
+    before: jsonb('before'),
+    why: text('why').notNull(),
+    evidence: jsonb('evidence'),
+    status: text('status').default('open').notNull(), // open | approved | rejected | stale | withdrawn
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    reviewerId: uuid('reviewer_id').references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    reason: text('reason'),
+    appliedAuditId: uuid('applied_audit_id').references(() => auditLog.id, { onDelete: 'set null' }),
+  },
+  (table) => ({
+    statusIdx: index('proposals_status_idx').on(table.status, table.createdAt),
+    authorIdx: index('proposals_author_idx').on(table.authorId, table.createdAt),
+    targetIdx: index('proposals_target_idx').on(table.targetKind, table.targetId),
   })
 );

@@ -31,9 +31,13 @@ try {
 const sql = postgres(url, { max: 1, connect_timeout: 15, onnotice: () => {} });
 try {
   // Addresses are stored lower-cased.
-  const [person] = await sql`SELECT id, name, is_admin FROM users WHERE email = ${email}`;
+  // An agent's account (kind 'agent', migration 0101) is never an admin; the kind is read so the script runs before 0101 too.
+  const [person] = await sql`SELECT id, name, is_admin, to_jsonb(u) ->> 'kind' AS kind FROM users u WHERE email = ${email}`;
   if (!person) {
     console.error(`make-admin: no account for ${email} on ${host}. Sign up in the app first, then run this again.`);
+    process.exitCode = 1;
+  } else if (person.kind === 'agent') {
+    console.error(`make-admin: ${email} is an agent's account on ${host}. An agent is never an admin. Nothing changed.`);
     process.exitCode = 1;
   } else if (person.is_admin) {
     console.log(`make-admin: ${person.name} <${email}> is already an admin on ${host}. Nothing changed.`);

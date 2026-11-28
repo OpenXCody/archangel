@@ -261,8 +261,8 @@ test("the migration is in the runner's list after the makes'", () => {
   // The fourth the same way, after the catalogue's fourth and the lists' fifth.
   assert.deepEqual(list.slice(list.indexOf('0092_careers_catalogue_4.sql'), list.indexOf('0092_careers_catalogue_4.sql') + 3),
     ['0092_careers_catalogue_4.sql', '0093_career_lists_5.sql', '0094_career_paths_4.sql']);
-  // The fifth after the skills it names (0095 to 0097), the catalogue's fifth and the lists' sixth, and last in the list.
-  assert.deepEqual(list.slice(-6), ['0095_skills_catalogue_6.sql', '0096_skill_taxonomy_7.sql', '0097_skill_makes_4.sql', '0098_careers_catalogue_5.sql', '0099_career_lists_6.sql', '0100_career_paths_5.sql']);
+  // The fifth after the skills it names (0095 to 0097), the catalogue's fifth and the lists' sixth.
+  assert.deepEqual(list.slice(list.indexOf('0095_skills_catalogue_6.sql'), list.indexOf('0095_skills_catalogue_6.sql') + 6), ['0095_skills_catalogue_6.sql', '0096_skill_taxonomy_7.sql', '0097_skill_makes_4.sql', '0098_careers_catalogue_5.sql', '0099_career_lists_6.sql', '0100_career_paths_5.sql']);
   // After the careers catalogue (which stores the careers) and the skills catalogue and taxonomy (which store and place the skills).
   for (const before of ['0046_careers_catalogue.sql', '0048_skills_catalogue_2.sql', '0049_skill_taxonomy_2.sql', '0050_skill_makes.sql']) {
     assert.ok(list.indexOf('0052_career_paths.sql') > list.indexOf(before), `0052 comes after ${before}`);

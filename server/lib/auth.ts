@@ -1,7 +1,7 @@
 import { scrypt, randomBytes, timingSafeEqual, createHash } from 'crypto';
 import type { Request, Response, NextFunction } from 'express';
-import { and, eq, gt, lt } from 'drizzle-orm';
-import { db, users, sessions, companyMembers } from '../db/index.js';
+import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
+import { db, users, sessions, companyMembers, agentTokens } from '../db/index.js';
 
 /**
  * Accounts and sessions.
@@ -10,6 +10,10 @@ import { db, users, sessions, companyMembers } from '../db/index.js';
  * - A session is a random token in an HttpOnly cookie; only its SHA-256 is stored.
  * - Roles are relationships: an employer is a user with an active company
  *   membership (see routes/employer.ts); an admin has `isAdmin`.
+ * - An agent (`users.kind = 'agent'`, migration 0101) has no session: it sends
+ *   a token an admin made as `Authorization: Bearer <token>`, read here when
+ *   there is no session cookie. It is never an admin, and what it may reach is
+ *   one rule, `agentMay` in lib/agents.ts.
  */
 
 const SESSION_COOKIE = 'archangel_session';
@@ -23,12 +27,29 @@ export interface SessionUser {
   isAdmin: boolean;
   homeZip: string | null;
   about: string | null;
+  /** 'person', or 'agent': an account that signs in with a token and only proposes (lib/agents.ts). */
+  kind: AccountKind;
+}
+
+export type AccountKind = 'person' | 'agent';
+
+/** A stored kind as the type: anything but 'agent' is a person. */
+export function accountKind(value: unknown): AccountKind {
+  return value === 'agent' ? 'agent' : 'person';
+}
+
+/** The token an agent's request came with: which one, and the lanes it may propose in. */
+export interface AgentToken {
+  id: string;
+  lanes: string[];
 }
 
 declare module 'express-serve-static-core' {
   interface Request {
     /** Set by `getSessionUser`: the signed-in user, or null. Undefined until loaded. */
     user?: SessionUser | null;
+    /** Set with `user` when the request came with an agent's token. */
+    agentToken?: AgentToken;
   }
 }
 
@@ -149,28 +170,76 @@ export function currentSessionHash(req: Request): string | null {
   return token ? hashToken(token) : null;
 }
 
-/** The signed-in user for this request, or null. Cached on the request. */
+/** The token in `Authorization: Bearer <token>`, or null without one. */
+export function readBearerToken(req: Request): string | null {
+  const header = req.headers.authorization;
+  if (typeof header !== 'string') return null;
+  const match = /^Bearer\s+(\S{1,200})\s*$/i.exec(header);
+  return match ? match[1] : null;
+}
+
+const accountColumns = {
+  id: users.id,
+  email: users.email,
+  name: users.name,
+  isAdmin: users.isAdmin,
+  homeZip: users.homeZip,
+  about: users.about,
+  kind: users.kind,
+};
+
+/**
+ * The signed-in user for this request, or null. Cached on the request. A
+ * session cookie is read first; without one, an agent's token. A session is
+ * never an agent's, and an agent is never an admin, whatever its row says.
+ */
 export async function getSessionUser(req: Request): Promise<SessionUser | null> {
   if (req.user !== undefined) return req.user;
   const token = readSessionToken(req);
+  if (!token) return agentFromToken(req);
+  const [row] = await db
+    .select(accountColumns)
+    .from(sessions)
+    .innerJoin(users, eq(users.id, sessions.userId))
+    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date()), eq(users.kind, 'person')))
+    .limit(1);
+  req.user = row ? { ...row, kind: 'person' } : null;
+  return req.user;
+}
+
+/** The agent whose token this request carries: one that is not revoked and has not run out. */
+async function agentFromToken(req: Request): Promise<SessionUser | null> {
+  const token = readBearerToken(req);
   if (!token) {
     req.user = null;
     return null;
   }
+  const now = new Date();
   const [row] = await db
-    .select({
-      id: users.id,
-      email: users.email,
-      name: users.name,
-      isAdmin: users.isAdmin,
-      homeZip: users.homeZip,
-      about: users.about,
-    })
-    .from(sessions)
-    .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())))
+    .select({ ...accountColumns, tokenId: agentTokens.id, lanes: agentTokens.lanes })
+    .from(agentTokens)
+    .innerJoin(users, eq(users.id, agentTokens.userId))
+    .where(
+      and(
+        eq(agentTokens.tokenHash, hashToken(token)),
+        isNull(agentTokens.revokedAt),
+        or(isNull(agentTokens.expiresAt), gt(agentTokens.expiresAt, now)),
+        eq(users.kind, 'agent')
+      )
+    )
     .limit(1);
-  req.user = row ?? null;
+  if (!row) {
+    req.user = null;
+    return null;
+  }
+  // When it was last used, to the minute: not a write on every request.
+  await db
+    .update(agentTokens)
+    .set({ lastUsedAt: now })
+    .where(and(eq(agentTokens.id, row.tokenId), or(isNull(agentTokens.lastUsedAt), lt(agentTokens.lastUsedAt, sql`now() - interval '1 minute'`))));
+  const { tokenId, lanes, ...account } = row;
+  req.agentToken = { id: tokenId, lanes };
+  req.user = { ...account, isAdmin: false, kind: 'agent' };
   return req.user;
 }
 
@@ -191,6 +260,8 @@ export function requireUser(req: Request, res: Response, next: NextFunction): vo
 /** Whether the person may act for the company: an admin, or one of its active members. */
 export async function canManageCompany(user: SessionUser, companyId: string): Promise<boolean> {
   if (user.isAdmin) return true;
+  // An agent acts for no company (and the database holds it to no membership).
+  if (user.kind === 'agent') return false;
   const [row] = await db
     .select({ status: companyMembers.status })
     .from(companyMembers)

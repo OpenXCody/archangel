@@ -6,7 +6,8 @@ import { db, auditLog } from '../db/index.js';
  * one, so a line exists exactly when the change does.
  */
 
-const AUDIT_KINDS = ['company', 'factory', 'career', 'skill', 'person', 'access', 'invite'] as const;
+// `agent`: an agent account and its tokens (migration 0101, lib/agents.ts), and a proposal rejected (lib/proposals.ts).
+const AUDIT_KINDS = ['company', 'factory', 'career', 'skill', 'person', 'access', 'invite', 'agent'] as const;
 export type AuditKind = (typeof AUDIT_KINDS)[number];
 
 export function isAuditKind(value: unknown): value is AuditKind {
@@ -16,9 +17,24 @@ export function isAuditKind(value: unknown): value is AuditKind {
 /** The database, or a transaction on it. */
 export type Executor = Pick<typeof db, 'insert' | 'select' | 'update' | 'delete' | 'execute'>;
 
+/** A transaction on the database, as `db.transaction` hands it over. */
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Runs `work` in a transaction of its own, or, given an `outer` one, inside
+ * that (a savepoint): an approved proposal runs an admin's write inside the
+ * transaction that marks the proposal (lib/proposals.ts), so both happen or
+ * neither does.
+ */
+export function inTransaction<T>(outer: Transaction | undefined, work: (tx: Transaction) => Promise<T>): Promise<T> {
+  return outer ? outer.transaction(work) : db.transaction(work);
+}
+
 export interface Actor {
   id: string;
   name: string;
+  /** Set when the write is a proposal an admin approved: whose it was. The audit line says so. */
+  proposedBy?: { id: string; name: string; proposal: string };
 }
 
 export interface AuditEntry {
@@ -41,7 +57,9 @@ export async function recordAudit(executor: Executor, entry: AuditEntry): Promis
     recordId: entry.recordId,
     recordName: entry.recordName.slice(0, 300),
     action: entry.action,
-    detail: entry.detail ?? null,
+    detail: entry.actor.proposedBy
+      ? { ...(entry.detail ?? {}), proposedBy: { id: entry.actor.proposedBy.id, name: entry.actor.proposedBy.name }, proposal: entry.actor.proposedBy.proposal }
+      : (entry.detail ?? null),
   });
 }
 

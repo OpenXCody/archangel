@@ -1,6 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { db } from '../db/index.js';
-import { recordAudit, type Actor, type Executor } from './audit.js';
+import { inTransaction, recordAudit, type Actor, type Executor, type Transaction } from './audit.js';
 import { NOT_FOUND, RecordRefusal } from './records.js';
 import { containing } from './like.js';
 import { int, rowsOf, text } from './rows.js';
@@ -233,10 +233,10 @@ export interface MergeOutcome {
  * audit line, in one transaction. Throws RecordRefusal: 404 when either is
  * not there, 409 for a plant written from sources into one that was not.
  */
-export async function mergePlants(fromId: string, intoId: string, actor: Actor): Promise<MergeOutcome> {
+export async function mergePlants(fromId: string, intoId: string, actor: Actor, outer?: Transaction): Promise<MergeOutcome> {
   if (fromId === intoId) throw new RecordRefusal(400, 'Choose a different factory to merge into.');
   try {
-    return await db.transaction(async (tx) => {
+    return await inTransaction(outer, async (tx) => {
       const [row] = rowsOf<{ merged: MergeOutcome }>(
         await tx.execute(sql`SELECT plant_merge(${intoId}::uuid, ${fromId}::uuid, 'admin', ${actor.id}::uuid, 'plant-merge', 'an admin said they are one plant') AS merged`)
       );
