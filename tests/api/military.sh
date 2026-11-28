@@ -351,11 +351,11 @@ expect "the homes the military list is narrowed by" "$(sql "SELECT string_agg(d.
 # --- Reach, computed from the two paths --------------------------------------------------------
 # A hand count: the skills of a civilian career's path that are on a military career's, of how many the path has.
 shared() { sql "SELECT COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM occupation_skills m WHERE m.occupation_id = (SELECT id FROM occupations WHERE title = '$1') AND m.skill_id = c.skill_id)) || ' of ' || COUNT(*) FROM occupation_skills c WHERE c.occupation_id = (SELECT id FROM occupations WHERE title = '$2')"; }
-expect "the hand count for MIG Welder"              "10 of 14" "$(shared 'Navy Hull Maintenance Technician' 'MIG Welder')"
+expect "the hand count for Production Welder"       "7 of 19" "$(shared 'Navy Hull Maintenance Technician' 'Production Welder')"
 expect "for Metal Fabricator"                       "13 of 19" "$(shared 'Navy Hull Maintenance Technician' 'Metal Fabricator')"
-expect "for Welder"                                 "12 of 20" "$(shared 'Navy Hull Maintenance Technician' 'Welder')"
+expect "for Welder"                                 "13 of 34" "$(shared 'Navy Hull Maintenance Technician' 'Welder')"
 OUT=$(req anon GET /occupations/$HT)
-expect "a military career's civilian careers within reach, the most covered first" "Shipfitter 13 of 18|MIG Welder 10 of 14|Metal Fabricator 13 of 19" "$(printf '%s' "$OUT" | j 'withinReach.slice(0, 3).map((c) => c.title + " " + c.held + " of " + c.total).join("|")')"
+expect "a military career's civilian careers within reach, the most covered first" "Shipfitter 13 of 18|Metal Fabricator 13 of 19|Pipefitter 12 of 18" "$(printf '%s' "$OUT" | j 'withinReach.slice(0, 3).map((c) => c.title + " " + c.held + " of " + c.total).join("|")')"
 # The floor: a third of the civilian career's path, which is written and has five skills or more.
 FLOOR="WITH pairs AS (SELECT c.id, (SELECT COUNT(*) FROM occupation_skills x WHERE x.occupation_id = c.id) AS total, (SELECT COUNT(*) FROM occupation_skills x INNER JOIN occupation_skills y ON y.skill_id = x.skill_id AND y.occupation_id = '$HT' WHERE x.occupation_id = c.id) AS held FROM occupations c WHERE c.service_company_id IS NULL AND c.path_status IS NOT NULL) SELECT COUNT(*) FROM pairs WHERE total >= 5 AND held * 3 >= total"
 expect "every career of the floor, and no other"    "$(sql "$FLOOR")" "$(printf '%s' "$OUT" | j withinReach.length)"

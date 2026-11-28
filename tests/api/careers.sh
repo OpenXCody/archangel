@@ -121,7 +121,7 @@ OUT=$(req anon GET "/search?q=$(enc 'Cleanroom Technician')&types=occupations")
 expect "the site search finds it too"              "Wafer Fab Operator" "$(printf '%s' "$OUT" | j 'results.occupations.items[0].name')"
 expect "and says Also called"                      "Also called Cleanroom Technician" "$(printf '%s' "$OUT" | j 'results.occupations.items[0].subtitle')"
 OUT=$(req anon GET "/search?q=QA&types=occupations")
-expect "an everyday name leads with the career it is"  "Quality Control Inspector|Also called QA" "$(printf '%s' "$OUT" | j 'results.occupations.items[0].name + "|" + o.results.occupations.items[0].subtitle')"
+expect "an everyday name leads with the career it is"  "Quality Inspector|Also called QA" "$(printf '%s' "$OUT" | j 'results.occupations.items[0].name + "|" + o.results.occupations.items[0].subtitle')"
 OUT=$(req anon GET "/search?q=welder&types=occupations")
 expect "a title that matches keeps its description" false "$(printf '%s' "$OUT" | j 'results.occupations.items[0].subtitle.startsWith("Also called")')"
 expect "a removed title finds nothing"             0 "$(req anon GET "/occupations?search=$(enc 'Tanker Boom Operator')" | j total)"

@@ -547,7 +547,7 @@ async function careerByTitle(request: APIRequestContext, title: string) {
 }
 
 test('a career stands on its ladder, a tree of its own after its skills; the Careers list narrows to a home', async ({ page, request }) => {
-  // Seven careers lead to this one and it leads to three: the widest ladder in the catalogue.
+  // A dozen careers lead to this one and it leads to eight: the widest ladder in the catalogue.
   const wide = await careerByTitle(request, 'Maintenance Technician');
   expect(wide.comesFrom.length, 'several careers lead to it').toBeGreaterThan(4);
   await page.goto(`/occupations/${wide.id}`, { waitUntil: 'domcontentloaded' });
@@ -604,7 +604,7 @@ test('a career stands on its ladder, a tree of its own after its skills; the Car
   await expect(before.locator('a')).toHaveCount(3);
 
   // A first rung with three after it: nothing stands before the career.
-  const first = await careerByTitle(request, 'Production Operator');
+  const first = await careerByTitle(request, 'Food Processing Operator');
   expect([first.comesFrom.length, first.leadsTo.length]).toEqual([0, 3]);
   await page.goto(`/occupations/${first.id}`, { waitUntil: 'domcontentloaded' });
   await expect(ladder.locator('h2')).toHaveText('Where it leads');
@@ -640,7 +640,7 @@ test('a career stands on its ladder, a tree of its own after its skills; the Car
   await assertHealthyLayout(page, '/occupations/:id last rung');
 
   // A career on no ladder: its skills alone, and no section for a ladder.
-  const alone = await careerByTitle(request, 'Hydraulics Technician');
+  const alone = await careerByTitle(request, 'Sign Fabricator');
   expect(alone.comesFrom.length + alone.leadsTo.length).toBe(0);
   await page.goto(`/occupations/${alone.id}`, { waitUntil: 'domcontentloaded' });
   await expectTree(skillsTree(page).tree, 'a career on no ladder');
