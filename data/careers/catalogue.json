@@ -110,7 +110,10 @@
         "CNC Lathe Operator",
         "Casting CNC Machinist"
       ],
-      "note": "Three present paths meet here (Machinist, CNC Mill Operator, CNC Lathe Operator). Keep manual lathe and mill from Machinist, with CNC Milling and Multi-Axis Turning from the other two, and Structural Casting Machining from Casting CNC Machinist (a title about one employer's large castings). 'CNC machinist' is today an alias of Machinist."
+      "note": "Three present paths meet here (Machinist, CNC Mill Operator, CNC Lathe Operator). Keep manual lathe and mill from Machinist, with CNC Milling and Multi-Axis Turning from the other two, and Structural Casting Machining from Casting CNC Machinist (a title about one employer's large castings). 'CNC machinist' is today an alias of Machinist.",
+      "dropAliases": [
+        "Toolroom Machinist"
+      ]
     },
     {
       "title": "Manual Machinist",
@@ -276,7 +279,10 @@
         "Aerospace Welder",
         "Welding Inspector"
       ],
-      "was": []
+      "was": [],
+      "dropAliases": [
+        "Orbital Tube Welder"
+      ]
     },
     {
       "title": "Pipe Welder",
@@ -313,7 +319,11 @@
         "Header Tank Technician",
         "Dragon Pressure Vessel Tech"
       ],
-      "note": "Every folded title named a SpaceX program or tank (Falcon LOX and RP-1 tanks, Starship barrels, domes and header tanks, Dragon pressure vessels). Path: TIG Welding, Aluminum-Lithium Welding, Stainless Steel Welding, Cryogenic Tank Welding, Friction Stir Welding, Orbital Welding, Pressure Vessel Fabrication, Welder Performance Qualification."
+      "note": "Every folded title named a SpaceX program or tank (Falcon LOX and RP-1 tanks, Starship barrels, domes and header tanks, Dragon pressure vessels). Path: TIG Welding, Aluminum-Lithium Welding, Stainless Steel Welding, Cryogenic Tank Welding, Friction Stir Welding, Orbital Welding, Pressure Vessel Fabrication, Welder Performance Qualification.",
+      "dropAliases": [
+        "Automated Welding Technician",
+        "Friction Stir Welding Technician"
+      ]
     },
     {
       "title": "Robotic Welding Technician",
@@ -1442,6 +1452,10 @@
         "I/O Module Assembler",
         "Safety Controller Tech",
         "Network Switch Assembler"
+      ],
+      "dropAliases": [
+        "Electrical Assembler",
+        "Electromechanical Assembly Technician"
       ]
     },
     {
@@ -2510,6 +2524,13 @@
         "Receiving Inspector",
         "Receiving Inspection Technician",
         "First Article Inspector"
+      ],
+      "dropAliases": [
+        "Quality Control Technician",
+        "Quality Assurance Technician",
+        "QC Technician",
+        "Quality Specialist",
+        "Dimensional Inspector"
       ]
     },
     {
@@ -2674,7 +2695,10 @@
         "Spacecraft Test Conductor",
         "Starlink Test Technician"
       ],
-      "note": "The spacecraft titles bring Thermal Vacuum Testing and Vibration and Shock Testing as an Advanced branch."
+      "note": "The spacecraft titles bring Thermal Vacuum Testing and Vibration and Shock Testing as an Advanced branch.",
+      "dropAliases": [
+        "Tester"
+      ]
     },
     {
       "title": "Mechanical Test Technician",
@@ -2773,7 +2797,11 @@
       ],
       "note": "Manufacturing Test Engineer has a draft path and brings In-Circuit Test Development; EMC and compliance work bring EMC Testing.",
       "dropAliases": [
-        "Flight Test Engineer"
+        "Flight Test Engineer",
+        "EMC Design Engineer",
+        "Electromagnetic Effects Engineer",
+        "RF Manufacturing Test Engineer",
+        "HITL Engineer"
       ]
     },
     {
@@ -2826,6 +2854,10 @@
       ],
       "was": [
         "Conveyor System Tech"
+      ],
+      "dropAliases": [
+        "Equipment Technician",
+        "Equipment Maintenance Technician"
       ]
     },
     {
@@ -2901,6 +2933,9 @@
         "High Power Engineer",
         "Power Generation Engineer",
         "Facilities Electrical Engineer"
+      ],
+      "dropAliases": [
+        "Plant Engineer"
       ]
     },
     {
@@ -3012,6 +3047,10 @@
       ],
       "was": [
         "Vision System Technician"
+      ],
+      "dropAliases": [
+        "Electro-Mechanical Technician",
+        "Electromechanical Technician"
       ]
     },
     {
@@ -3025,6 +3064,11 @@
       ],
       "was": [
         "PLC Technician"
+      ],
+      "dropAliases": [
+        "I&E Technician",
+        "E&I Technician",
+        "Instrumentation and Controls Technician"
       ]
     },
     {
@@ -3079,7 +3123,10 @@
         "Mechatronics Engineer",
         "Vision Systems Engineer"
       ],
-      "note": "Vision Systems Engineer and Mechatronics Engineer have draft paths; they bring Machine Vision Programming, Machine Vision Setup and End-of-Arm Tooling Design. The catalogue has only two vision skills, too few for a separate career."
+      "note": "Vision Systems Engineer and Mechatronics Engineer have draft paths; they bring Machine Vision Programming, Machine Vision Setup and End-of-Arm Tooling Design. The catalogue has only two vision skills, too few for a separate career.",
+      "dropAliases": [
+        "Welding Automation Engineer"
+      ]
     },
     {
       "title": "Robotics Engineer",
@@ -3221,7 +3268,12 @@
         "electrical harness design engineer",
         "wire harness engineer",
         "harness engineer",
-        "EWIS engineer"
+        "EWIS engineer",
+        "PCB Design Engineer",
+        "Electronics Designer",
+        "Circuit Designer",
+        "Electrical Integration Engineer",
+        "Avionics Hardware Engineer"
       ]
     },
     {
@@ -3335,7 +3387,10 @@
         "EV Systems Engineer",
         "Vehicle Integration Engineer"
       ],
-      "note": "The catalogue cannot describe this career's own work (requirements, interface control, verification planning). A path today would borrow from design and test: Design FMEA, Tolerance Stack-Up Analysis, PDM and PLM Use, Functional Testing, Vibration and Shock Testing."
+      "note": "The catalogue cannot describe this career's own work (requirements, interface control, verification planning). A path today would borrow from design and test: Design FMEA, Tolerance Stack-Up Analysis, PDM and PLM Use, Functional Testing, Vibration and Shock Testing.",
+      "dropAliases": [
+        "Avionics Systems Engineer"
+      ]
     },
     {
       "title": "Structures Engineer",
@@ -3359,7 +3414,10 @@
         "Raptor Test Engineer",
         "Engine Performance Engineer"
       ],
-      "note": "The catalogue describes propulsion build and test (Hot Fire Testing, Engine Acceptance Testing, Test Telemetry Review) but not propulsion design (combustion, turbomachinery, fluids analysis). Raptor Test Engineer named a SpaceX engine."
+      "note": "The catalogue describes propulsion build and test (Hot Fire Testing, Engine Acceptance Testing, Test Telemetry Review) but not propulsion design (combustion, turbomachinery, fluids analysis). Raptor Test Engineer named a SpaceX engine.",
+      "dropAliases": [
+        "Stage Fluid Systems Engineer"
+      ]
     },
     {
       "title": "Automotive Engineer",

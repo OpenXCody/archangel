@@ -43,9 +43,12 @@ const CATALOGUE = 'data/careers/catalogue.json';
 const TAXONOMY = 'data/skills/taxonomy.json';
 const INDUSTRY_LIST = 'data/careers/industries.json';
 const ALIASES = 'data/careers/aliases.json';
-// The latest of each. 0046, 0073 and 0084 were the catalogue's first three; 0047, 0056, 0074 and 0085 the lists' first four; each is as it was applied.
-const MIGRATION = 'migrations/0092_careers_catalogue_4.sql';
-const LISTS_MIGRATION = 'migrations/0093_career_lists_5.sql';
+// The latest of each. 0046, 0073, 0084 and 0092 were the catalogue's first four; 0047, 0056, 0074, 0085 and 0093 the
+// lists' first five; each is as it was applied.
+const MIGRATION = 'migrations/0098_careers_catalogue_5.sql';
+const LISTS_MIGRATION = 'migrations/0099_career_lists_6.sql';
+const FOURTH_MIGRATION = 'migrations/0092_careers_catalogue_4.sql';
+const FOURTH_LISTS_MIGRATION = 'migrations/0093_career_lists_5.sql';
 const THIRD_MIGRATION = 'migrations/0084_careers_catalogue_3.sql';
 const THIRD_LISTS_MIGRATION = 'migrations/0085_career_lists_4.sql';
 // The careers employers' postings title apart from the broad ones they stood under, added with the fourth.
@@ -361,6 +364,8 @@ test('both migrations are in the runner\'s list, the lists after the catalogue',
   // And the catalogue's fourth, the lists' fifth and the paths' fourth, after 0091.
   assert.match(runner, /'0092_careers_catalogue_4\.sql', '0093_career_lists_5\.sql', '0094_career_paths_4\.sql'/);
   assert.ok(runner.indexOf("'0091_new_jobs_in_scope.sql'") < runner.indexOf("'0092_careers_catalogue_4.sql'"));
+  // The fifth stands with the skills it needs before it (0095 to 0097) and the lists and paths after it.
+  assert.match(runner, /'0095_skills_catalogue_6\.sql', '0096_skill_taxonomy_7\.sql', '0097_skill_makes_4\.sql',\s+'0098_careers_catalogue_5\.sql', '0099_career_lists_6\.sql', '0100_career_paths_5\.sql'/);
 });
 
 test('a name taken back is deleted from its career only, said in the log, and listed for nobody', () => {
@@ -368,14 +373,16 @@ test('a name taken back is deleted from its career only, said in the log, and li
   const taken = aliases.careers.flatMap((row) => (row.not ?? []).map((name) => [row.title, name] as const));
   assert.ok(taken.length > 0, 'the list takes some names back');
   // The earlier lists, and the titles the first catalogue folded in (a title folded then may be a career of its own now).
-  const earlier = ['migrations/0047_career_lists.sql', 'migrations/0056_career_lists_2.sql', 'migrations/0074_career_lists_3.sql', 'migrations/0046_careers_catalogue.sql'].map((file) => readFileSync(file, 'utf8')).join('\n');
+  const earlier = ['migrations/0047_career_lists.sql', 'migrations/0056_career_lists_2.sql', 'migrations/0074_career_lists_3.sql', 'migrations/0085_career_lists_4.sql', 'migrations/0093_career_lists_5.sql', 'migrations/0046_careers_catalogue.sql', 'migrations/0092_careers_catalogue_4.sql'].map((file) => readFileSync(file, 'utf8')).join('\n');
   for (const [title, name] of taken) {
     assert.ok(sql.includes(`  ('${name.replace(/'/g, "''")}', '${title}')`), `${name} is taken back from ${title}`);
     // A name that means other work elsewhere is not another career's either.
     for (const row of aliases.careers) assert.ok(!row.aliases.some((alias) => alias.toLowerCase() === name.toLowerCase()), `"${name}" is not listed for ${row.title}`);
     // It was a name the career had: a folded title of the catalogue, or an everyday name of the earlier list.
     const folded = catalogue.careers.find((career) => career.title === title)?.was.some((was) => was.toLowerCase() === name.toLowerCase());
-    assert.ok(folded || earlier.includes(`('${name}', '${title}')`) || earlier.includes(`('${title}', '${name}')`), `"${name}" was a name of ${title}`);
+    // Or of a title it carried before it was renamed or another was folded into it (0098).
+    const before = [title, ...(catalogue.careers.find((career) => career.title === title)?.was ?? [])];
+    assert.ok(folded || before.some((t) => earlier.includes(`('${name}', '${t}')`) || earlier.includes(`('${t}', '${name}')`)), `"${name}" was a name of ${title}`);
   }
   const at = (text: string) => {
     const i = sql.indexOf(text);
@@ -405,7 +412,9 @@ test('the second catalogue adds the trades of the industries it lacked: each wit
   assert.equal(added.length, 75);
   // Every one of them that is still a career is typical of an industry (four have left since: the next check).
   const named = new Map(industries.industries.flatMap((row) => row.careers.map((title) => [title, row.industry] as const)));
-  for (const title of added) assert.ok(named.has(title) || TAKEN_OUT.includes(title), `${title} is typical of an industry`);
+  // One more has been folded into the career it goes to since (0098: Laser Technician, Setup Technician and the like).
+  const foldedNow = new Set(catalogue.careers.flatMap((career) => career.was));
+  for (const title of added) assert.ok(named.has(title) || TAKEN_OUT.includes(title) || foldedNow.has(title), `${title} is typical of an industry`);
   // A level, a single machine, a product or an employer's program is another name, never a career.
   for (const title of ['Kiln Operator', 'Field Service Technician', 'Thermoforming Operator', 'Wire Drawing Operator', 'Head Brewer', 'Cellar Worker']) assert.ok(!now.has(title), `${title} is not a career of its own`);
   // Names that moved: the molding technician's names are the process technician's now, not the operator's.
@@ -418,9 +427,10 @@ test('the second catalogue adds the trades of the industries it lacked: each wit
   // The careers that leave a ladder at the bottom have a rung above them now.
   const leads = new Map(catalogue.careers.map((career) => [career.title, career.leadsTo]));
   assert.ok(leads.get('Food Processing Operator')!.includes('Cheesemaker'));
-  assert.ok(leads.get('Welder')!.includes('Pipefitter'));
+  // (Since 0098 the welder reaches the pipefitter through the pipe welder, and the harness assembler is the Wire Harness Technician.)
+  assert.ok(leads.get('Welder')!.includes('Pipe Welder') && leads.get('Pipe Welder')!.includes('Pipefitter'));
   assert.ok(leads.get('Metal Fabricator')!.includes('Shipfitter'));
-  assert.ok(leads.get('Wire Harness Assembler')!.includes('Marine Electrician'));
+  assert.ok(leads.get('Wire Harness Technician')!.includes('Marine Electrician'));
 });
 
 test('the third catalogue takes out cleaning a plant and preparing food by hand, and nothing else', () => {
@@ -505,15 +515,14 @@ test('the third catalogue takes out cleaning a plant and preparing food by hand,
   // Two names more are taken back: a bakery's oven operator is not a painter, and a rigger is not a millwright.
   assert.ok(listsAfter.includes("  ('Oven Operator', 'Automotive Paint Technician')"));
   assert.ok(listsAfter.includes("  ('rigger', 'Millwright')"));
-  assert.equal(aliases.careers.reduce((sum, row) => sum + (row.not ?? []).length, 0), 14);
+  assert.equal(listed(listsAfter, 'INSERT INTO list_not', '-- Names taken back').length, 14);
 });
 
 test('the fourth catalogue adds six careers that postings title apart, and takes their names from the careers they stood under', () => {
   const before = readFileSync(THIRD_MIGRATION, 'utf8');
-  const after = readFileSync(MIGRATION, 'utf8');
+  const after = readFileSync(FOURTH_MIGRATION, 'utf8');
   const [was, now] = [rowTitles(before), rowTitles(after)];
   assert.equal(now.size, 233);
-  assert.equal(catalogue.careers.length, 233);
   assert.deepEqual([...now].filter((title) => !was.has(title)), ADDED, 'the six, and only they, are new');
   assert.deepEqual([...was].filter((title) => !now.has(title)), [], 'no career leaves');
   const career = (title: string) => catalogue.careers.find((each) => each.title === title)!;
@@ -524,7 +533,8 @@ test('the fourth catalogue adds six careers that postings title apart, and takes
     assert.ok(listed.has(title), `${title} is typical of an industry`);
     assert.ok(career(title).what.length > 60, `${title} says what it is`);
   }
-  assert.equal(industries.industries.reduce((sum, row) => sum + row.careers.length, 0), 435);
+  const fourthLists = readFileSync(FOURTH_LISTS_MIGRATION, 'utf8');
+  assert.equal(fourthLists.slice(fourthLists.indexOf('INSERT INTO list_industries'), fourthLists.indexOf('INSERT INTO list_names')).split('\n').filter((line) => line.startsWith('  (') && /, false\)[,;]$/.test(line)).length, 435);
   // A title folded into a career until now is that career's name no longer, in the file and in the database.
   assert.ok(!career('Quality Engineer').was.includes('Supplier Quality Engineer'));
   assert.ok(!career('Test Engineer').was.includes('Flight Test Engineer'));
@@ -533,14 +543,14 @@ test('the fourth catalogue adds six careers that postings title apart, and takes
   const moved: [string, string, string][] = [
     ['RF Design Engineer', 'Electrical Engineer', 'RF Engineer'], ['Antenna Engineer', 'Electrical Engineer', 'RF Engineer'],
     ['wire harness engineer', 'Electrical Engineer', 'Harness Design Engineer'], ['SQE', 'Quality Engineer', 'Supplier Quality Engineer'],
-    ['production technician', 'Production Operator', 'Manufacturing Technician'],
   ];
+  // Production Operator is Production Technician since 0098: "production technician" is that career's own title now.
   for (const [name, from, to] of moved) {
     assert.ok(career(from).dropAliases?.includes(name), `${name} must not follow ${from}`);
     assert.ok(!names(from).includes(name), `${name} is not listed for ${from}`);
     assert.ok(names(to).includes(name), `${name} is ${to}'s`);
   }
-  for (const [title, name] of [['Quality Engineer', 'Supplier Quality Engineer'], ['Test Engineer', 'Flight Test Engineer'], ['Mechanical Engineer', 'thermal engineer'], ['Production Operator', 'manufacturing technician']]) {
+  for (const [title, name] of [['Quality Engineer', 'Supplier Quality Engineer'], ['Test Engineer', 'Flight Test Engineer'], ['Mechanical Engineer', 'thermal engineer'], ['Production Technician', 'manufacturing technician']]) {
     assert.ok(career(title).dropAliases?.includes(name), `${name} is taken from ${title}`);
   }
   // The ladders: seven links more, none gone. The RF technician has a rung above it now.
@@ -548,12 +558,77 @@ test('the fourth catalogue adds six careers that postings title apart, and takes
   const [linksBefore, linksAfter] = [linkRows(before), linkRows(after)];
   assert.equal(linksAfter.size, 198);
   assert.deepEqual([...linksBefore].filter((link) => !linksAfter.has(link)), []);
-  assert.deepEqual(career('RF Technician').leadsTo, ['RF Engineer']);
-  // A welding title that names its process is that branch's: orbital welding is TIG's, and the automated welding of
-  // flight hardware the aerospace welder's.
+  assert.ok(linksAfter.has("  ('RF Technician', 'RF Engineer')"));
+  // A welding title that names its process is that branch's: orbital welding is TIG's (and since 0098 the automated
+  // welding of flight hardware the robotic welding technician's, by the welding area's rebuild).
   assert.ok(names('TIG Welder').includes('orbital welder'));
-  assert.ok(names('Aerospace Welder').includes('automated welding technician'));
   assert.ok(names('Robotic Welding Technician').includes('robotic welder'));
+});
+
+// The fifth: the careers of the eight areas rebuilt from employers' postings and training curricula in November 2026
+// (welding, machining, controls, maintenance, electrical, quality, test, engineering), as the owner approved them.
+const CREATED = [
+  'Production Planner', 'Material Handler', 'Quality Technician', 'Deburr Technician', 'Manual Machinist', 'Machining Engineer',
+  'Welding Technician', 'Pipe Welder', 'Structural Welder', 'Welding Inspector', 'Electrical Systems Engineer', 'PCB Designer',
+  'Power Electronics Engineer', 'Avionics Engineer', 'EMC Engineer', 'FPGA Engineer', 'Environmental Test Technician',
+  'Mechanical Test Technician', 'Environmental Test Engineer', 'RF Test Engineer', 'Propulsion Test Engineer',
+  'Integration and Test Engineer', 'Maintenance Apprentice', 'Facilities Technician', 'Utilities Technician',
+  'Instrumentation Technician', 'Maintenance Planner', 'Maintenance Engineer', 'Field Service Engineer', 'Robotics Engineer',
+  'SCADA Engineer', 'Process Control Engineer', 'Engineering Technician', 'Fluid Systems Engineer',
+];
+// A career a template renamed: the new title, and the title it was.
+const RENAMED: [string, string][] = [
+  ['Production Technician', 'Production Operator'], ['Quality Inspector', 'Quality Control Inspector'], ['Production Welder', 'MIG Welder'],
+  ['Electronics Assembly Technician', 'Electronics Assembler'], ['Wire Harness Technician', 'Wire Harness Assembler'],
+  ['SMT Technician', 'SMT Line Operator'], ['Vehicle Test Technician', 'Powertrain Test Technician'], ['Structures Engineer', 'Aerospace Engineer'],
+  ['Metrology Technician', 'CMM Programmer'],
+];
+// A career folded into the one it goes to: merged by a template, or retired by an area into another.
+const FOLDED: [string, string][] = [
+  ['Dimensional Metrology Technician', 'Metrology Technician'], ['Die Maintenance Technician', 'Tool and Die Maker'],
+  ['NDT Technician (Penetrant)', 'NDT Technician'], ['NDT Technician (Magnetic Particle)', 'NDT Technician'], ['NDT Technician (Ultrasonic)', 'NDT Technician'],
+  ['NDT Technician (Radiographic)', 'NDT Technician'], ['NDT Technician (Eddy Current)', 'NDT Technician'], ['NDT Technician (Composites)', 'NDT Technician'],
+  ['Laser Technician', 'Equipment Field Service Technician'], ['Precision Assembly Technician', 'Manufacturing Technician'], ['Setup Technician', 'Manufacturing Technician'],
+];
+
+test('the fifth catalogue is the rebuilt areas: nothing that people use is deleted, a career renamed or folded is another name of where it went', () => {
+  const before = readFileSync(FOURTH_MIGRATION, 'utf8');
+  const after = readFileSync(MIGRATION, 'utf8');
+  const [was, now] = [rowTitles(before), rowTitles(after)];
+  assert.equal(now.size, 256);
+  assert.equal(catalogue.careers.length, 256);
+  assert.deepEqual([...now].filter((title) => !was.has(title)).sort(), [...CREATED, ...RENAMED.map(([title]) => title)].sort());
+  assert.deepEqual([...was].filter((title) => !now.has(title)).sort(), [...RENAMED.map(([, old]) => old), ...FOLDED.map(([old]) => old)].sort());
+  const career = (title: string) => catalogue.careers.find((each) => each.title === title)!;
+  // Every title that left is folded into where it went, so its jobs, goals and versions move there; none is removed.
+  for (const [title, old] of [...RENAMED, ...FOLDED.map(([old, into]) => [into, old] as [string, string])]) {
+    assert.ok(career(title).was.includes(old), `${old} is folded into ${title}`);
+  }
+  const removed = new Set(catalogue.removed.flatMap((group) => group.titles));
+  for (const [, old] of RENAMED) assert.ok(!removed.has(old), `${old} is not removed`);
+  for (const [old] of FOLDED) assert.ok(!removed.has(old), `${old} is not removed`);
+  assert.equal(catalogue.removed.reduce((sum, each) => sum + each.titles.length, 0), 17);
+  // Each new career has a home, says what it is and is typical of an industry, or of every one.
+  const listed = new Set([...industries.industries.flatMap((row) => row.careers), ...industries.everywhere]);
+  for (const title of CREATED) {
+    assert.ok(listed.has(title), `${title} is typical of an industry`);
+    assert.ok(career(title).what.length > 60, `${title} says what it is`);
+  }
+  assert.equal(career('Process Control Engineer').home, 'automation', 'the owner set its home');
+  // A career leads to up to twelve, and some do more than three now.
+  assert.ok(catalogue.careers.every((each) => each.leadsTo.length <= 12));
+  assert.ok(career('CNC Machinist').leadsTo.length > 3);
+  const linkRows = (sql: string) => new Set(sql.slice(sql.indexOf('INSERT INTO cat_links'), sql.indexOf('INSERT INTO cat_drop')).split('\n').filter((line) => line.startsWith('  (')));
+  assert.equal(linkRows(after).size, 387);
+  // The names a template listed: a name the reader would read as another job is not added, and says why in the data's history.
+  const names = (title: string) => (aliases.careers.find((row) => row.title === title)?.aliases ?? []).map((name) => name.toLowerCase());
+  assert.ok(!names('Equipment Field Service Technician').includes('field service technician'));
+  assert.ok(!names('Structures Engineer').includes('structural engineer'));
+  assert.ok(!names('CAD Designer').includes('designer'));
+  assert.ok(names('Instrumentation Technician').includes('e&i technician'), 'the instrument technician\'s names moved off Controls Technician');
+  assert.ok(career('Controls Technician').dropAliases!.some((name) => name.toLowerCase() === 'e&i technician'), 'and are taken from it in the database');
+  const lists = readFileSync(LISTS_MIGRATION, 'utf8');
+  assert.equal(lists.slice(lists.indexOf('INSERT INTO list_industries'), lists.indexOf('INSERT INTO list_names')).split('\n').filter((line) => line.startsWith('  (') && /, false\)[,;]$/.test(line)).length, 490);
 });
 
 test('the words that make a title not ours: the check holds their shape, and no career is named with one', () => {

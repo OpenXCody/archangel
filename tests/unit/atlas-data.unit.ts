@@ -43,7 +43,7 @@ test('the door gives the file as it is written', () => {
 test('every group of the taxonomy is placed exactly once, and nothing else is', () => {
   assert.equal(at.size, file.groups.length, 'no group is placed twice');
   assert.deepEqual([...at.keys()].sort(), taxonomyGroups.map((group) => group.slug).sort());
-  assert.equal(file.groups.length, 201);
+  assert.equal(file.groups.length, 211);
 });
 
 test('twelve groups are the core: ring 1, built on nothing, in no field', () => {
