@@ -33,8 +33,10 @@ interface TaxonomyFile {
 const BUILDER = 'scripts/build-taxonomy-sql.mjs';
 const TAXONOMY = 'data/skills/taxonomy.json';
 const CATALOGUE = 'data/skills/catalogue.json';
-// The taxonomy's latest migration. 0042 was the first, 0049 the second, 0060 the third, 0068 the fourth and 0071 the fifth; each is as it was applied.
-const MIGRATION = 'migrations/0083_skill_taxonomy_6.sql';
+// The taxonomy's latest migration. 0042 was the first, 0049 the second, 0060 the third, 0068 the fourth, 0071 the fifth and
+// 0083 the sixth; each is as it was applied.
+const MIGRATION = 'migrations/0096_skill_taxonomy_7.sql';
+const SIXTH = 'migrations/0083_skill_taxonomy_6.sql';
 const FIFTH = 'migrations/0071_skill_taxonomy_5.sql';
 
 const taxonomy = JSON.parse(readFileSync(TAXONOMY, 'utf8')) as TaxonomyFile;
@@ -60,8 +62,7 @@ test('the taxonomy migration is what the taxonomy generates', () => {
     const out = path.join(dir, 'out.sql');
     execFileSync(process.execPath, [BUILDER, TAXONOMY, CATALOGUE, out], { stdio: 'pipe' });
     assert.equal(
-      // The migration was generated when the third level was called Advanced; the word stands in one comment of it.
-      readFileSync(out, 'utf8').replace('3 Specialization. A career', '3 Advanced. A career'),
+      readFileSync(out, 'utf8'),
       readFileSync(MIGRATION, 'utf8'),
       'run `node scripts/build-taxonomy-sql.mjs` after editing data/skills/taxonomy.json'
     );
@@ -186,6 +187,8 @@ test('the migration is in the runner\'s list', () => {
   // The sixth adds, renames and removes no skill, so it needs no catalogue pass before it either.
   assert.ok(list.indexOf('0083_skill_taxonomy_6.sql') > list.indexOf('0071_skill_taxonomy_5.sql'));
   assert.ok(list.indexOf('0083_skill_taxonomy_6.sql') > list.indexOf('0082_texas_hubs_2.sql'));
+  // The seventh places the skills the sixth catalogue pass adds, and follows it.
+  assert.match(runner, /'0095_skills_catalogue_6\.sql', '0096_skill_taxonomy_7\.sql'/);
 });
 
 // Read from the fourth's own file: the later ones restate it with their own groups and skills.
@@ -246,7 +249,7 @@ test('the sixth taxonomy re-cuts the groups to the Atlas\'s: seven new groups of
   const skillsOf = (sql: string) => new Map([...sql.matchAll(/^ {2}\('((?:[^']|'')+)', '([a-z0-9-]+)', ([123]), \d+\)[,;]$/gm)].map((m) => [m[1].replace(/''/g, "'"), { group: m[2], level: Number(m[3]) }]));
   const domains = (sql: string) => [...sql.matchAll(/^ {2}\('([a-z0-9-]+)', '((?:[^']|'')+)', '((?:[^']|'')+)', (\d+)\)[,;]$/gm)].map((m) => m.slice(1).join(' | '));
   const before = readFileSync(FIFTH, 'utf8');
-  const after = readFileSync(MIGRATION, 'utf8');
+  const after = readFileSync(SIXTH, 'utf8');
   // The sixteen domains as they were: slug, name, sentence and place.
   assert.deepEqual(domains(after), domains(before));
   // Every group that was there is there under its slug, in its domain; seven are new.
@@ -289,6 +292,34 @@ test('the sixth taxonomy re-cuts the groups to the Atlas\'s: seven new groups of
     'Weighing and Dispensing: process to production',
   ]);
   // And the statements around the lists are the same ones.
+  const statements = (sql: string) => sql.split('\n').filter((line) => !line.startsWith('  (') && !line.startsWith('--'));
+  assert.deepEqual(statements(after), statements(before));
+});
+
+test('the seventh taxonomy places the skills the rebuilt areas added, most in ten new groups, and moves no skill that was placed', () => {
+  const groups = (sql: string) => new Map([...sql.matchAll(/^ {2}\('([a-z0-9-]+)', '([a-z0-9-]+)', '((?:[^']|'')+)', '(?:[^']|'')+', \d+\)[,;]$/gm)].map((m) => [m[1], { domain: m[2], name: m[3].replace(/''/g, "'") }]));
+  const skillsOf = (sql: string) => new Map([...sql.matchAll(/^ {2}\('((?:[^']|'')+)', '([a-z0-9-]+)', ([123]), \d+\)[,;]$/gm)].map((m) => [m[1].replace(/''/g, "'"), { group: m[2], level: Number(m[3]) }]));
+  const domains = (sql: string) => [...sql.matchAll(/^ {2}\('([a-z0-9-]+)', '((?:[^']|'')+)', '((?:[^']|'')+)', (\d+)\)[,;]$/gm)].map((m) => m.slice(1).join(' | '));
+  const before = readFileSync(SIXTH, 'utf8');
+  const after = readFileSync(MIGRATION, 'utf8');
+  assert.deepEqual(domains(after), domains(before), 'the sixteen domains as they were');
+  const added = [...groups(after).keys()].filter((slug) => !groups(before).has(slug));
+  assert.deepEqual(added.sort(), ['flight-test', 'fpga-design', 'line-work', 'pcb-design', 'power-design', 'process-engineering', 'production-planning', 'rf-design', 'stores', 'weld-preparation']);
+  assert.equal(groups(after).size, 211);
+  for (const [slug, group] of groups(before)) assert.deepEqual(groups(after).get(slug), group, `${slug} is as it was`);
+  assert.equal(new Set([...groups(after).values()].map((group) => group.name)).size, 211, 'no two groups share a name');
+  const [was, now] = [skillsOf(before), skillsOf(after)];
+  assert.equal(was.size, 1023);
+  assert.equal(now.size, 1158);
+  // Every skill that stays is where it was, at its level; one leaves (J-STD-001 Soldering, merged) and 136 are placed.
+  for (const [name, place] of was) if (name !== 'J-STD-001 Soldering') assert.deepEqual(now.get(name), place, `${name} stays`);
+  assert.ok(!now.has('J-STD-001 Soldering'));
+  const placed = [...now.keys()].filter((name) => !was.has(name));
+  assert.equal(placed.length, 136);
+  assert.equal(placed.filter((name) => added.includes(now.get(name)!.group)).length, 55);
+  // Every new group stands on the Atlas (data/skills/atlas.json; tests/unit/atlas-data.unit.ts holds the rest).
+  const atlas = JSON.parse(readFileSync('data/skills/atlas.json', 'utf8')) as { core: string[]; groups: { slug: string }[] };
+  for (const slug of added) assert.ok(atlas.groups.some((group) => group.slug === slug) && !atlas.core.includes(slug), `${slug} is on the Atlas, not in its core`);
   const statements = (sql: string) => sql.split('\n').filter((line) => !line.startsWith('  (') && !line.startsWith('--'));
   assert.deepEqual(statements(after), statements(before));
 });

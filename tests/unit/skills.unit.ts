@@ -24,8 +24,10 @@ interface Catalogue {
 }
 
 const catalogue = JSON.parse(readFileSync('data/skills/catalogue.json', 'utf8')) as Catalogue;
-// The catalogue's latest migration. 0033 was the first, 0048 the second, 0057 the third and 0059 the fourth; each is as it was applied.
-const MIGRATION = 'migrations/0070_skills_catalogue_5.sql';
+// The catalogue's latest migration. 0033 was the first, 0048 the second, 0057 the third, 0059 the fourth and 0070 the
+// fifth; each is as it was applied.
+const MIGRATION = 'migrations/0095_skills_catalogue_6.sql';
+const FIFTH_MIGRATION = 'migrations/0070_skills_catalogue_5.sql';
 /** The skills a catalogue migration keeps, by name as its SQL writes them. */
 const keptBy = (sql: string) => new Set([...sql.matchAll(/^INSERT INTO skills \(name, category\) SELECT '((?:[^']|'')+)',/gm)].map((m) => m[1]));
 
@@ -107,6 +109,7 @@ test('the migration knows every stored name before it changes anything, adds wha
   // The fourth adds skills, so the taxonomy that places them is the next migration; so does the fifth.
   assert.match(readFileSync('scripts/migrate.mjs', 'utf8'), /'0059_skills_catalogue_4\.sql', '0060_skill_taxonomy_3\.sql'/);
   assert.match(readFileSync('scripts/migrate.mjs', 'utf8'), /'0070_skills_catalogue_5\.sql', '0071_skill_taxonomy_5\.sql'/);
+  assert.match(readFileSync('scripts/migrate.mjs', 'utf8'), /'0095_skills_catalogue_6\.sql', '0096_skill_taxonomy_7\.sql'/);
 });
 
 test('the third migration added other names only: every skill it keeps was kept by the one before', () => {
@@ -159,13 +162,13 @@ test('the fourth migration adds the skills of the military careers and changes n
 
 test('the fifth migration adds the trades of the industries the catalogue lacked and changes no skill that was there but one tools line', () => {
   const before = readFileSync('migrations/0059_skills_catalogue_4.sql', 'utf8');
-  const after = readFileSync(MIGRATION, 'utf8');
+  const after = readFileSync(FIFTH_MIGRATION, 'utf8');
   const was = keptBy(before);
   const now = keptBy(after);
   for (const name of was) assert.ok(now.has(name), `${name} is still kept`);
   const added = [...now].filter((name) => !was.has(name));
   assert.equal(added.length, 301);
-  assert.equal(catalogue.skills.length, 1023);
+  assert.equal(now.size, 1023);
   // Five names come back from the removed list, three as skills of their own and two as earlier names
   // (renamed if a database still stores them); nothing else is renamed, merged or removed.
   const back = ['Sensory Evaluation', 'Capsule Filling', 'Shelf Life Testing', 'Extrusion Food', 'Mass Properties'];
@@ -192,6 +195,46 @@ test('the fifth migration adds the trades of the industries the catalogue lacked
   for (const name of ['Combustible Dust Control', 'Molten Metal Safety', 'Job Hazard Analysis', 'Process Hazard Analysis']) assert.ok(!now.has(name), `${name} is held back`);
   // A skill is the standard one; a brand is a make of it.
   for (const name of ['Banbury Mixing', 'Ultrasonic Welding', 'CNC Routing']) assert.ok(!now.has(name), `${name} is not a skill of its own`);
+});
+
+test('the sixth migration adds the skills the rebuilt areas found missing, takes one back from the removed list and folds J-STD-001 Soldering into Through-Hole Soldering', () => {
+  const before = readFileSync(FIFTH_MIGRATION, 'utf8');
+  const after = readFileSync(MIGRATION, 'utf8');
+  const [was, now] = [keptBy(before), keptBy(after)];
+  const added = [...now].filter((name) => !was.has(name));
+  assert.equal(added.length, 136);
+  assert.equal(now.size, 1158);
+  assert.equal(catalogue.skills.length, 1158);
+  assert.deepEqual([...was].filter((name) => !now.has(name)), ['J-STD-001 Soldering'], 'one skill leaves, into another');
+  // Production Scheduling comes back from the removed list (the owner's decision), and no other removed name does:
+  // the four others the areas proposed (Boring Mill Operation, Cycle Counting, Fatigue Testing, Fault Tree Analysis)
+  // are still removed, and are on no path, until the owner says.
+  const removedBy = (sql: string) => new Set(sql.split('\n').filter((line) => line.startsWith('DELETE FROM skills WHERE name IN')).flatMap((line) => [...line.matchAll(/'((?:[^']|'')+)'/g)].map((m) => m[1])));
+  assert.deepEqual([...removedBy(before)].filter((name) => !removedBy(after).has(name)), ['Production Scheduling']);
+  assert.deepEqual([...removedBy(after)].filter((name) => !removedBy(before).has(name)), []);
+  for (const name of ['Boring Mill Operation', 'Cycle Counting', 'Fatigue Testing', 'Fault Tree Analysis']) assert.ok(removedBy(after).has(name), `${name} is still removed`);
+  assert.ok(added.includes('Production Scheduling'));
+  // The merge: the soldering standard is a make of both soldering skills now (data/skills/makes.json), and its old
+  // skill's name and the name it was first loaded under find Through-Hole Soldering.
+  const renames = (sql: string) => sql.split('\n').filter((line) => line.startsWith('SELECT pg_temp.rename_skill('));
+  const lines = new Set(before.split('\n'));
+  assert.deepEqual(renames(after).filter((line) => !lines.has(line)).sort(), [
+    "SELECT pg_temp.rename_skill('IPC J-STD-001 Certification', 'Through-Hole Soldering');",
+    "SELECT pg_temp.rename_skill('J-STD-001 Soldering', 'Through-Hole Soldering');",
+  ]);
+  const makes = JSON.parse(readFileSync('data/skills/makes.json', 'utf8')) as { skills: { skill: string; makes: string[] }[] };
+  for (const skill of ['Through-Hole Soldering', 'Surface-Mount Soldering']) assert.ok(makes.skills.find((each) => each.skill === skill)?.makes.includes('J-STD-001'), `J-STD-001 is a make of ${skill}`);
+  // Every new description is an added skill's, but one: a tools line that named the standard now names a kind of thing.
+  const all = after.split('\n');
+  const described = all
+    .map((line, i) => ({ line, i }))
+    .filter(({ line, i }) => line.startsWith('  WHERE name = ') && all.slice(i - 2, i + 2).some((part) => !lines.has(part)))
+    .map(({ line }) => line.slice("  WHERE name = '".length, -1).replace(/''/g, "'"));
+  assert.deepEqual(described.filter((name) => !added.includes(name.replace(/'/g, "''"))), ['IPC-A-610 Workmanship Inspection']);
+  // A name that was another skill's other name and is a skill of its own now is that skill's alone.
+  const also = (name: string) => catalogue.skills.find((skill) => skill.name === name)?.aliases ?? [];
+  assert.ok(!also('Weld Joint Fit-Up').includes('Tack Welding'));
+  assert.ok(!also('Circuit Design and Schematic Capture').includes('Circuit Simulation'));
 });
 
 test('the pass kept every name it folded or renamed, as an earlier name of the skill it became', () => {

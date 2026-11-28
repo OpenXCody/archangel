@@ -336,8 +336,11 @@ test('the rule lists what the paths say: the Hull Maintenance Technician against
   const within = (title: string) => reached((all.get(title) ?? []).map((reach) => ({ title: reach.career, held: reach.held, total: reach.of })));
   const ht = within('Navy Hull Maintenance Technician');
   // Shipfitter, the rating's own trade ashore (0073), stands first since the rating's path took Hull Structure Fit-Up (0078).
-  assert.deepEqual(ht.slice(0, 3).map((career) => `${career.title} ${career.held}/${career.total}`), ['Shipfitter 13/18', 'MIG Welder 10/14', 'Metal Fabricator 13/19']);
-  assert.ok(ht.some((career) => career.title === 'Welder' && career.held === 12 && career.total === 20));
+  // The MIG Welder that stood second is the Production Welder since the welding careers were rebuilt (0098), and the
+  // Welder's path is the whole trade's now (34 skills), still within reach.
+  assert.deepEqual(ht.slice(0, 3).map((career) => `${career.title} ${career.held}/${career.total}`), ['Shipfitter 13/18', 'Metal Fabricator 13/19', 'Pipefitter 12/18']);
+  assert.ok(ht.some((career) => career.title === 'Welder' && career.held === 13 && career.total === 34));
+  assert.ok(ht.some((career) => career.title === 'Production Welder'));
   assert.ok(ht.some((career) => career.title === 'Pipefitter'));
   assert.ok(ht.every((career) => career.held * 3 >= career.total && career.total >= 5));
   // The other way: the careers that reach Welder, the most covering first.
@@ -345,10 +348,9 @@ test('the rule lists what the paths say: the Hull Maintenance Technician against
     [...all].flatMap(([title, list]) => list.filter((reach) => reach.career === 'Welder').map((reach) => ({ title, held: reach.held, total: reach.of })))
   );
   assert.deepEqual(welder.map((career) => `${career.title} ${career.held}/${career.total}`), [
-    'Army Allied Trades Specialist 14/20',
-    'Navy Steelworker 13/20',
-    'Navy Hull Maintenance Technician 12/20',
-    'Air Force Aircraft Metals Technology 11/20',
+    'Army Allied Trades Specialist 14/34',
+    'Navy Hull Maintenance Technician 13/34',
+    'Navy Steelworker 13/34',
   ]);
   // Some military careers reach no civilian career by a third: the catalogue has no career for that work.
   const none = [...all.keys()].filter((title) => within(title).length === 0);

@@ -3005,7 +3005,7 @@
       "what": "Judging a finished board against IPC-A-610, the acceptance standard for electronic assemblies. A person who has it can tell target, acceptable and defect conditions for solder joints, component placement and damage in each product class.",
       "learned": "An IPC-A-610 course from an IPC-licensed training center, ending in the Certified IPC Specialist credential, renewed every two years.",
       "tools": [
-        "The IPC-A-610 standard",
+        "Acceptance standard for electronic assemblies",
         "Microscopes and ring lights"
       ]
     },

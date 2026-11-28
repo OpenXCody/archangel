@@ -287,9 +287,9 @@ test('a military career is a title with the service in front, a code of its serv
 
 test('the civilian catalogue is untouched, and no name is shared with it', () => {
   // The civilian catalogue is its own file's: 156 careers, 231 with its second pass (0073), 227 since four left with its third (0084), 233 since six were added with
-  // its fourth (0092); none of them is a military one.
-  assert.equal(civilianCatalogue.careers.length, 233);
-  assert.equal(civilianPaths.careers.length, 233);
+  // its fourth (0092), 256 since the eight areas were rebuilt (0098); none of them is a military one.
+  assert.equal(civilianCatalogue.careers.length, 256);
+  assert.equal(civilianPaths.careers.length, 256);
   const military = new Set(careers.flatMap((career) => [career.title, ...career.was]).map((name) => name.toLowerCase()));
   for (const name of military) assert.ok(!civilian.has(name), `${name} is a civilian name`);
   for (const career of civilianCatalogue.careers) assert.ok(!military.has(career.title.toLowerCase()), career.title);
@@ -331,8 +331,9 @@ test('the civilian careers a military career reaches are computed from the two p
   // The owner's own test of the rule: the Hull Maintenance Technician, read against the Navy's standard.
   const ht = reach.get('Navy Hull Maintenance Technician') ?? [];
   // Shipfitter, the rating's own trade ashore (0073), stands first since the rating's path took Hull Structure
-  // Fit-Up (0078); its path has no PPE Selection or Fall Protection, so it is 13 of 18.
-  assert.deepEqual(ht.map((r) => `${r.career} ${r.held}/${r.of}`), ['Shipfitter 13/18', 'MIG Welder 10/14', 'Metal Fabricator 13/19']);
+  // Fit-Up (0078); its path has no PPE Selection or Fall Protection, so it is 13 of 18. The MIG Welder that stood second
+  // is the Production Welder since the welding careers were rebuilt (0098), on a longer path, and the Pipefitter takes its place.
+  assert.deepEqual(ht.map((r) => `${r.career} ${r.held}/${r.of}`), ['Shipfitter 13/18', 'Metal Fabricator 13/19', 'Pipefitter 12/18']);
   for (const [title, list] of reach) {
     assert.ok(list.length <= 3, title);
     for (const r of list) assert.ok(r.held >= 1 && r.held <= r.of, `${title} reaches ${r.career}`);
@@ -412,7 +413,7 @@ test('the check refuses military files that are not whole', () => {
 test('the posting reader knows the civilian careers only', () => {
   const root = path.resolve('.');
   const vocab = loadVocabulary(root) as { careers: Map<string, unknown> };
-  assert.equal(vocab.careers.size, 233);
+  assert.equal(vocab.careers.size, 256);
   const military = new Set(careers.map((career) => career.title));
   for (const title of vocab.careers.keys()) assert.ok(!military.has(title), `${title} is in the reader's vocabulary`);
   const career = (title: string): string | null =>
