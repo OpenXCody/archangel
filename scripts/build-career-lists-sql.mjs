@@ -44,8 +44,9 @@
 // added, the third, each as it was applied; 0085 follows 0084, which took four
 // careers out of the catalogue (their industry links and other names went with
 // them), and took "Oven Operator" back from the paint shop's career; 0093 lists the
-// six careers 0092 added and names the welding branches by their process. Only the
-// latest is what this script writes today.
+// six careers 0092 added and names the welding branches by their process; 0099
+// lists the careers of the eight rebuilt areas and moves the names they took. Only
+// the latest is what this script writes today.
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
@@ -55,7 +56,7 @@ const [
   catalogueFile = 'data/careers/catalogue.json',
   industriesFile = 'data/careers/industries.json',
   aliasesFile = 'data/careers/aliases.json',
-  output = 'migrations/0093_career_lists_5.sql',
+  output = 'migrations/0099_career_lists_6.sql',
 ] = args.filter((arg) => arg !== '--check');
 
 const text = (value) => typeof value === 'string' && value.trim().length > 0 && value === value.trim();
