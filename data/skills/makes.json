@@ -416,7 +416,8 @@
         "Komax",
         "Schleuniger",
         "DMC",
-        "TE Connectivity"
+        "TE Connectivity",
+        "IPC/WHMA-A-620"
       ]
     },
     {
@@ -2341,6 +2342,206 @@
         "HyperLynx",
         "SIwave",
         "Sigrity"
+      ]
+    },
+    {
+      "skill": "Through-Hole Soldering",
+      "makes": [
+        "J-STD-001"
+      ]
+    },
+    {
+      "skill": "Surface-Mount Soldering",
+      "makes": [
+        "J-STD-001"
+      ]
+    },
+    {
+      "skill": "Wire and Terminal Soldering",
+      "makes": [
+        "J-STD-001",
+        "IPC/WHMA-A-620"
+      ]
+    },
+    {
+      "skill": "IPC-A-610 Workmanship Inspection",
+      "makes": [
+        "IPC-A-610"
+      ]
+    },
+    {
+      "skill": "Wire Harness Assembly",
+      "makes": [
+        "IPC/WHMA-A-620"
+      ]
+    },
+    {
+      "skill": "Continuity and Wiring Verification",
+      "makes": [
+        "Cirris",
+        "DIT-MCO"
+      ]
+    },
+    {
+      "skill": "Battery Pack End-of-Line Testing",
+      "makes": [
+        "Arbin"
+      ]
+    },
+    {
+      "skill": "FPGA Implementation",
+      "makes": [
+        "AMD Vivado",
+        "Intel Quartus",
+        "Microchip Libero",
+        "Lattice Radiant"
+      ]
+    },
+    {
+      "skill": "HDL Simulation",
+      "makes": [
+        "ModelSim",
+        "Questa",
+        "Vivado Simulator"
+      ]
+    },
+    {
+      "skill": "Distributed Control System Configuration",
+      "makes": [
+        "DeltaV",
+        "Honeywell Experion",
+        "Emerson Ovation",
+        "Yokogawa CENTUM",
+        "ABB 800xA"
+      ]
+    },
+    {
+      "skill": "Circuit Simulation",
+      "makes": [
+        "LTspice",
+        "PSpice",
+        "PLECS",
+        "Simulink"
+      ]
+    },
+    {
+      "skill": "Electromagnetic Simulation",
+      "makes": [
+        "HFSS",
+        "CST Studio Suite"
+      ]
+    },
+    {
+      "skill": "PCB Stack-Up Design",
+      "makes": [
+        "Altium",
+        "Cadence Allegro",
+        "Polar Si9000"
+      ]
+    },
+    {
+      "skill": "High-Speed PCB Routing",
+      "makes": [
+        "Altium",
+        "Cadence Allegro",
+        "Xpedition"
+      ]
+    },
+    {
+      "skill": "Process Simulation",
+      "makes": [
+        "Aspen HYSYS",
+        "Aspen Plus",
+        "PRO/II"
+      ]
+    },
+    {
+      "skill": "Material Requirements Planning",
+      "makes": [
+        "SAP",
+        "Oracle",
+        "Epicor",
+        "Plex",
+        "QAD",
+        "NetSuite"
+      ]
+    },
+    {
+      "skill": "Production Scheduling",
+      "makes": [
+        "SAP",
+        "Oracle",
+        "Epicor",
+        "Plex",
+        "QAD",
+        "NetSuite"
+      ]
+    },
+    {
+      "skill": "Inventory Control",
+      "makes": [
+        "SAP",
+        "Oracle",
+        "Epicor",
+        "Plex",
+        "QAD",
+        "NetSuite"
+      ]
+    },
+    {
+      "skill": "Thermal Analysis",
+      "makes": [
+        "Thermal Desktop",
+        "Ansys"
+      ]
+    },
+    {
+      "skill": "Life Data Analysis",
+      "makes": [
+        "ReliaSoft Weibull++",
+        "Minitab"
+      ]
+    },
+    {
+      "skill": "Welding Machine Setup",
+      "makes": [
+        "Lincoln Electric",
+        "Miller",
+        "ESAB",
+        "Fronius"
+      ]
+    },
+    {
+      "skill": "Portable Arm Measurement",
+      "makes": [
+        "FARO",
+        "Hexagon Absolute Arm"
+      ]
+    },
+    {
+      "skill": "Process Historian Configuration",
+      "makes": [
+        "AVEVA PI",
+        "Ignition",
+        "Canary"
+      ]
+    },
+    {
+      "skill": "Discrete Event Simulation",
+      "makes": [
+        "Plant Simulation",
+        "FlexSim",
+        "Arena",
+        "Simio"
+      ]
+    },
+    {
+      "skill": "Robot Frame Setup",
+      "makes": [
+        "Fanuc",
+        "ABB",
+        "KUKA",
+        "Yaskawa Motoman"
       ]
     }
   ]

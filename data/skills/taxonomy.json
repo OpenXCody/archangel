@@ -105,6 +105,10 @@
               "level": 1
             },
             {
+              "name": "Metal Identification",
+              "level": 1
+            },
+            {
               "name": "Tensile Testing",
               "level": 2
             },
@@ -122,6 +126,10 @@
             },
             {
               "name": "Charpy Impact Testing",
+              "level": 2
+            },
+            {
+              "name": "Metallographic Sample Preparation",
               "level": 2
             },
             {
@@ -149,6 +157,10 @@
             },
             {
               "name": "Material and Process Specification Writing",
+              "level": 3
+            },
+            {
+              "name": "Welding Metallurgy",
               "level": 3
             }
           ]
@@ -632,6 +644,10 @@
             {
               "name": "Data Analysis and Scripting",
               "level": 2
+            },
+            {
+              "name": "Bill of Materials Creation",
+              "level": 2
             }
           ]
         },
@@ -702,6 +718,14 @@
             {
               "name": "Reliability Prediction",
               "level": 3
+            },
+            {
+              "name": "Weldment Design",
+              "level": 3
+            },
+            {
+              "name": "Mechanism Design",
+              "level": 3
             }
           ]
         },
@@ -725,6 +749,34 @@
             {
               "name": "Ship Stability and Hydrostatics",
               "level": 3
+            },
+            {
+              "name": "Thermal Analysis",
+              "level": 3
+            },
+            {
+              "name": "Fluid System Design",
+              "level": 3
+            },
+            {
+              "name": "Structural Dynamics Analysis",
+              "level": 3
+            },
+            {
+              "name": "Fatigue and Damage Tolerance Analysis",
+              "level": 3
+            },
+            {
+              "name": "Turbomachinery Design",
+              "level": 3
+            },
+            {
+              "name": "Combustion Device Design",
+              "level": 3
+            },
+            {
+              "name": "Pressure Vessel and Piping Design",
+              "level": 3
             }
           ]
         },
@@ -739,6 +791,26 @@
             },
             {
               "name": "Board Bring-Up",
+              "level": 2
+            },
+            {
+              "name": "Circuit Simulation",
+              "level": 2
+            },
+            {
+              "name": "Worst-Case Circuit Analysis",
+              "level": 2
+            },
+            {
+              "name": "Electrical System Architecture",
+              "level": 2
+            },
+            {
+              "name": "Electrical Load Analysis",
+              "level": 2
+            },
+            {
+              "name": "Circuit Protection Design",
               "level": 2
             },
             {
@@ -759,6 +831,122 @@
             },
             {
               "name": "Signal and Power Integrity Analysis",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "slug": "pcb-design",
+          "name": "PCB design",
+          "what": "Laying out printed circuit boards and releasing them to be built: libraries, stack-up, routing to constraints and the fabrication data.",
+          "skills": [
+            {
+              "name": "PCB Library and Footprint Creation",
+              "level": 2
+            },
+            {
+              "name": "PCB Stack-Up Design",
+              "level": 2
+            },
+            {
+              "name": "PCB Fabrication Documentation",
+              "level": 2
+            },
+            {
+              "name": "High-Speed PCB Routing",
+              "level": 3
+            },
+            {
+              "name": "Rigid-Flex and HDI Design",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "slug": "fpga-design",
+          "name": "FPGA",
+          "what": "Designing digital logic for programmable chips: logic design, HDL, simulation, implementation, timing and the interfaces and processors joined to it.",
+          "skills": [
+            {
+              "name": "Digital Logic Design",
+              "level": 1
+            },
+            {
+              "name": "HDL Design",
+              "level": 2
+            },
+            {
+              "name": "HDL Simulation",
+              "level": 2
+            },
+            {
+              "name": "FPGA Implementation",
+              "level": 2
+            },
+            {
+              "name": "FPGA Timing Closure",
+              "level": 2
+            },
+            {
+              "name": "High-Speed Serial Interface Design",
+              "level": 3
+            },
+            {
+              "name": "FPGA DSP Design",
+              "level": 3
+            },
+            {
+              "name": "FPGA Verification Methodology",
+              "level": 3
+            },
+            {
+              "name": "SoC FPGA Integration",
+              "level": 3
+            },
+            {
+              "name": "Radiation-Tolerant FPGA Design",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "slug": "power-design",
+          "name": "Power design",
+          "what": "Designing the parts of a power converter or motor drive that make it work: magnetics, control loops and the drive itself.",
+          "skills": [
+            {
+              "name": "Magnetics Design",
+              "level": 3
+            },
+            {
+              "name": "Control Loop Design",
+              "level": 3
+            },
+            {
+              "name": "Motor Drive Design",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "slug": "rf-design",
+          "name": "RF design",
+          "what": "Designing for radio and electromagnetic behaviour: antennas, link budgets, field simulation and design for electromagnetic compatibility.",
+          "skills": [
+            {
+              "name": "EMC Design",
+              "level": 3
+            },
+            {
+              "name": "Electromagnetic Simulation",
+              "level": 3
+            },
+            {
+              "name": "Antenna Design",
+              "level": 3
+            },
+            {
+              "name": "Link Budget Analysis",
               "level": 3
             }
           ]
@@ -785,11 +973,27 @@
               "level": 2
             },
             {
+              "name": "Ergonomic Assessment",
+              "level": 2
+            },
+            {
+              "name": "Engineering Economic Analysis",
+              "level": 2
+            },
+            {
               "name": "Factory Layout",
               "level": 3
             },
             {
               "name": "Equipment Specification",
+              "level": 3
+            },
+            {
+              "name": "Weld Cost Estimating",
+              "level": 3
+            },
+            {
+              "name": "Discrete Event Simulation",
               "level": 3
             }
           ]
@@ -837,6 +1041,10 @@
             {
               "name": "Model-Based Systems Engineering",
               "level": 3
+            },
+            {
+              "name": "System Architecture Definition",
+              "level": 3
             }
           ]
         }
@@ -863,6 +1071,10 @@
             {
               "name": "Work Instruction Reading",
               "level": 1
+            },
+            {
+              "name": "Isometric Drawing Reading",
+              "level": 2
             }
           ]
         },
@@ -988,6 +1200,83 @@
               "level": 3
             }
           ]
+        },
+        {
+          "slug": "line-work",
+          "name": "Line work",
+          "what": "Running and setting up production machines and lines: the operator's cycle and the changeover to the next job.",
+          "skills": [
+            {
+              "name": "Production Equipment Operation",
+              "level": 2
+            },
+            {
+              "name": "Production Machine Setup",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "slug": "stores",
+          "name": "Stores",
+          "what": "Moving and keeping material in a factory: receiving and shipping, picking and kitting, feeding the line, and keeping stock right.",
+          "skills": [
+            {
+              "name": "Shipping and Receiving",
+              "level": 2
+            },
+            {
+              "name": "Order Picking and Kitting",
+              "level": 2
+            },
+            {
+              "name": "Line-Side Replenishment",
+              "level": 2
+            },
+            {
+              "name": "Inventory Control",
+              "level": 2
+            },
+            {
+              "name": "Kanban Replenishment",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "slug": "production-planning",
+          "name": "Planning",
+          "what": "Planning what a factory makes and when: bills of materials, MRP, the schedule, the master schedule, the forecast and capacity.",
+          "skills": [
+            {
+              "name": "Capacity Analysis",
+              "level": 3
+            },
+            {
+              "name": "Bill of Materials Reading",
+              "level": 1
+            },
+            {
+              "name": "Production Scheduling",
+              "level": 2
+            },
+            {
+              "name": "Material Requirements Planning",
+              "level": 2
+            },
+            {
+              "name": "Master Production Scheduling",
+              "level": 3
+            },
+            {
+              "name": "Demand Planning",
+              "level": 3
+            },
+            {
+              "name": "Sales and Operations Planning",
+              "level": 3
+            }
+          ]
         }
       ]
     },
@@ -1015,6 +1304,14 @@
             },
             {
               "name": "Manual Mill Operation",
+              "level": 1
+            },
+            {
+              "name": "Precision Layout",
+              "level": 1
+            },
+            {
+              "name": "Vibratory and Blast Finishing",
               "level": 1
             }
           ]
@@ -1046,6 +1343,14 @@
             },
             {
               "name": "Speeds and Feeds Calculation",
+              "level": 2
+            },
+            {
+              "name": "Cutting Tool Selection",
+              "level": 2
+            },
+            {
+              "name": "Machining Job Planning",
               "level": 2
             }
           ]
@@ -1114,6 +1419,10 @@
               "level": 2
             },
             {
+              "name": "Tool and Cutter Grinding",
+              "level": 2
+            },
+            {
               "name": "Jig Grinding",
               "level": 3
             }
@@ -1156,6 +1465,10 @@
               "level": 2
             },
             {
+              "name": "Knife Grinding",
+              "level": 2
+            },
+            {
               "name": "Band Saw Benching",
               "level": 3
             },
@@ -1195,6 +1508,10 @@
             },
             {
               "name": "CNC Program Verification",
+              "level": 3
+            },
+            {
+              "name": "Machining Process Development",
               "level": 3
             }
           ]
@@ -1247,6 +1564,10 @@
               "level": 1
             },
             {
+              "name": "Tack Welding",
+              "level": 1
+            },
+            {
               "name": "Weld Joint Fit-Up",
               "level": 2
             },
@@ -1271,11 +1592,62 @@
               "level": 2
             },
             {
+              "name": "Out-of-Position Welding",
+              "level": 2
+            },
+            {
+              "name": "Submerged Arc Welding",
+              "level": 2
+            },
+            {
               "name": "Pipe Welding",
               "level": 3
             },
             {
               "name": "Orbital Welding",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "slug": "weld-preparation",
+          "name": "Weld prep",
+          "what": "Getting a joint and a machine ready to weld and holding to the procedure: joint preparation, machine setup, fixtures, filler, preheat, purging and distortion.",
+          "skills": [
+            {
+              "name": "Weld Joint Preparation",
+              "level": 1
+            },
+            {
+              "name": "Welding Equipment Upkeep",
+              "level": 1
+            },
+            {
+              "name": "Welding Machine Setup",
+              "level": 2
+            },
+            {
+              "name": "Weld Fixture Setup",
+              "level": 2
+            },
+            {
+              "name": "Welding Procedure Use",
+              "level": 2
+            },
+            {
+              "name": "Back Purging",
+              "level": 2
+            },
+            {
+              "name": "Preheat and Interpass Control",
+              "level": 2
+            },
+            {
+              "name": "Filler Metal Selection",
+              "level": 2
+            },
+            {
+              "name": "Weld Distortion Control",
               "level": 3
             }
           ]
@@ -1299,6 +1671,14 @@
             },
             {
               "name": "Aluminum-Lithium Welding",
+              "level": 3
+            },
+            {
+              "name": "Nickel Alloy Welding",
+              "level": 3
+            },
+            {
+              "name": "Hardfacing",
               "level": 3
             }
           ]
@@ -1374,6 +1754,14 @@
               "level": 2
             },
             {
+              "name": "Weld Gauge Measurement",
+              "level": 2
+            },
+            {
+              "name": "Weld Repair",
+              "level": 2
+            },
+            {
               "name": "Welder Performance Qualification",
               "level": 3
             },
@@ -1383,6 +1771,10 @@
             },
             {
               "name": "Weld Procedure Qualification",
+              "level": 3
+            },
+            {
+              "name": "Welding Code Interpretation",
               "level": 3
             }
           ]
@@ -1440,6 +1832,10 @@
           "skills": [
             {
               "name": "Structural Steel Fabrication",
+              "level": 2
+            },
+            {
+              "name": "Fabrication Layout",
               "level": 2
             },
             {
@@ -2012,6 +2408,10 @@
             },
             {
               "name": "Closeout Inspection",
+              "level": 2
+            },
+            {
+              "name": "Prototype Build",
               "level": 2
             },
             {
@@ -2639,6 +3039,10 @@
               "level": 1
             },
             {
+              "name": "Wire and Terminal Soldering",
+              "level": 1
+            },
+            {
               "name": "Surface-Mount Soldering",
               "level": 2
             },
@@ -2649,10 +3053,6 @@
             {
               "name": "Component-Level Troubleshooting",
               "level": 2
-            },
-            {
-              "name": "J-STD-001 Soldering",
-              "level": 3
             },
             {
               "name": "BGA Rework",
@@ -2742,6 +3142,10 @@
             {
               "name": "Potting and Encapsulation",
               "level": 2
+            },
+            {
+              "name": "PCB Assembly Cleaning",
+              "level": 2
             }
           ]
         },
@@ -2784,6 +3188,14 @@
             },
             {
               "name": "Low-Voltage DC Wiring",
+              "level": 2
+            },
+            {
+              "name": "Wire Splicing",
+              "level": 2
+            },
+            {
+              "name": "Cable Shielding and Sleeving",
               "level": 2
             },
             {
@@ -3018,6 +3430,10 @@
               "level": 2
             },
             {
+              "name": "Avionics Equipment Installation",
+              "level": 2
+            },
+            {
               "name": "Biomedical Equipment Repair",
               "level": 3
             }
@@ -3048,7 +3464,23 @@
               "level": 2
             },
             {
+              "name": "Instrument Loop Checking",
+              "level": 2
+            },
+            {
+              "name": "Control Valve and Actuator Service",
+              "level": 2
+            },
+            {
               "name": "PID Loop Tuning",
+              "level": 3
+            },
+            {
+              "name": "Safety Instrumented System Design",
+              "level": 3
+            },
+            {
+              "name": "Advanced Process Control",
               "level": 3
             }
           ]
@@ -3072,6 +3504,10 @@
             },
             {
               "name": "Structured Text Programming",
+              "level": 2
+            },
+            {
+              "name": "Controls Specification Writing",
               "level": 2
             }
           ]
@@ -3111,6 +3547,26 @@
             {
               "name": "SCADA Development",
               "level": 3
+            },
+            {
+              "name": "Distributed Control System Configuration",
+              "level": 3
+            },
+            {
+              "name": "Process Historian Configuration",
+              "level": 2
+            },
+            {
+              "name": "Industrial Network Configuration",
+              "level": 2
+            },
+            {
+              "name": "MES Integration",
+              "level": 3
+            },
+            {
+              "name": "Control System Cybersecurity",
+              "level": 3
             }
           ]
         },
@@ -3133,6 +3589,10 @@
             },
             {
               "name": "Robot Mastering and Maintenance",
+              "level": 2
+            },
+            {
+              "name": "Robot Frame Setup",
               "level": 2
             },
             {
@@ -4198,6 +4658,45 @@
           ]
         },
         {
+          "slug": "process-engineering",
+          "name": "Process engineering",
+          "what": "Engineering a process plant's process: balances, flow diagrams, unit operations, control strategy, hazard studies, simulation, scale-up and yield.",
+          "skills": [
+            {
+              "name": "Mass and Energy Balances",
+              "level": 1
+            },
+            {
+              "name": "Process Flow Diagram Development",
+              "level": 1
+            },
+            {
+              "name": "Unit Operations Analysis",
+              "level": 2
+            },
+            {
+              "name": "Process Control Strategy",
+              "level": 2
+            },
+            {
+              "name": "Process Hazard Analysis",
+              "level": 3
+            },
+            {
+              "name": "Process Simulation",
+              "level": 3
+            },
+            {
+              "name": "Process Scale-Up",
+              "level": 3
+            },
+            {
+              "name": "Process Yield Optimization",
+              "level": 3
+            }
+          ]
+        },
+        {
           "slug": "pulp-and-paper",
           "name": "Pulp and paper",
           "what": "Making pulp, paper, board and tissue: cooking, washing and bleaching pulp, preparing stock, running the paper machine's wet and dry ends, creping and coating, and testing pulp and paper.",
@@ -4422,6 +4921,10 @@
               "level": 2
             },
             {
+              "name": "Test Article Instrumentation",
+              "level": 2
+            },
+            {
               "name": "Test Automation Programming",
               "level": 3
             },
@@ -4472,6 +4975,10 @@
               "level": 2
             },
             {
+              "name": "RF Power and Noise Figure Measurement",
+              "level": 2
+            },
+            {
               "name": "EMC Testing",
               "level": 3
             },
@@ -4508,6 +5015,18 @@
             },
             {
               "name": "Accelerated Life Testing",
+              "level": 3
+            },
+            {
+              "name": "Structural Load Testing",
+              "level": 3
+            },
+            {
+              "name": "Acoustic Noise Testing",
+              "level": 3
+            },
+            {
+              "name": "Environmental Test Tailoring",
               "level": 3
             }
           ]
@@ -4566,6 +5085,21 @@
             },
             {
               "name": "Hot Fire Testing",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "slug": "flight-test",
+          "name": "Flight test",
+          "what": "Planning flight tests and taking them safely through review: test points, flight cards, hazards and limits.",
+          "skills": [
+            {
+              "name": "Flight Test Planning",
+              "level": 3
+            },
+            {
+              "name": "Flight Test Safety Review",
               "level": 3
             }
           ]
@@ -4636,6 +5170,14 @@
             {
               "name": "Laser Optics Maintenance",
               "level": 3
+            },
+            {
+              "name": "Gasket and Packing Installation",
+              "level": 1
+            },
+            {
+              "name": "Mechanical Seal Installation",
+              "level": 2
             }
           ]
         },
@@ -4654,6 +5196,10 @@
             },
             {
               "name": "Preventive Maintenance",
+              "level": 2
+            },
+            {
+              "name": "Maintenance Planning and Scheduling",
               "level": 2
             }
           ]
@@ -4728,6 +5274,10 @@
             {
               "name": "Electrical Schematic Reading",
               "level": 1
+            },
+            {
+              "name": "DC and AC Circuit Analysis",
+              "level": 1
             }
           ]
         },
@@ -4768,6 +5318,10 @@
               "level": 1
             },
             {
+              "name": "Hydraulic Hose Assembly",
+              "level": 1
+            },
+            {
               "name": "Hydraulic Filter Service",
               "level": 2
             },
@@ -4781,6 +5335,10 @@
             },
             {
               "name": "Pneumatic System Repair",
+              "level": 2
+            },
+            {
+              "name": "Hydraulic Cylinder Repair",
               "level": 2
             },
             {
@@ -4852,6 +5410,10 @@
             {
               "name": "Residual Gas Analysis",
               "level": 3
+            },
+            {
+              "name": "RF Power System Service",
+              "level": 3
             }
           ]
         },
@@ -4878,6 +5440,14 @@
             },
             {
               "name": "Building Automation System Operation",
+              "level": 2
+            },
+            {
+              "name": "Building Repair",
+              "level": 1
+            },
+            {
+              "name": "Wastewater Treatment Operation",
               "level": 2
             }
           ]
@@ -5096,6 +5666,10 @@
             {
               "name": "Pin and Plug Gauge Use",
               "level": 1
+            },
+            {
+              "name": "Tape and Square Measurement",
+              "level": 1
             }
           ]
         },
@@ -5158,6 +5732,14 @@
             {
               "name": "First Article Inspection",
               "level": 2
+            },
+            {
+              "name": "Receiving Inspection",
+              "level": 2
+            },
+            {
+              "name": "Final Inspection",
+              "level": 2
             }
           ]
         },
@@ -5199,6 +5781,10 @@
             },
             {
               "name": "3D Scanning",
+              "level": 2
+            },
+            {
+              "name": "Portable Arm Measurement",
               "level": 2
             },
             {
@@ -5245,6 +5831,10 @@
               "level": 2
             },
             {
+              "name": "Gauge Control",
+              "level": 2
+            },
+            {
               "name": "Measurement Uncertainty Analysis",
               "level": 3
             }
@@ -5269,6 +5859,10 @@
             },
             {
               "name": "Design of Experiments",
+              "level": 3
+            },
+            {
+              "name": "Life Data Analysis",
               "level": 3
             }
           ]
@@ -5323,6 +5917,14 @@
             },
             {
               "name": "Advanced Product Quality Planning",
+              "level": 3
+            },
+            {
+              "name": "Supplier Qualification",
+              "level": 3
+            },
+            {
+              "name": "Supplier Performance Monitoring",
               "level": 3
             }
           ]
@@ -5522,6 +6124,14 @@
             },
             {
               "name": "NDT Reference Standard Design",
+              "level": 3
+            },
+            {
+              "name": "NDT Indication Evaluation",
+              "level": 2
+            },
+            {
+              "name": "NDT Personnel Qualification",
               "level": 3
             }
           ]

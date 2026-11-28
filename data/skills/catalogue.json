@@ -1,5 +1,5 @@
 {
-  "note": "The skills catalogue. Every skill the product keeps is listed with what it is, how it is learned or shown, and what it is done with. \"was\" names the stored skills that became it (the first is renamed when the name is new; the rest are merged and kept as other names). \"removed\" lists every stored skill that is deleted, by reason. scripts/build-skills-sql.mjs turns this file into a migration that restates the whole catalogue (0033 first, 0048 after the pass that added the trades it lacked and folded brand names and course topics, 0057 the other names postings use, 0059 the skills of the military careers, 0070 the trades of the industries it lacked and the skills employers' postings ask for); a skill's group and level are in taxonomy.json, and the makes it is run on in makes.json.",
+  "note": "The skills catalogue. Every skill the product keeps is listed with what it is, how it is learned or shown, and what it is done with. \"was\" names the stored skills that became it (the first is renamed when the name is new; the rest are merged and kept as other names). \"removed\" lists every stored skill that is deleted, by reason. scripts/build-skills-sql.mjs turns this file into a migration that restates the whole catalogue (0033 first, 0048 after the pass that added the trades it lacked and folded brand names and course topics, 0057 the other names postings use, 0059 the skills of the military careers, 0070 the trades of the industries it lacked and the skills employers' postings ask for, 0095 the skills the eight areas rebuilt in November 2026 from postings and curricula found missing, with J-STD-001 Soldering folded into Through-Hole Soldering and the standard kept as a make); a skill's group and level are in taxonomy.json, and the makes it is run on in makes.json.",
   "categories": [
     "Shop Fundamentals",
     "Safety",
@@ -1185,8 +1185,7 @@
       "name": "Weld Joint Fit-Up",
       "category": "Welding & Fabrication",
       "aliases": [
-        "Fit-Up",
-        "Tack Welding"
+        "Fit-Up"
       ],
       "what": "Preparing and assembling parts for welding: bevel, root opening, alignment and tacks. A person who has it sets a joint to the welding procedure and allows for the distortion the weld will cause.",
       "learned": "Welding and fabrication programs; on the job.",
@@ -2970,6 +2969,10 @@
         "Solder wire and flux",
         "Lead formers and cutters",
         "Magnification"
+      ],
+      "was": [
+        "J-STD-001 Soldering",
+        "IPC J-STD-001 Certification"
       ]
     },
     {
@@ -2988,20 +2991,6 @@
         "Tweezers",
         "Solder paste and flux",
         "Stereo microscopes"
-      ]
-    },
-    {
-      "name": "J-STD-001 Soldering",
-      "category": "Electronics Assembly",
-      "was": [
-        "IPC J-STD-001 Certification"
-      ],
-      "what": "Soldering to IPC J-STD-001, the industry requirement for materials, methods and acceptance of soldered connections. A person who has it knows what Class 2 and Class 3 work demands and builds to it.",
-      "learned": "A J-STD-001 course from an IPC-licensed training center, ending in the Certified IPC Specialist credential, renewed every two years.",
-      "tools": [
-        "The J-STD-001 standard",
-        "Soldering stations",
-        "Inspection magnification"
       ]
     },
     {
@@ -9813,7 +9802,6 @@
         "Schematic Capture",
         "Circuit Design",
         "Electronic Circuit Design",
-        "Circuit Simulation",
         "Electronic CAD",
         "ECAD",
         "Schematic Design"
@@ -15927,6 +15915,1509 @@
         "FMEAs and control plans",
         "Part approval packages"
       ]
+    },
+    {
+      "name": "Weld Joint Preparation",
+      "category": "Welding & Fabrication",
+      "what": "Grinding, bevelling and cleaning a joint before it is welded and between passes. A person who has it cuts the bevel and land to the drawing, takes mill scale, oil and paint back to bright metal and cleans each pass before the next.",
+      "learned": "Taught in the first weeks of every welding program (a module of its own in NCCER and the AWS welder apprenticeship), then on the job.",
+      "tools": [
+        "Angle grinders and flap discs",
+        "Beveling machines",
+        "Wire brushes",
+        "Solvent wipes"
+      ]
+    },
+    {
+      "name": "Tack Welding",
+      "category": "Welding & Fabrication",
+      "what": "Holding fitted parts in place with short welds so the welder who follows can weld the joint. A person who has it places tacks of the right size and spacing that hold the gap and alignment and fuse into the finished weld.",
+      "learned": "Welding programs from the first plate exercises; learned on the job beside welders and fitters.",
+      "tools": [
+        "MIG and stick welders",
+        "Clamps and magnets",
+        "Fillet gauges"
+      ]
+    },
+    {
+      "name": "Tape and Square Measurement",
+      "category": "Quality & Measurement",
+      "what": "Measuring and checking parts and assemblies with a tape, a framing or combination square and a level. A person who has it reads a tape to a sixteenth, checks square by diagonals and sets a part level and plumb before it is welded or bolted.",
+      "learned": "Taught in welding, fabrication and carpentry programs; learned on the job.",
+      "tools": [
+        "Tape measures",
+        "Framing and combination squares",
+        "Levels",
+        "Soapstone and scribes"
+      ]
+    },
+    {
+      "name": "Welding Machine Setup",
+      "category": "Welding & Fabrication",
+      "what": "Setting a welding machine for the joint: amperage, voltage, wire feed speed, polarity and shielding gas, and keeping it fed and clean. A person who has it sets the machine from the procedure or by test bead and corrects the settings from what the bead shows.",
+      "learned": "Every welding program, in each process unit; AWS SENSE and the AWS welder apprenticeship; on the job.",
+      "tools": [
+        "Welding power sources",
+        "Wire feeders",
+        "Gas regulators and flowmeters",
+        "Contact tips and liners"
+      ]
+    },
+    {
+      "name": "Weld Fixture Setup",
+      "category": "Welding & Fabrication",
+      "what": "Loading and clamping parts in a welding jig or fixture so the weldment comes out to size. A person who has it checks the fixture against the drawing, seats and clamps each part, and finds why parts come off the fixture out of tolerance.",
+      "learned": "On the job in production welding cells; fabrication programs cover fixturing.",
+      "tools": [
+        "Weld fixtures and jigs",
+        "Toggle clamps",
+        "Welding tables",
+        "Locating pins"
+      ]
+    },
+    {
+      "name": "Out-of-Position Welding",
+      "category": "Welding & Fabrication",
+      "what": "Welding vertical and overhead joints, and pipe fixed in place, where the puddle works against gravity. A person who has it changes technique and settings for each position and passes the vertical and overhead plate or pipe tests.",
+      "learned": "Welding programs (the 3G, 4G, 5G and 6G tests); NCCER levels 2 and 3; on the job.",
+      "tools": [
+        "Welding machines",
+        "Test coupons",
+        "Positioners"
+      ]
+    },
+    {
+      "name": "Welding Procedure Use",
+      "category": "Welding & Fabrication",
+      "what": "Reading a welding procedure specification and holding to it: the process, filler, gas, preheat, position, travel and the limits of each. A person who has it finds the procedure that covers the joint and welds within every range it sets.",
+      "learned": "Welding programs and the AWS welder apprenticeship; learned on the job wherever work is welded to a code.",
+      "tools": [
+        "Welding procedure specifications",
+        "Procedure qualification records",
+        "Weld maps"
+      ]
+    },
+    {
+      "name": "Back Purging",
+      "category": "Welding & Fabrication",
+      "what": "Shielding the back side of a pipe or tube weld with inert gas so the root does not oxidize. A person who has it dams the pipe, purges it to the oxygen level the work needs and keeps the purge through the root and hot passes.",
+      "learned": "Taught by name at Hobart and in pipe and tube welding courses; on the job in stainless, titanium and high-purity work.",
+      "tools": [
+        "Purge dams and plugs",
+        "Argon supply",
+        "Oxygen analyzers",
+        "Purge tape"
+      ]
+    },
+    {
+      "name": "Weld Gauge Measurement",
+      "category": "Welding & Fabrication",
+      "what": "Measuring weld size and profile with fillet, bridge-cam and undercut gauges. A person who has it measures leg, throat, reinforcement and undercut and says whether the weld meets the drawing and code.",
+      "learned": "Welding programs and the AWS Certified Welding Inspector course; on the job.",
+      "tools": [
+        "Fillet weld gauges",
+        "Bridge-cam gauges",
+        "Undercut gauges",
+        "Hi-lo gauges"
+      ]
+    },
+    {
+      "name": "Weld Distortion Control",
+      "category": "Welding & Fabrication",
+      "what": "Keeping a weldment to shape while it is welded: weld sequence, balanced and skip welding, preheat, heat input and restraint. A person who has it plans the order of welds on a large part and corrects what moves before it is out of tolerance.",
+      "learned": "Learned at the employer on large fabrications; welding engineering programs teach the causes.",
+      "tools": [
+        "Strongbacks and restraints",
+        "Weld maps",
+        "Temperature crayons"
+      ]
+    },
+    {
+      "name": "Nickel Alloy Welding",
+      "category": "Welding & Fabrication",
+      "what": "Welding Inconel and other nickel alloys with GTAW or GMAW. A person who has it controls cleanliness, heat input and interpass temperature so the joint does not crack and the alloy keeps its corrosion and heat resistance.",
+      "learned": "Learned at the employer, usually after stainless; a few colleges teach exotic alloys.",
+      "tools": [
+        "TIG and MIG welders",
+        "Nickel filler metals",
+        "Stainless brushes",
+        "Temperature indicators"
+      ]
+    },
+    {
+      "name": "Welding Metallurgy",
+      "category": "Finishing & Heat Treatment",
+      "what": "Knowing what the heat of welding does to the metal in and beside the weld: grain growth, hardening, cracking and loss of corrosion resistance. A person who has it chooses filler, preheat and post-weld heat treatment from the base metal and explains why a weld failed.",
+      "learned": "Welding engineering degrees (Ferris State, LeTourneau) and the AWS Certified Welding Inspector course.",
+      "tools": [
+        "Phase diagrams and carbon equivalent charts",
+        "Hardness testers",
+        "Metallographic sections"
+      ]
+    },
+    {
+      "name": "Preheat and Interpass Control",
+      "category": "Welding & Fabrication",
+      "what": "Heating the joint before welding and keeping it within the temperature range between passes. A person who has it heats evenly with a torch or heating blanket, checks it with crayons or a contact pyrometer and waits or reheats as the procedure says.",
+      "learned": "A module of NCCER welding, Texas Welding II, the AWS welder apprenticeship, Hobart and the Newport News Apprentice School.",
+      "tools": [
+        "Rosebud torches",
+        "Induction and resistance heaters",
+        "Temperature crayons",
+        "Contact pyrometers"
+      ]
+    },
+    {
+      "name": "Filler Metal Selection",
+      "category": "Welding & Fabrication",
+      "what": "Choosing the electrode, wire or rod and its size for the base metal, the joint and the position, from its classification. A person who has it reads an AWS filler classification and keeps low-hydrogen electrodes dry and in date.",
+      "learned": "A module of NCCER welding; Texas Welding I; the AWS welder apprenticeship, process by process.",
+      "tools": [
+        "AWS filler metal classifications",
+        "Rod ovens",
+        "Filler metal charts"
+      ]
+    },
+    {
+      "name": "Fabrication Layout",
+      "category": "Welding & Fabrication",
+      "what": "Laying out a fabrication from the drawing: marking cut lines, hole centres and part locations on plate and structural shapes, and transferring dimensions with templates. A person who has it lays out a weldment so it fits up without a second try.",
+      "learned": "Texas State Technical College (two courses in every welding award), Lone Star College, AWS SENSE level II, Texas Welding II and the AWS welder apprenticeship.",
+      "tools": [
+        "Tape measures and squares",
+        "Soapstone and scribes",
+        "Center punches",
+        "Templates"
+      ]
+    },
+    {
+      "name": "Metal Identification",
+      "category": "Finishing & Heat Treatment",
+      "what": "Telling one metal from another by its markings, colour, weight, spark and magnet test, and by its mill certificate. A person who has it knows carbon steel from stainless, aluminum and nickel alloys before cutting or welding it.",
+      "learned": "NCCER welding, Hobart, Tulsa Welding School, Ferris State and the AWS welder apprenticeship.",
+      "tools": [
+        "Magnets",
+        "Grinders for spark testing",
+        "Mill test reports"
+      ]
+    },
+    {
+      "name": "Weld Repair",
+      "category": "Welding & Fabrication",
+      "what": "Removing a defective weld or crack by grinding or back gouging and welding it again to the procedure. A person who has it digs out the whole defect, checks the cavity is clean and sound and rewelds it so it passes inspection.",
+      "learned": "AWS SENSE level II; the AWS welder apprenticeship (150 hours on the job); Hobart (back gouging).",
+      "tools": [
+        "Grinders",
+        "Carbon arc gouging torches",
+        "Dye penetrant kits"
+      ]
+    },
+    {
+      "name": "Welding Equipment Upkeep",
+      "category": "Welding & Fabrication",
+      "what": "Keeping welding equipment fit to use: cables, leads, guns, torches, regulators and hoses checked, worn parts replaced and the machine kept clean. A person who has it finds a bad ground, a worn liner or a leaking hose before it spoils a weld.",
+      "learned": "AWS SENSE in every process unit; the AWS welder apprenticeship; Texas Welding II; the AWS robotic welding certification.",
+      "tools": [
+        "Contact tips, nozzles and liners",
+        "Cable connectors",
+        "Regulators",
+        "Torch rebuild kits"
+      ]
+    },
+    {
+      "name": "Isometric Drawing Reading",
+      "category": "Shop Fundamentals",
+      "what": "Reading isometric piping drawings: the runs, fittings, elevations and weld locations of a pipe spool drawn in three dimensions. A person who has it takes cut lengths and fitting orders from an iso and builds the spool to it.",
+      "learned": "Tulsa Welding School, Lincoln Electric and Texas Welding I; pipefitter apprenticeships.",
+      "tools": [
+        "Isometric drawings",
+        "Pipe fitting tables",
+        "Tape measures"
+      ]
+    },
+    {
+      "name": "Submerged Arc Welding",
+      "category": "Welding & Fabrication",
+      "what": "Welding with an arc buried under granular flux, usually by a carriage, tractor or column and boom, on long seams and thick plate. A person who has it sets wire, flux, current and travel speed, tracks the seam and recovers the flux.",
+      "learned": "The AWS welder apprenticeship; on the job in heavy fabrication, tank and pipe mills.",
+      "tools": [
+        "Submerged arc power sources",
+        "Tractors and column-and-boom manipulators",
+        "Flux recovery systems"
+      ]
+    },
+    {
+      "name": "Hardfacing",
+      "category": "Welding & Fabrication",
+      "what": "Welding a wear-resistant overlay onto a part that is worn or will wear: buckets, rollers, cutters and pump parts. A person who has it chooses the hardfacing alloy and pattern for the wear, controls dilution and builds a part back to size.",
+      "learned": "Austin Community College and Hobart; on the job in heavy equipment and mining repair.",
+      "tools": [
+        "Hardfacing wires and electrodes",
+        "Stick and flux-cored welders",
+        "Preheat torches"
+      ]
+    },
+    {
+      "name": "Welding Code Interpretation",
+      "category": "Welding & Fabrication",
+      "what": "Reading a welding code or standard (AWS D1.1, ASME Section IX, AWS D17.1) and applying it to the work: which clauses apply, what is required and what is acceptable. A person who has it finds the answer to a question in the code and defends it.",
+      "learned": "A part of its own on the AWS Certified Welding Inspector exam; Texas State Technical College, Austin Community College and AWS SENSE level II.",
+      "tools": [
+        "AWS D1.1, D17.1 and ASME Section IX",
+        "Code clause indexes"
+      ]
+    },
+    {
+      "name": "Weldment Design",
+      "category": "Design & Software",
+      "what": "Designing a welded structure or part: choosing joints and weld sizes for the loads, calling out welds with symbols and designing for distortion and access. A person who has it sizes a fillet weld by calculation and draws a weldment a shop can build.",
+      "learned": "Welding engineering degrees (Ferris State, LeTourneau).",
+      "tools": [
+        "CAD software",
+        "Weld sizing calculations",
+        "AWS A2.4 weld symbols"
+      ]
+    },
+    {
+      "name": "Weld Cost Estimating",
+      "category": "Design & Software",
+      "what": "Working out what a weldment will cost: weld metal by joint, arc time, labour, gas and consumables, and the cost of one process against another. A person who has it builds an estimate from the drawing and finds where the cost can come down.",
+      "learned": "Ferris State (five courses), Austin Community College, and Texas Welding I and II.",
+      "tools": [
+        "Spreadsheets",
+        "Weld metal deposition tables",
+        "Drawings and weld maps"
+      ]
+    },
+    {
+      "name": "Cutting Tool Selection",
+      "category": "Machining",
+      "what": "Choosing the cutter, insert and holder for the material and the cut, and changing them when they wear. A person who has it reads an insert code, picks a grade and geometry for the job and knows a worn or chipped edge by the part and the chips.",
+      "learned": "Machinist apprenticeships (selecting cutters and grinding wheels, New York State registered program); NIMS machining credentials; on the job.",
+      "tools": [
+        "Insert and cutter catalogs",
+        "Tool holders",
+        "Loupes"
+      ]
+    },
+    {
+      "name": "Machining Job Planning",
+      "category": "Machining",
+      "what": "Working out from the drawing the order of operations, the setups and the tools a part needs before any metal is cut. A person who has it plans a part so each feature is cut from a datum the drawing allows and nothing is left that cannot be held.",
+      "learned": "NIMS Machining Level I (Job Planning, Benchwork and Layout); job process planning under every machine of registered machinist apprenticeships.",
+      "tools": [
+        "Drawings",
+        "Process sheets",
+        "Tool lists"
+      ]
+    },
+    {
+      "name": "Precision Layout",
+      "category": "Machining",
+      "what": "Marking hole centres and cut lines on stock with layout dye, a scriber, a height gauge and a surface plate. A person who has it lays out a part to a few thousandths and punches centres a drill will follow.",
+      "learned": "NIMS Job Planning, Benchwork and Layout; machinist and tool and die apprenticeships (bench, layout and assembly).",
+      "tools": [
+        "Layout dye",
+        "Height gauges and surface plates",
+        "Scribers and center punches"
+      ]
+    },
+    {
+      "name": "Tool and Cutter Grinding",
+      "category": "Machining",
+      "what": "Sharpening drills, end mills, reamers and lathe tools to the right clearance and rake on a tool and cutter grinder. A person who has it brings a dull tool back to a cutting edge that holds size and finish.",
+      "learned": "Tool and die apprenticeships (tool and cutter grinding, 300 hours in the New York State program); machinist apprenticeships.",
+      "tools": [
+        "Tool and cutter grinders",
+        "Drill sharpeners",
+        "Diamond and CBN wheels"
+      ]
+    },
+    {
+      "name": "Vibratory and Blast Finishing",
+      "category": "Machining",
+      "what": "Deburring and finishing batches of parts in tumblers, vibratory bowls and blast cabinets. A person who has it chooses media and cycle for the part, keeps parts from damaging one another and checks the edge and finish after.",
+      "learned": "On the job in machine shops and finishing departments.",
+      "tools": [
+        "Vibratory bowls and tumblers",
+        "Bead-blast cabinets",
+        "Abrasive media"
+      ]
+    },
+    {
+      "name": "Knife Grinding",
+      "category": "Machining",
+      "what": "Grinding, balancing and setting the knives of chippers, planers and veneer lathes to the right angle and edge. A person who has it grinds a set of knives to one weight and profile and sets them so the machine cuts clean.",
+      "learned": "Saw filer programs (SkilledTradesBC Saw Filer outline, knives); on the job in sawmills and wood products plants.",
+      "tools": [
+        "Knife grinders",
+        "Balancing scales",
+        "Knife setting gauges"
+      ]
+    },
+    {
+      "name": "Machining Process Development",
+      "category": "Machining",
+      "what": "Planning how a part is machined across machines (operations, fixtures, tools, cycle time) and proving the process capable before production. A person who has it takes a new part to a released process that holds tolerance at the rate the plant needs.",
+      "learned": "Learned at the employer by machinists and programmers moving into engineering; manufacturing engineering programs teach process planning.",
+      "tools": [
+        "CAM software",
+        "Fixture designs",
+        "Capability studies",
+        "Cycle time estimates"
+      ]
+    },
+    {
+      "name": "Distributed Control System Configuration",
+      "category": "Electrical & Controls",
+      "what": "Building and changing the control strategies, graphics and I/O of a distributed control system. A person who has it configures a control module, its alarms and its faceplate, tests it offline and loads it to a running unit under change control.",
+      "learned": "Control system makers' configuration courses; the ISA Certified Automation Professional and the NCEES Control Systems PE outlines cover it.",
+      "tools": [
+        "DCS engineering workstations",
+        "Control module libraries",
+        "Simulation databases"
+      ]
+    },
+    {
+      "name": "Safety Instrumented System Design",
+      "category": "Electrical & Controls",
+      "what": "Designing and proving the independent trips that take a process to a safe state: the cause and effect, the safety integrity level of each function and its proof test. A person who has it works from the hazard study to a verified safety function and writes its test.",
+      "learned": "The NCEES Control Systems PE (safety instrumented systems), the ISA Certified Automation Professional, and IEC 61511 courses.",
+      "tools": [
+        "Safety PLCs",
+        "Cause and effect matrices",
+        "SIL calculation software"
+      ]
+    },
+    {
+      "name": "Advanced Process Control",
+      "category": "Electrical & Controls",
+      "what": "Building and keeping multivariable and model predictive controllers that hold a process unit at its constraints. A person who has it steps the unit to model it, tunes the controller and keeps operators using it.",
+      "learned": "Learned at the employer in refining and chemicals, from control vendors' courses.",
+      "tools": [
+        "Model predictive control software",
+        "Process historians",
+        "Step-test tools"
+      ]
+    },
+    {
+      "name": "Process Historian Configuration",
+      "category": "Electrical & Controls",
+      "what": "Setting up the tags, collection and reports of a plant historian or SCADA database. A person who has it adds tags with the right scan and compression, builds trends and reports and keeps the data whole when the control system changes.",
+      "learned": "The ISA Certified Automation Professional (data historians and databases); vendors' courses.",
+      "tools": [
+        "Process historians",
+        "SQL databases",
+        "Trend and report tools"
+      ]
+    },
+    {
+      "name": "MES Integration",
+      "category": "Electrical & Controls",
+      "what": "Joining machines and SCADA to the manufacturing execution system: the tags, transactions and traceability data passed each way. A person who has it maps a machine's data to the MES, handles a lost connection and proves the records match.",
+      "learned": "Learned at the employer; the ISA Certified Automation Professional names MES among control and information technologies.",
+      "tools": [
+        "MES platforms",
+        "OPC UA and MQTT",
+        "Databases and middleware"
+      ]
+    },
+    {
+      "name": "Industrial Network Configuration",
+      "category": "Electrical & Controls",
+      "what": "Laying out and addressing a control network: switches, device addresses, VLANs and the segments between machine and plant. A person who has it sets up a network for a new line so every device talks and a fault is easy to find.",
+      "learned": "The ISA Certified Control Systems Technician (configure network device addresses) and Certified Automation Professional; mechatronics apprenticeships.",
+      "tools": [
+        "Managed industrial switches",
+        "EtherNet/IP and PROFINET tools",
+        "Network diagrams"
+      ]
+    },
+    {
+      "name": "Control System Cybersecurity",
+      "category": "Electrical & Controls",
+      "what": "Keeping a control system secure: accounts and access, patching, backups and the separation of plant and office networks. A person who has it hardens a control system to IEC 62443 and recovers it from a backup.",
+      "learned": "ISA/IEC 62443 courses; the ISA Certified Control Systems Technician and the NCEES Control Systems PE outlines cover it.",
+      "tools": [
+        "Firewalls",
+        "Backup and patch tools",
+        "Asset inventories"
+      ]
+    },
+    {
+      "name": "Instrument Loop Checking",
+      "category": "Electrical & Controls",
+      "what": "Proving an instrument loop end to end before start-up: tag, wiring, range, the signal at the control system and the action of the final element. A person who has it simulates the signal at the transmitter, follows it to the controller and strokes the valve it drives.",
+      "learned": "NCCER Industrial Maintenance E&I Technician (loop checks); the ISA Certified Control Systems Technician; on the job at start-ups.",
+      "tools": [
+        "Loop calibrators",
+        "HART communicators",
+        "Loop sheets and P&IDs"
+      ]
+    },
+    {
+      "name": "Controls Specification Writing",
+      "category": "Electrical & Controls",
+      "what": "Writing what a control system must do before it is programmed: the sequence of operations, the functional description and the test it will be accepted on. A person who has it writes a specification that programmers can build to and the customer can sign.",
+      "learned": "The ISA Certified Automation Professional (functional description, testing requirements); learned at the employer.",
+      "tools": [
+        "Word processors",
+        "Sequence charts",
+        "Acceptance test procedures"
+      ]
+    },
+    {
+      "name": "Robot Frame Setup",
+      "category": "Electrical & Controls",
+      "what": "Teaching a robot its tool point and the frames of its fixtures so programs run true after a tool change or a move. A person who has it sets a tool frame and a user frame and shifts a program to a moved fixture.",
+      "learned": "Robot makers' operation and programming courses (frame setup); mechatronics apprenticeships.",
+      "tools": [
+        "Teach pendants",
+        "Calibration pointers",
+        "Robot programming software"
+      ]
+    },
+    {
+      "name": "Gasket and Packing Installation",
+      "category": "Maintenance & Repair",
+      "what": "Cutting and fitting gaskets, and packing a pump or valve stuffing box so it seals without binding the shaft. A person who has it chooses the gasket or packing for the fluid and temperature and tightens a flange or gland in the right pattern.",
+      "learned": "NCCER Industrial Maintenance Mechanic and Millwright (Gaskets and Packing); on the job.",
+      "tools": [
+        "Gasket cutters",
+        "Packing extractors",
+        "Torque wrenches"
+      ]
+    },
+    {
+      "name": "Mechanical Seal Installation",
+      "category": "Maintenance & Repair",
+      "what": "Removing, inspecting and fitting a pump's mechanical seal and setting it to the maker's dimension. A person who has it handles seal faces without damage, sets the seal on the shaft and finds why a seal failed.",
+      "learned": "NCCER Industrial Maintenance Mechanic and Millwright (Mechanical Seals); seal makers' courses.",
+      "tools": [
+        "Seal setting tools",
+        "Dial indicators",
+        "Seal installation kits"
+      ]
+    },
+    {
+      "name": "Hydraulic Cylinder Repair",
+      "category": "Maintenance & Repair",
+      "what": "Stripping a hydraulic cylinder, checking rod, bore and gland for wear, fitting new seals and testing it. A person who has it rebuilds a cylinder that holds pressure and does not leak or drift.",
+      "learned": "The International Fluid Power Society Industrial Hydraulic Mechanic outline; on the job.",
+      "tools": [
+        "Gland wrenches",
+        "Seal kits and picks",
+        "Bore gauges",
+        "Test stands"
+      ]
+    },
+    {
+      "name": "Hydraulic Hose Assembly",
+      "category": "Maintenance & Repair",
+      "what": "Making up and replacing hydraulic hose and tube assemblies: choosing hose and ends for the pressure, cutting, crimping, routing and clamping. A person who has it builds an assembly that is the right length and rating and routes it so it does not rub or kink.",
+      "learned": "The International Fluid Power Society Industrial Hydraulic Mechanic outline; hose makers' training.",
+      "tools": [
+        "Hose crimpers",
+        "Hose saws",
+        "Fittings and adapters"
+      ]
+    },
+    {
+      "name": "Building Repair",
+      "category": "Maintenance & Repair",
+      "what": "Repairing the building itself: doors and dock equipment, walls, ceilings and floors, roofs, locks and fixtures. A person who has it fixes a dock leveler, patches a wall or a roof leak and keeps the building safe and closed.",
+      "learned": "Learned on the job in facilities maintenance; building maintenance programs teach the trades.",
+      "tools": [
+        "Hand and power tools",
+        "Ladders and lifts",
+        "Patching and sealing materials"
+      ]
+    },
+    {
+      "name": "Wastewater Treatment Operation",
+      "category": "Maintenance & Repair",
+      "what": "Running a plant's wastewater treatment: dosing, settling and filtering, pressing the sludge, sampling, and holding the discharge to its permit. A person who has it adjusts the treatment to what the plant sends it and keeps the records the permit asks for.",
+      "learned": "On the job; a state wastewater operator licence where the plant's permit needs one.",
+      "tools": [
+        "pH and dosing systems",
+        "Clarifiers and filter presses",
+        "Sampling equipment"
+      ]
+    },
+    {
+      "name": "Control Valve and Actuator Service",
+      "category": "Electrical & Controls",
+      "what": "Stroking, calibrating and repairing control valves, their actuators and positioners. A person who has it sets a positioner's range, finds a sticking valve and repacks or rebuilds it.",
+      "learned": "NCCER Industrial Maintenance E&I Technician (control valves, actuators and positioners); the ISA Certified Control Systems Technician.",
+      "tools": [
+        "Positioner configuration tools",
+        "Loop calibrators",
+        "Valve repair kits"
+      ]
+    },
+    {
+      "name": "RF Power System Service",
+      "category": "Maintenance & Repair",
+      "what": "Checking and replacing the RF generators, matching networks and cables that power a plasma chamber, and reading forward and reflected power. A person who has it finds a failing match or generator and brings a chamber back to its recipe power.",
+      "learned": "Semiconductor equipment technician programs (Austin Community College, RF and plasma systems); toolmakers' courses.",
+      "tools": [
+        "RF generators and matching networks",
+        "RF power meters",
+        "Coaxial cables"
+      ]
+    },
+    {
+      "name": "Maintenance Planning and Scheduling",
+      "category": "Maintenance & Repair",
+      "what": "Scoping a maintenance job, writing its plan (steps, parts, tools, permits, hours) and building the weekly schedule and the shutdown plan. A person who has it plans work so a craftsperson finds everything ready and the schedule is kept.",
+      "learned": "The SMRP body of knowledge (work management); planner and scheduler courses.",
+      "tools": [
+        "CMMS",
+        "Scheduling software",
+        "Job plan templates"
+      ]
+    },
+    {
+      "name": "DC and AC Circuit Analysis",
+      "category": "Maintenance & Repair",
+      "what": "Working out voltage, current, resistance and power in DC and AC circuits, and knowing what resistors, capacitors, inductors, diodes and transistors do in them. A person who has it predicts a reading before taking it and knows when a meter shows a fault.",
+      "learned": "Every electronics program: the ETA Associate CET, Del Mar College and Texas State Technical College electronics courses, an engineering degree's circuits courses.",
+      "tools": [
+        "Multimeters",
+        "Breadboards",
+        "Circuit calculators"
+      ]
+    },
+    {
+      "name": "Wire and Terminal Soldering",
+      "category": "Electronics Assembly",
+      "what": "Soldering wire to solder cups, terminals, lugs and splices, with the stripping and tinning that come first. A person who has it makes joints that meet IPC/WHMA-A-620 and J-STD-001 without wicking or burnt insulation.",
+      "learned": "IPC/WHMA-A-620 and J-STD-001 courses; electronics programs; on the job in harness shops.",
+      "tools": [
+        "Soldering stations",
+        "Wire strippers",
+        "Solder pots",
+        "Magnification"
+      ]
+    },
+    {
+      "name": "Wire Splicing",
+      "category": "Electronics Assembly",
+      "what": "Joining wires and cables by crimped or soldered splice and sealing the joint. A person who has it chooses the splice for the wire and environment and makes one that holds and insulates.",
+      "learned": "IPC/WHMA-A-620 courses; the ETA Associate CET outline; on the job.",
+      "tools": [
+        "Splice crimpers",
+        "Heat guns",
+        "Splice sleeves"
+      ]
+    },
+    {
+      "name": "Cable Shielding and Sleeving",
+      "category": "Electronics Assembly",
+      "what": "Terminating braided shields and fitting braid, heat shrink and tape over a harness. A person who has it ends a shield to its backshell or ground and covers a harness so it is protected and stays flexible.",
+      "learned": "IPC/WHMA-A-620 courses; on the job in harness shops.",
+      "tools": [
+        "Shield termination sleeves",
+        "Braid and heat shrink",
+        "Heat guns"
+      ]
+    },
+    {
+      "name": "PCB Assembly Cleaning",
+      "category": "Electronics Assembly",
+      "what": "Removing flux and contamination from a soldered assembly and checking that it is clean. A person who has it chooses the cleaning process for the flux, runs the cleaner and tests the board for ionic residue.",
+      "learned": "IPC J-STD-001 courses (cleaning); on the job in electronics plants.",
+      "tools": [
+        "Inline and batch cleaners",
+        "Ionic contamination testers",
+        "Cleaning chemistries"
+      ]
+    },
+    {
+      "name": "Avionics Equipment Installation",
+      "category": "Electronics Assembly",
+      "what": "Mounting avionics boxes, racks, sensors and instruments in a vehicle and connecting them to its wiring. A person who has it installs a box to the drawing, bonds it and checks every connection before power is applied.",
+      "learned": "The US Department of Labor avionics technician framework; Del Mar College avionics courses; FAA-approved maintenance schools.",
+      "tools": [
+        "Mounting trays and racks",
+        "Torque tools",
+        "Bonding meters"
+      ]
+    },
+    {
+      "name": "PCB Library and Footprint Creation",
+      "category": "Design & Software",
+      "what": "Building and checking the schematic symbols and land patterns a board is laid out from. A person who has it draws a footprint from a datasheet to IPC-7351 and catches a wrong pin map before boards are built.",
+      "learned": "Learned at the employer; the IPC Certified Interconnect Designer course covers land patterns.",
+      "tools": [
+        "ECAD library editors",
+        "Component datasheets",
+        "IPC land pattern calculators"
+      ]
+    },
+    {
+      "name": "PCB Stack-Up Design",
+      "category": "Design & Software",
+      "what": "Choosing a board's layers, materials and controlled impedances with its fabricator. A person who has it sets a stack-up that gives the impedances, plane pairs and thickness the design needs and that the fabricator can build.",
+      "learned": "Learned at the employer with board fabricators; the IPC Certified Interconnect Designer course.",
+      "tools": [
+        "ECAD stack-up editors",
+        "Impedance calculators",
+        "Laminate datasheets"
+      ]
+    },
+    {
+      "name": "PCB Fabrication Documentation",
+      "category": "Design & Software",
+      "what": "Producing the fabrication and assembly drawings, Gerber or ODB++ data and notes a board is built from. A person who has it releases a data package a fabricator and an assembler can build without a question.",
+      "learned": "Learned at the employer; the IPC Certified Interconnect Designer course.",
+      "tools": [
+        "ECAD output tools",
+        "Gerber and ODB++ viewers",
+        "Drawing templates"
+      ]
+    },
+    {
+      "name": "High-Speed PCB Routing",
+      "category": "Design & Software",
+      "what": "Routing matched-length, differential and controlled-impedance signals, and RF traces, to constraints. A person who has it lays out a DDR or serial link that meets its timing and impedance rules.",
+      "learned": "Learned at the employer and from ECAD makers' courses.",
+      "tools": [
+        "ECAD constraint managers",
+        "Field solvers",
+        "Signal integrity tools"
+      ]
+    },
+    {
+      "name": "Rigid-Flex and HDI Design",
+      "category": "Design & Software",
+      "what": "Laying out boards with microvias, fine-pitch area arrays and flexible sections. A person who has it plans the via structure and bend areas a fabricator can build and that survive flexing.",
+      "learned": "Learned at the employer with board fabricators.",
+      "tools": [
+        "ECAD tools with HDI rules",
+        "Fabricator design guides"
+      ]
+    },
+    {
+      "name": "Circuit Simulation",
+      "category": "Design & Software",
+      "what": "Modelling a circuit in a simulator before it is built, and checking the model against the bench. A person who has it sets up transient, AC and DC sweeps, uses part models and knows when the simulation is wrong.",
+      "learned": "Engineering degrees' circuits laboratories; the NCEES Electrical and Computer PE (Electronics) covers device models and response.",
+      "tools": [
+        "SPICE simulators",
+        "Power electronics simulators",
+        "Part models"
+      ]
+    },
+    {
+      "name": "Worst-Case Circuit Analysis",
+      "category": "Design & Software",
+      "what": "Showing a circuit still works at the limits of its parts' tolerances, temperature and age, with each part derated. A person who has it writes the analysis a design review accepts.",
+      "learned": "Learned at the employer in aerospace and defense; the NCEES Electrical and Computer PE (Electronics) covers tolerances and reliability.",
+      "tools": [
+        "Spreadsheets",
+        "Circuit simulators",
+        "Derating standards"
+      ]
+    },
+    {
+      "name": "EMC Design",
+      "category": "Design & Software",
+      "what": "Designing grounding, shielding, filtering and layout so a product meets its emissions and susceptibility limits. A person who has it finds the path a noise takes and closes it before the product goes to the test lab.",
+      "learned": "The iNARTE EMC engineer examination; the NCEES Electrical and Computer PE (shielding, grounding, filtering).",
+      "tools": [
+        "EMI filters and ferrites",
+        "Near-field probes",
+        "Spectrum analyzers"
+      ]
+    },
+    {
+      "name": "Electromagnetic Simulation",
+      "category": "Design & Software",
+      "what": "Modelling antennas, circuits and enclosures in a field or circuit solver before they are built. A person who has it sets up the geometry, ports and mesh, and checks the result against measurement.",
+      "learned": "Graduate electromagnetics courses; the iNARTE EMC engineer examination (analysis and prediction); solver makers' training.",
+      "tools": [
+        "3D field solvers",
+        "Circuit solvers",
+        "CAD import tools"
+      ]
+    },
+    {
+      "name": "Digital Logic Design",
+      "category": "Design & Software",
+      "what": "Designing combinational and sequential logic, state machines and synchronous circuits, with their clocks, resets and timing. A person who has it draws a state machine for a problem and knows what metastability is and how to prevent it.",
+      "learned": "An engineering degree's digital circuits course; digital design courses (Doulos Essential Digital Design Techniques).",
+      "tools": [
+        "Logic simulators",
+        "Development boards",
+        "Logic analyzers"
+      ]
+    },
+    {
+      "name": "HDL Design",
+      "category": "Design & Software",
+      "what": "Writing synthesizable VHDL, Verilog or SystemVerilog that becomes the logic of an FPGA. A person who has it writes code that synthesizes to the logic intended and is readable by the next engineer.",
+      "learned": "Engineering degrees' digital design labs; VHDL and Verilog courses (Doulos).",
+      "tools": [
+        "HDL editors",
+        "Synthesis tools",
+        "Development boards"
+      ]
+    },
+    {
+      "name": "HDL Simulation",
+      "category": "Design & Software",
+      "what": "Writing testbenches and simulating HDL to show the logic does what it should before it is built. A person who has it writes a self-checking testbench and finds a bug from the waveforms.",
+      "learned": "VHDL and Verilog courses (test benches, gate-level simulation); engineering degrees.",
+      "tools": [
+        "HDL simulators",
+        "Waveform viewers"
+      ]
+    },
+    {
+      "name": "FPGA Implementation",
+      "category": "Design & Software",
+      "what": "Synthesizing, placing and routing a design in the vendor's tools, with its pin, clock and I/O constraints, to a bitstream. A person who has it writes the constraints, reads the reports and loads a working design to the board.",
+      "learned": "FPGA makers' and training firms' courses (the flow from HDL through place and route).",
+      "tools": [
+        "FPGA vendor tools",
+        "Constraint files",
+        "JTAG programmers"
+      ]
+    },
+    {
+      "name": "FPGA Timing Closure",
+      "category": "Design & Software",
+      "what": "Meeting setup and hold timing across a design and handling signals that cross between clock domains. A person who has it reads a timing report, fixes the failing paths and proves every crossing is synchronized.",
+      "learned": "FPGA design closure courses; static timing analysis in digital design courses.",
+      "tools": [
+        "Static timing analyzers",
+        "Clock domain crossing checkers"
+      ]
+    },
+    {
+      "name": "High-Speed Serial Interface Design",
+      "category": "Design & Software",
+      "what": "Building multi-gigabit links in an FPGA (PCIe, JESD204, Ethernet, serial transceivers) and bringing them up on the board. A person who has it configures the transceivers, gets the link to train and reads its eye.",
+      "learned": "FPGA makers' courses on multi-gigabit serial I/O and PCI Express; learned at the employer.",
+      "tools": [
+        "Transceiver wizards and IP cores",
+        "Bit error rate testers",
+        "High-speed oscilloscopes"
+      ]
+    },
+    {
+      "name": "FPGA DSP Design",
+      "category": "Design & Software",
+      "what": "Implementing filters, FFTs and other signal processing in FPGA logic in fixed point. A person who has it turns a filter from a model into logic that meets its rate and precision.",
+      "learned": "FPGA makers' DSP design courses; signal processing courses in an engineering degree.",
+      "tools": [
+        "DSP modelling tools",
+        "FPGA DSP blocks and IP",
+        "Fixed-point analysis tools"
+      ]
+    },
+    {
+      "name": "FPGA Verification Methodology",
+      "category": "Design & Software",
+      "what": "Verifying FPGA logic with constrained-random tests, assertions and coverage in a framework such as UVM, OSVVM or cocotb. A person who has it builds a verification environment and says from its coverage when the design is done.",
+      "learned": "SystemVerilog, UVM, cocotb and assertions courses (Doulos); learned at the employer.",
+      "tools": [
+        "UVM, OSVVM and cocotb",
+        "HDL simulators",
+        "Coverage tools"
+      ]
+    },
+    {
+      "name": "SoC FPGA Integration",
+      "category": "Design & Software",
+      "what": "Joining FPGA logic to the processor cores on the same chip, or a soft processor, over the on-chip bus. A person who has it builds the hardware platform, maps registers and boots software that talks to the logic.",
+      "learned": "FPGA makers' embedded systems design courses; AXI is taught in digital design courses.",
+      "tools": [
+        "SoC FPGA tools",
+        "AXI interconnect IP",
+        "Embedded debuggers"
+      ]
+    },
+    {
+      "name": "Radiation-Tolerant FPGA Design",
+      "category": "Design & Software",
+      "what": "Designing FPGA logic that survives single-event upsets in space: triple redundancy, scrubbing, error-correcting memory and radiation-tolerant parts. A person who has it mitigates a design and shows by analysis or test that it meets its upset rate.",
+      "learned": "Learned at the employer in space electronics.",
+      "tools": [
+        "Radiation-tolerant FPGAs",
+        "Triple modular redundancy tools",
+        "Fault injection tools"
+      ]
+    },
+    {
+      "name": "Magnetics Design",
+      "category": "Design & Software",
+      "what": "Designing the inductors and transformers of a power converter: core, turns, wire, losses and saturation. A person who has it designs a magnetic part that meets its inductance and temperature rise and that a winder can build.",
+      "learned": "Learned at the employer; power electronics graduate courses.",
+      "tools": [
+        "Magnetics design software",
+        "Core datasheets",
+        "LCR meters"
+      ]
+    },
+    {
+      "name": "Control Loop Design",
+      "category": "Design & Software",
+      "what": "Closing the voltage and current loops of a power converter or drive and proving them stable. A person who has it models the plant, places the compensation and measures gain and phase margin on the bench.",
+      "learned": "The NCEES Electrical and Computer PE (Electronics, control systems); control systems courses in an engineering degree.",
+      "tools": [
+        "Frequency response analyzers",
+        "Circuit simulators",
+        "Control design tools"
+      ]
+    },
+    {
+      "name": "Motor Drive Design",
+      "category": "Design & Software",
+      "what": "Designing the inverter and control that turn an electric motor: the power stage, gate drive, sensing and field-oriented control. A person who has it brings up a drive on a dynamometer and tunes it to its torque and efficiency targets.",
+      "learned": "The NCEES Electrical and Computer PE (Power, machines); power electronics and electric drives courses in an engineering degree.",
+      "tools": [
+        "Motor dynamometers",
+        "Power analyzers",
+        "Motor control development kits"
+      ]
+    },
+    {
+      "name": "Electrical System Architecture",
+      "category": "Design & Software",
+      "what": "Deciding how a vehicle's power, grounding, networks and boxes are arranged and connected. A person who has it draws the system block diagram and defends where each box, bus and ground goes.",
+      "learned": "Learned at the employer in vehicle and aircraft programs.",
+      "tools": [
+        "System block diagrams",
+        "Electrical CAD",
+        "Interface control documents"
+      ]
+    },
+    {
+      "name": "Electrical Load Analysis",
+      "category": "Design & Software",
+      "what": "Adding up what every load draws in every mode, and sizing sources, wire and distribution to it. A person who has it builds the load analysis and shows the generator, battery and wire are big enough.",
+      "learned": "The US Department of Labor avionics technician framework (electrical load analysis); the NCEES Electrical and Computer PE (Power).",
+      "tools": [
+        "Spreadsheets",
+        "Load analysis tools",
+        "Wire sizing tables"
+      ]
+    },
+    {
+      "name": "Circuit Protection Design",
+      "category": "Design & Software",
+      "what": "Choosing fuses, breakers and electronic protection so a fault clears before wire or equipment is damaged. A person who has it coordinates protection along a circuit and sizes it against the wire it protects.",
+      "learned": "The NCEES Electrical and Computer PE (Power, protection); the US Department of Labor avionics technician framework.",
+      "tools": [
+        "Fuse and breaker curves",
+        "Coordination studies",
+        "Solid-state power controllers"
+      ]
+    },
+    {
+      "name": "Production Equipment Operation",
+      "category": "Shop Fundamentals",
+      "what": "Running a production machine or line through its cycle: loading it, starting it, watching its gauges and its product, making the small adjustments an operator is allowed, and stopping it safely. A person who has it keeps the line running and stops it before it makes bad product.",
+      "learned": "The MSSC Certified Production Technician (manufacturing processes and production); on the job.",
+      "tools": [
+        "Machine controls and HMIs",
+        "Work instructions",
+        "Gauges"
+      ]
+    },
+    {
+      "name": "Production Machine Setup",
+      "category": "Shop Fundamentals",
+      "what": "Getting a production machine ready for the next job: changing its tooling and guides, loading the settings, running the first pieces and proving them before the run starts. A person who has it changes a line over to the standard time and gets a good first piece.",
+      "learned": "The MSSC Certified Production Technician (set up and verify equipment); on the job.",
+      "tools": [
+        "Change parts and tooling",
+        "Setup sheets",
+        "Gauges"
+      ]
+    },
+    {
+      "name": "Shipping and Receiving",
+      "category": "Shop Fundamentals",
+      "what": "Receiving material against its purchase order and packing slip, and shipping product with the right count, packing, labels and papers. A person who has it finds a short or wrong delivery at the dock and ships an order that arrives as ordered.",
+      "learned": "The MSSC Certified Logistics Technician (product receiving, packaging and shipping); on the job.",
+      "tools": [
+        "Barcode scanners",
+        "ERP receiving and shipping screens",
+        "Scales and label printers"
+      ]
+    },
+    {
+      "name": "Order Picking and Kitting",
+      "category": "Shop Fundamentals",
+      "what": "Pulling the parts a work order calls for, in the right quantity and revision, and presenting them as a kit the builder can check at a glance. A person who has it picks to a pick list, catches a wrong revision and kits so nothing is missing at the line.",
+      "learned": "The MSSC Certified Logistics Technician (order processing); on the job.",
+      "tools": [
+        "Pick lists and scanners",
+        "Kit carts and trays",
+        "ERP screens"
+      ]
+    },
+    {
+      "name": "Line-Side Replenishment",
+      "category": "Shop Fundamentals",
+      "what": "Keeping each station supplied: delivering material to its point of use on a route or a signal, and taking away empties and finished goods, without stopping the line. A person who has it runs a delivery route so no station waits.",
+      "learned": "On the job; the SME body of knowledge lists kanban and pull systems.",
+      "tools": [
+        "Tuggers and carts",
+        "Kanban cards and signals",
+        "Scanners"
+      ]
+    },
+    {
+      "name": "Receiving Inspection",
+      "category": "Quality & Measurement",
+      "what": "Inspecting purchased material when it arrives: checking its certificates and identity against the order, sampling and measuring it, and holding what does not conform. A person who has it releases good material and stops bad material before it reaches the line.",
+      "learned": "The ASQ Certified Quality Inspector (incoming inspection) and Certified Quality Technician; on the job.",
+      "tools": [
+        "Sampling plans",
+        "Measuring instruments",
+        "Certificates of conformance"
+      ]
+    },
+    {
+      "name": "Final Inspection",
+      "category": "Quality & Measurement",
+      "what": "The last inspection before a product ships: confirming every operation and earlier inspection is signed off, checking the finished product and its paperwork, and releasing it. A person who has it releases only what is complete and conforming.",
+      "learned": "The ASQ Certified Quality Inspector (final inspection); on the job.",
+      "tools": [
+        "Travelers and routers",
+        "Inspection checklists",
+        "Measuring instruments"
+      ]
+    },
+    {
+      "name": "Gauge Control",
+      "category": "Quality & Measurement",
+      "what": "Keeping measuring equipment fit to use: each gauge identified, its calibration due date tracked and recalled on time, and the product it measured reviewed when one is found out of tolerance. A person who has it runs a gauge recall system an auditor can follow.",
+      "learned": "The ASQ Certified Quality Inspector (calibration systems) and Certified Quality Technician (control of measuring and test equipment).",
+      "tools": [
+        "Calibration management software",
+        "Gauge labels",
+        "Calibration records"
+      ]
+    },
+    {
+      "name": "Portable Arm Measurement",
+      "category": "Quality & Measurement",
+      "what": "Measuring a part where it sits with an articulating arm: setting the arm up, aligning to the part's datums, probing or scanning its features and reporting them against the model. A person who has it measures a large part on the floor and reports it as a CMM would.",
+      "learned": "Arm makers' training; learned on the job.",
+      "tools": [
+        "Portable measuring arms",
+        "Laser line scanners",
+        "Metrology software"
+      ]
+    },
+    {
+      "name": "Supplier Qualification",
+      "category": "Quality & Measurement",
+      "what": "Deciding whether a supplier may be given work: assessing its quality system, its processes and its first parts against the requirement, and recording the approval and its limits. A person who has it audits a supplier and approves it for what it has shown it can make.",
+      "learned": "The ASQ Certified Supplier Quality Professional (supplier selection and part qualification).",
+      "tools": [
+        "Supplier audit checklists",
+        "Approved supplier lists",
+        "PPAP and first article records"
+      ]
+    },
+    {
+      "name": "Supplier Performance Monitoring",
+      "category": "Quality & Measurement",
+      "what": "Following a supplier's quality and delivery with a scorecard, and acting on it: a corrective action request, a development plan or a change of source. A person who has it keeps the scorecard honest and gets a failing supplier back on track.",
+      "learned": "The ASQ Certified Supplier Quality Professional (supplier performance monitoring and improvement).",
+      "tools": [
+        "Supplier scorecards",
+        "Corrective action requests",
+        "ERP and quality systems"
+      ]
+    },
+    {
+      "name": "Ergonomic Assessment",
+      "category": "Design & Software",
+      "what": "Assessing a job for strain: the reaches, lifts, postures and repetition at a station, scored by a standard method, with the changes that bring it within limits. A person who has it scores a station and redesigns it so people can work it all shift.",
+      "learned": "Industrial engineering degrees (work design, industrial safety); the SME body of knowledge.",
+      "tools": [
+        "Ergonomic scoring methods",
+        "Force gauges",
+        "Video"
+      ]
+    },
+    {
+      "name": "Engineering Economic Analysis",
+      "category": "Design & Software",
+      "what": "Working out what a change or a purchase is worth: its cost, its saving and its payback, written as the case for the money. A person who has it builds a business case with net present value and payback that finance will accept.",
+      "learned": "An engineering degree's engineering economics course; the SME body of knowledge (cost justification); the FE exam.",
+      "tools": [
+        "Spreadsheets",
+        "Cost data",
+        "Capital request forms"
+      ]
+    },
+    {
+      "name": "Capacity Analysis",
+      "category": "Shop Fundamentals",
+      "what": "Working out what a line or a factory can make: cycle times, shifts, yield and downtime turned into a rate, the constraint found, and the equipment and people a higher rate would take. A person who has it says what the plant can build and what it would take to build more.",
+      "learned": "Industrial engineering degrees (production planning and inventory control); the SME body of knowledge (capacity planning); APICS CPIM.",
+      "tools": [
+        "Spreadsheets",
+        "Capacity models",
+        "ERP routings"
+      ]
+    },
+    {
+      "name": "Discrete Event Simulation",
+      "category": "Design & Software",
+      "what": "Building a computer model of a line or a material flow, proving it against the real one, and using it to test a layout, a schedule or a staffing plan before anything is moved. A person who has it answers a what-if with a model the plant trusts.",
+      "learned": "Industrial engineering degrees (industrial systems simulation).",
+      "tools": [
+        "Discrete event simulation software",
+        "Time study data"
+      ]
+    },
+    {
+      "name": "Bill of Materials Reading",
+      "category": "Shop Fundamentals",
+      "what": "Reading a product's bill of materials and its levels: which parts and quantities go into each assembly, and where each is used. A person who has it finds every part a work order needs and every assembly a part change touches.",
+      "learned": "Learned on the job; MRP in the APICS CPIM outline works from it.",
+      "tools": [
+        "ERP bill of materials screens",
+        "Indented BOM reports"
+      ]
+    },
+    {
+      "name": "Production Scheduling",
+      "category": "Shop Fundamentals",
+      "what": "Turning orders into a schedule the lines and work centres can meet: sequencing jobs, releasing work orders and moving the plan when a machine, a part or an order changes. A person who has it keeps the schedule real and tells the floor and the customer what changed.",
+      "learned": "APICS CPIM (detailed schedules); learned on the job.",
+      "tools": [
+        "ERP and scheduling software",
+        "Spreadsheets",
+        "Work order reports"
+      ]
+    },
+    {
+      "name": "Material Requirements Planning",
+      "category": "Shop Fundamentals",
+      "what": "Running MRP in the plant's system: netting the bill of materials against stock and orders, setting lead times and lot sizes, and acting on the shortages and messages it raises. A person who has it keeps material arriving before it is needed and not long before.",
+      "learned": "APICS CPIM (material requirements planning); learned on the job.",
+      "tools": [
+        "ERP MRP modules",
+        "Exception reports",
+        "Spreadsheets"
+      ]
+    },
+    {
+      "name": "Inventory Control",
+      "category": "Shop Fundamentals",
+      "what": "Keeping stock right: setting safety stock, reorder points and min/max, counting it on a schedule, and finding why the records and the shelf disagree. A person who has it keeps the counts accurate and stock neither short nor piled up.",
+      "learned": "APICS CPIM (inventory); the MSSC Certified Logistics Technician (inventory control).",
+      "tools": [
+        "ERP inventory screens",
+        "Scanners",
+        "Cycle count reports"
+      ]
+    },
+    {
+      "name": "Kanban Replenishment",
+      "category": "Shop Fundamentals",
+      "what": "Running a pull system: sizing kanban loops and bins, and keeping the cards, signals and supermarkets that refill a line. A person who has it sizes a loop from usage and lead time and keeps it from running dry.",
+      "learned": "Lean manufacturing courses; learned on the job.",
+      "tools": [
+        "Kanban cards and bins",
+        "Electronic kanban systems",
+        "Spreadsheets"
+      ]
+    },
+    {
+      "name": "Master Production Scheduling",
+      "category": "Shop Fundamentals",
+      "what": "Building and keeping the master schedule: what the plant will finish, by week, against demand and capacity, and what is promised to customers. A person who has it sets a master schedule the plant can meet and that sales can promise from.",
+      "learned": "APICS CPIM (master scheduling).",
+      "tools": [
+        "ERP master scheduling modules",
+        "Spreadsheets"
+      ]
+    },
+    {
+      "name": "Demand Planning",
+      "category": "Shop Fundamentals",
+      "what": "Forecasting what will be ordered from history and the order book, measuring the forecast's error and feeding it to the master schedule. A person who has it builds a forecast that is measured and improved month by month.",
+      "learned": "APICS CPIM (demand); learned at the employer.",
+      "tools": [
+        "Forecasting software",
+        "ERP order history",
+        "Spreadsheets"
+      ]
+    },
+    {
+      "name": "Sales and Operations Planning",
+      "category": "Shop Fundamentals",
+      "what": "Balancing aggregate demand with the plant's supply each month and reconciling the plan between sales, operations and finance. A person who has it runs the monthly planning meeting and gets one agreed plan out of it.",
+      "learned": "APICS CPIM (strategic planning and S&OP).",
+      "tools": [
+        "Planning software",
+        "Spreadsheets",
+        "Capacity and demand reports"
+      ]
+    },
+    {
+      "name": "Mass and Energy Balances",
+      "category": "Chemical Processing",
+      "what": "Working out what goes in, comes out and accumulates in a process, by mass and by energy, for a unit or a whole plant. A person who has it closes a balance from plant data and finds where material or heat is lost.",
+      "learned": "A chemical engineering degree's first process course (Lamar University, process analysis); the FE Chemical exam.",
+      "tools": [
+        "Spreadsheets",
+        "Process simulators",
+        "Plant historians"
+      ]
+    },
+    {
+      "name": "Process Flow Diagram Development",
+      "category": "Chemical Processing",
+      "what": "Drawing and keeping a process's flow diagram: its units, streams and conditions, from which the P&IDs are developed. A person who has it draws a flow diagram with its stream table that others can design from.",
+      "learned": "Chemical engineering plant design courses (Lamar University).",
+      "tools": [
+        "Process drawing software",
+        "Stream tables",
+        "Heat and material balances"
+      ]
+    },
+    {
+      "name": "Unit Operations Analysis",
+      "category": "Chemical Processing",
+      "what": "Analysing and sizing the units a process runs through (reactors, columns, exchangers, furnaces, dryers, extruders, mills) from their heat, mass and momentum transfer. A person who has it rates a unit against its duty and says why it falls short.",
+      "learned": "Chemical engineering degrees (transport, separations, reaction engineering); the FE Chemical exam.",
+      "tools": [
+        "Process simulators",
+        "Equipment rating software",
+        "Spreadsheets"
+      ]
+    },
+    {
+      "name": "Process Control Strategy",
+      "category": "Chemical Processing",
+      "what": "Deciding how a unit is controlled: its loops, setpoints and operating limits, worked out with the control engineer and kept as the process changes. A person who has it writes the operating envelope and control narrative for a unit.",
+      "learned": "Chemical engineering process control courses (Lamar University).",
+      "tools": [
+        "P&IDs",
+        "Control narratives",
+        "Plant historians"
+      ]
+    },
+    {
+      "name": "Process Hazard Analysis",
+      "category": "Chemical Processing",
+      "what": "Leading or taking part in a HAZOP, what-if or LOPA study of a process, and following its actions through management of change. A person who has it works through a node, finds the hazards and sees the actions closed.",
+      "learned": "Chemical process safety courses; HAZOP facilitator and LOPA courses; OSHA process safety management training.",
+      "tools": [
+        "P&IDs",
+        "PHA software",
+        "Risk matrices"
+      ]
+    },
+    {
+      "name": "Process Simulation",
+      "category": "Chemical Processing",
+      "what": "Modelling a process in a simulator to size equipment, close balances and test changes before they are made. A person who has it builds a model that matches the plant and uses it to answer what a change will do.",
+      "learned": "Chemical engineering degrees (process simulation and design); simulator makers' training.",
+      "tools": [
+        "Process simulators",
+        "Physical property packages",
+        "Plant data"
+      ]
+    },
+    {
+      "name": "Process Scale-Up",
+      "category": "Chemical Processing",
+      "what": "Taking a process from the laboratory or pilot plant to production: the trials, the scaling of equipment and conditions, and the start-up. A person who has it plans the trials and scales a process so production matches the pilot.",
+      "learned": "Learned at the employer; chemical engineering design courses teach the principles.",
+      "tools": [
+        "Pilot plants",
+        "Scale-up correlations",
+        "Trial protocols"
+      ]
+    },
+    {
+      "name": "Process Yield Optimization",
+      "category": "Chemical Processing",
+      "what": "Raising a process's yield and throughput and cutting its losses, energy and scrap, from its own data, without breaking its limits. A person who has it finds the variable that costs the most and moves it.",
+      "learned": "Learned at the employer; statistics and process control courses teach the methods.",
+      "tools": [
+        "Plant historians",
+        "Statistical software",
+        "Designed experiments"
+      ]
+    },
+    {
+      "name": "Test Article Instrumentation",
+      "category": "Testing",
+      "what": "Fitting strain gauges, accelerometers, thermocouples and pressure transducers to a test article and wiring them to the data system. A person who has it bonds a gauge that reads true and routes and labels every channel so the data can be trusted.",
+      "learned": "Learned on the job in test labs; flight test instrumentation courses; strain gauge makers' training.",
+      "tools": [
+        "Strain gauges and adhesives",
+        "Accelerometers and thermocouples",
+        "Data acquisition systems"
+      ]
+    },
+    {
+      "name": "Structural Load Testing",
+      "category": "Testing",
+      "what": "Loading a structure or mechanism to its proof or limit load with actuators or a load frame, and reading strain and deflection. A person who has it sets up the load path, applies load in steps and stops before the article or the rig is damaged.",
+      "learned": "Learned at the employer in aerospace and heavy equipment test labs.",
+      "tools": [
+        "Hydraulic actuators and load frames",
+        "Load cells",
+        "Strain and deflection instrumentation"
+      ]
+    },
+    {
+      "name": "Acoustic Noise Testing",
+      "category": "Testing",
+      "what": "Exposing hardware to the sound field of launch or flight in a reverberant chamber or by direct field. A person who has it controls the spectrum to the test level and reads the article's response.",
+      "learned": "Learned at the employer; MIL-STD-810H Method 515 sets out the test.",
+      "tools": [
+        "Reverberant chambers",
+        "Direct-field acoustic systems",
+        "Microphones and controllers"
+      ]
+    },
+    {
+      "name": "Environmental Test Tailoring",
+      "category": "Testing",
+      "what": "Setting the levels, durations and order of environmental tests from the conditions the product will meet in service. A person who has it writes a test plan that is neither weaker nor harsher than the life the product will see.",
+      "learned": "MIL-STD-810H Part One sets out tailoring; learned at the employer.",
+      "tools": [
+        "Environmental specifications",
+        "Mission profiles",
+        "Test plans"
+      ]
+    },
+    {
+      "name": "RF Power and Noise Figure Measurement",
+      "category": "Testing",
+      "what": "Measuring output power, gain and noise figure with a power meter, signal generator and noise source. A person who has it calibrates the set-up, removes cable and fixture losses and gets a reading that repeats.",
+      "learned": "Learned on the job in RF test; instrument makers' application courses.",
+      "tools": [
+        "Power meters and sensors",
+        "Signal generators",
+        "Noise sources and analyzers"
+      ]
+    },
+    {
+      "name": "Antenna Design",
+      "category": "Design & Software",
+      "what": "Designing an antenna or array to its gain, pattern, bandwidth and size. A person who has it designs an antenna, simulates it and measures its pattern in a chamber.",
+      "learned": "Graduate antenna courses in an electrical engineering degree; learned at the employer.",
+      "tools": [
+        "Electromagnetic solvers",
+        "Anechoic chambers",
+        "Vector network analyzers"
+      ]
+    },
+    {
+      "name": "Link Budget Analysis",
+      "category": "Design & Software",
+      "what": "Adding up the gains and losses of a radio link to show it closes with margin. A person who has it builds the budget from transmitter to receiver and says what margin the link has and where it goes.",
+      "learned": "Communications courses in an electrical engineering degree; learned at the employer.",
+      "tools": [
+        "Spreadsheets",
+        "Propagation models",
+        "System specifications"
+      ]
+    },
+    {
+      "name": "NDT Indication Evaluation",
+      "category": "Nondestructive Testing",
+      "what": "Judging an indication against the acceptance criteria of the code or specification: relevant or not, accept or reject. A person who has it interprets what a method shows and writes a disposition another Level II would reach.",
+      "learned": "The Level II training and examinations of SNT-TC-1A and NAS 410; Del Mar College NDT program.",
+      "tools": [
+        "Codes and acceptance standards",
+        "Reference standards",
+        "Inspection reports"
+      ]
+    },
+    {
+      "name": "NDT Personnel Qualification",
+      "category": "Nondestructive Testing",
+      "what": "Training, examining and certifying NDT technicians to the employer's written practice. A person who has it writes the written practice, sets and grades examinations and keeps certification records an auditor accepts.",
+      "learned": "The Level III duties of SNT-TC-1A and NAS 410; the ASNT NDT Level III certification.",
+      "tools": [
+        "Written practices",
+        "Examination banks",
+        "Certification records"
+      ]
+    },
+    {
+      "name": "Metallographic Sample Preparation",
+      "category": "Finishing & Heat Treatment",
+      "what": "Sectioning, mounting, grinding, polishing and etching a sample for the microscope. A person who has it prepares a sample free of smearing, scratches and relief that shows the true structure.",
+      "learned": "Learned in materials labs; ASTM and equipment makers' metallography courses.",
+      "tools": [
+        "Abrasive cutoff saws",
+        "Mounting presses",
+        "Grinder-polishers",
+        "Etchants"
+      ]
+    },
+    {
+      "name": "Life Data Analysis",
+      "category": "Quality & Measurement",
+      "what": "Fitting failure times to a distribution (Weibull, lognormal) to estimate life and its confidence. A person who has it analyses test or field failures, including units that have not failed, and states the life with its bounds.",
+      "learned": "The ASQ Certified Reliability Engineer body of knowledge; reliability engineering courses.",
+      "tools": [
+        "Weibull analysis software",
+        "Statistical software",
+        "Failure data"
+      ]
+    },
+    {
+      "name": "Flight Test Planning",
+      "category": "Testing",
+      "what": "Turning requirements into test points, flight cards and a build-up sequence. A person who has it plans a test that reaches every point it needs in the fewest safe flights.",
+      "learned": "University flight test engineering courses (Georgia Tech); learned at the employer.",
+      "tools": [
+        "Test point matrices",
+        "Flight cards",
+        "Requirements databases"
+      ]
+    },
+    {
+      "name": "Flight Test Safety Review",
+      "category": "Testing",
+      "what": "Identifying the hazards of each test point, setting limits and knock-it-off criteria, and taking the plan through its safety and readiness reviews. A person who has it writes the hazard analysis a safety board approves.",
+      "learned": "University flight test engineering courses (flight operations and safety); learned at the employer.",
+      "tools": [
+        "Test hazard analyses",
+        "Safety review boards",
+        "Flight cards"
+      ]
+    },
+    {
+      "name": "Prototype Build",
+      "category": "Mechanical Assembly",
+      "what": "Building one-off development hardware from sketches, models and incomplete documentation: making or modifying parts, assembling, wiring and reworking until it runs. A person who has it gets a first unit working and records what changed so the next one can be built.",
+      "learned": "Learned at the employer in development labs.",
+      "tools": [
+        "Hand and power tools",
+        "Bench machines and 3D printers",
+        "Soldering and wiring tools"
+      ]
+    },
+    {
+      "name": "Bill of Materials Creation",
+      "category": "Design & Software",
+      "what": "Building and keeping a product's parts list and its structure: part numbers, quantities, levels and revisions, in the drawing and in the data system. A person who has it releases a bill of materials that buys and builds the right product.",
+      "learned": "Learned at the employer; drafting and design programs cover parts lists.",
+      "tools": [
+        "PDM and PLM systems",
+        "CAD software",
+        "ERP item masters"
+      ]
+    },
+    {
+      "name": "Mechanism Design",
+      "category": "Design & Software",
+      "what": "Designing parts that move: choosing and sizing bearings, gears, springs, linkages, latches and actuators for load, motion and life. A person who has it designs a mechanism that moves as intended for its life.",
+      "learned": "The NCEES FE Mechanical and Machine Design and Materials PE; a mechanical engineering degree's machine design courses.",
+      "tools": [
+        "CAD software",
+        "Bearing and gear catalogs",
+        "Motion analysis tools"
+      ]
+    },
+    {
+      "name": "Thermal Analysis",
+      "category": "Design & Software",
+      "what": "Working out temperatures and heat flow by hand calculation and thermal model (conduction, convection, radiation), and sizing the insulation, heat sinks and cooling from it. A person who has it builds a thermal model and correlates it to test.",
+      "learned": "The NCEES FE Mechanical (heat transfer) and Thermal and Fluid Systems PE; a mechanical or aerospace engineering degree.",
+      "tools": [
+        "Thermal analysis software",
+        "Thermocouples and test data",
+        "Spreadsheets"
+      ]
+    },
+    {
+      "name": "Fluid System Design",
+      "category": "Design & Software",
+      "what": "Designing a system that stores and moves liquid or gas: flow and pressure-drop calculation, line and tank sizing, selection of valves, regulators, pumps and fittings, and the schematic. A person who has it designs a system that delivers its flow and pressure and is safe to operate.",
+      "learned": "The NCEES Thermal and Fluid Systems PE and FE Mechanical (fluid mechanics); a mechanical engineering degree.",
+      "tools": [
+        "Fluid network analysis software",
+        "Component catalogs",
+        "Schematic tools"
+      ]
+    },
+    {
+      "name": "Structural Dynamics Analysis",
+      "category": "Design & Software",
+      "what": "Predicting how a structure responds to loads that vary in time: modes, random vibration, shock and coupled loads, by calculation and model. A person who has it builds a dynamic model and correlates it to a modal test.",
+      "learned": "The NCEES FE Mechanical (vibrations) and Machine Design PE; aerospace and mechanical engineering degrees.",
+      "tools": [
+        "Finite element software",
+        "Modal test data",
+        "Shock and vibration specifications"
+      ]
+    },
+    {
+      "name": "Fatigue and Damage Tolerance Analysis",
+      "category": "Design & Software",
+      "what": "Predicting a part's life under repeated load: fatigue, fracture and crack growth analysis, and the inspection intervals that follow from it. A person who has it states a part's life and how often it must be inspected.",
+      "learned": "The NCEES Machine Design and Materials PE (fatigue); aerospace structures courses.",
+      "tools": [
+        "Crack growth software",
+        "Material allowables",
+        "Load spectra"
+      ]
+    },
+    {
+      "name": "Turbomachinery Design",
+      "category": "Design & Software",
+      "what": "Designing pumps, turbines and compressors: impellers, inducers, seals and bearings, and the rotor's dynamics. A person who has it designs a stage to its head and flow and keeps the rotor clear of its critical speeds.",
+      "learned": "The NCEES Thermal and Fluid Systems PE (pumps, compressors, turbines); graduate turbomachinery courses.",
+      "tools": [
+        "Meanline and CFD software",
+        "Rotordynamics software",
+        "Test data"
+      ]
+    },
+    {
+      "name": "Combustion Device Design",
+      "category": "Design & Software",
+      "what": "Designing injectors, chambers, nozzles and igniters for performance, cooling and stable combustion. A person who has it sizes an injector and chamber and reads hot-fire data to improve them.",
+      "learned": "Aerospace engineering degrees (propulsion); learned at the employer.",
+      "tools": [
+        "Combustion and CFD software",
+        "Thermochemistry codes",
+        "Hot-fire data"
+      ]
+    },
+    {
+      "name": "System Architecture Definition",
+      "category": "Design & Software",
+      "what": "Dividing a system into subsystems and deciding what each does and how they connect, with the reasons recorded. A person who has it sets out an architecture that the subsystem teams can design to.",
+      "learned": "Systems engineering courses and graduate programs; learned at the employer.",
+      "tools": [
+        "Model-based systems engineering tools",
+        "Block diagrams",
+        "Interface control documents"
+      ]
+    },
+    {
+      "name": "Pressure Vessel and Piping Design",
+      "category": "Design & Software",
+      "what": "Designing pressure vessels, piping and their supports to code: wall thickness, nozzles and reinforcement, flexibility and stress. A person who has it designs a vessel or pipe system to ASME rules and shows it by calculation.",
+      "learned": "The NCEES FE Mechanical and Thermal and Fluid Systems PE; ASME code courses.",
+      "tools": [
+        "Pressure vessel and pipe stress software",
+        "ASME codes",
+        "CAD software"
+      ]
     }
   ],
   "removed": [
@@ -16358,7 +17849,6 @@
         "Lift Table Operation",
         "Load Securing and Stacking",
         "Material Kitting",
-        "Production Scheduling",
         "S1000D Technical Publications",
         "SAP ERP Aerospace",
         "Shift Handover Reporting",

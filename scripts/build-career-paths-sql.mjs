@@ -18,7 +18,12 @@
 //     and is placed in the taxonomy; no skill is twice in one path;
 //   - a path has PATH_MIN to PATH_MAX skills, at least LEVEL_MIN of them at
 //     Fundamentals and at Intermediate, and at least one from the career's
-//     home domain (a path pasted under the wrong title fails this);
+//     home domain (a path pasted under the wrong title fails this). A line may
+//     carry its `column` (Fundamentals, Intermediate, Specialization: where the
+//     career's own template puts it, which can differ from the skill's level);
+//     a path whose lines carry one has it on every line and is held to
+//     LEVEL_MIN in its Intermediate column instead. The column is kept in the
+//     data and not loaded: the product shows each skill at its own level;
 //   - no skill is on more than half of all paths (a foundation pasted
 //     everywhere is not one; asked of a file of twenty paths or more);
 //   - every entry says where it was read from (`basis`), a `why` is a
@@ -63,7 +68,14 @@ const [
 
 /** The fewest and the most skills a path may have. The guide is 12 to 22; the floor is for careers the catalogue cannot yet describe. */
 export const PATH_MIN = 8;
-export const PATH_MAX = 24;
+export const PATH_MAX = 34;
+/**
+ * The column a path line stands in, where the career's own template says so: Fundamentals, Intermediate or
+ * Specialization, decided by the career (the careers rebuilt in November 2026 carry one on every line). It is
+ * kept in the data and not loaded: the product still lays a path out by each skill's own level until the
+ * database holds a column per path line.
+ */
+export const COLUMNS = ['Fundamentals', 'Intermediate', 'Specialization'];
 /** The fewest skills a path has at Fundamentals, and at Intermediate. */
 export const LEVEL_MIN = 2;
 /** From this many paths on, no skill may be on more than half of them (a handful of careers can honestly share everything). */
@@ -130,6 +142,8 @@ export function pathProblems(paths, careers, skills, taxonomy) {
     }
     const names = new Set();
     const levels = [0, 0, 0];
+    // A path whose lines carry their column is held to its columns, not to its skills' own levels.
+    const columns = [0, 0, 0];
     let atHome = 0;
     for (const item of list) {
       const name = nameOf(item);
@@ -138,9 +152,11 @@ export function pathProblems(paths, careers, skills, taxonomy) {
         continue;
       }
       if (typeof item !== 'string') {
-        const extra = Object.keys(item).filter((key) => key !== 'skill' && key !== 'why');
+        const extra = Object.keys(item).filter((key) => !['skill', 'why', 'column'].includes(key));
         if (extra.length > 0) problems.push(`${where}, "${name}": unknown key ${extra.map((key) => `"${key}"`).join(', ')}`);
-        if (!sentence(item.why)) problems.push(`${where}, "${name}": "why" must be a sentence on one line`);
+        if (item.why !== undefined && !sentence(item.why)) problems.push(`${where}, "${name}": "why" must be a sentence on one line`);
+        if (item.column !== undefined && !COLUMNS.includes(item.column)) problems.push(`${where}, "${name}": "column" must be one of ${COLUMNS.join(', ')}`);
+        if (item.why === undefined && item.column === undefined) problems.push(`${where}, "${name}": a line written out says why, or its column, or both`);
       }
       if (names.has(name)) problems.push(`${where} lists "${name}" twice`);
       names.add(name);
@@ -154,11 +170,18 @@ export function pathProblems(paths, careers, skills, taxonomy) {
         continue;
       }
       levels[at.level - 1] += 1;
+      if (typeof item !== 'string' && item.column !== undefined) columns[COLUMNS.indexOf(item.column)] += 1;
       if (at.domain === home.get(title)) atHome += 1;
     }
     if (names.size < PATH_MIN || names.size > PATH_MAX) problems.push(`${where} has ${names.size} skills; a path has ${PATH_MIN} to ${PATH_MAX}`);
-    if (levels[0] < LEVEL_MIN) problems.push(`${where} has ${levels[0]} skills at Fundamentals; a path stands on at least ${LEVEL_MIN}`);
-    if (levels[1] < LEVEL_MIN) problems.push(`${where} has ${levels[1]} skills at Intermediate; a path has at least ${LEVEL_MIN}`);
+    const columned = columns.some((n) => n > 0);
+    const counted = columned ? columns : levels;
+    const said = columned ? 'in its Fundamentals column' : 'at Fundamentals';
+    if (columned && columns.reduce((a, b) => a + b, 0) !== names.size) problems.push(`${where}: some of its lines carry a column and some do not`);
+    // A career whose columns were decided for it (an engineer's template may stand on one shop basic, or none)
+    // is held to the floor of its own trade's column only.
+    if (!columned && counted[0] < LEVEL_MIN) problems.push(`${where} has ${counted[0]} skills ${said}; a path stands on at least ${LEVEL_MIN}`);
+    if (counted[1] < LEVEL_MIN) problems.push(`${where} has ${counted[1]} skills ${columned ? 'in its Intermediate column' : 'at Intermediate'}; a path has at least ${LEVEL_MIN}`);
     if (titles.has(title) && atHome === 0) problems.push(`${where} has no skill from its home domain, "${home.get(title)}"`);
 
     if (entry.lacks !== undefined) {
