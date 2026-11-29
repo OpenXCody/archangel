@@ -367,25 +367,52 @@ export const skillAliases = pgTable(
 );
 
 /**
- * A skill's makes: the named equipment and software it is run on ("Haas",
- * "Studio 5000"), in the order they are shown (migration 0050, loaded from
- * data/skills/makes.json). One name per skill in any letter case. A make is a
- * leaf beyond the skill and never replaces it.
+ * A tool: a product line a person would name on a résumé (Siemens NX, Mazak
+ * machine tools, Fanuc CNC, J-STD-001), never a model or a release (migration
+ * 0103, loaded from data/tools/tools.json). Its company is the company row
+ * that makes it (`madeBy`), else the maker's name as text (`companyAs`). In
+ * the database the slug and lower(name) are unique, and `kind` is one of
+ * machine, control, robot, instrument, software, standard.
  */
-export const skillMakes = pgTable(
-  'skill_makes',
+export const tools = pgTable(
+  'tools',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull(),
+    name: text('name').notNull(),
+    kind: text('kind').notNull(),
+    madeBy: uuid('made_by').references(() => companies.id, { onDelete: 'set null' }),
+    companyAs: text('company_as'),
+    aliases: text('aliases').array().notNull().default(sql`'{}'::text[]`),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => ({
+    slugIdx: uniqueIndex('tools_slug_key').on(table.slug),
+    // In the database the index is on lower(name).
+    nameIdx: uniqueIndex('tools_name_idx').on(sql`lower(${table.name})`),
+  })
+);
+
+/**
+ * A skill's tools, in the order the skill shows them (migration 0103). (skill_id,
+ * tool_id) is unique too: a person's marks, a job's tools and a company version's
+ * tools name it, so each is only for a tool of that skill.
+ */
+export const toolSkills = pgTable(
+  'tool_skills',
+  {
+    toolId: uuid('tool_id')
+      .notNull()
+      .references(() => tools.id, { onDelete: 'cascade' }),
     skillId: uuid('skill_id')
       .notNull()
       .references(() => skills.id, { onDelete: 'cascade' }),
-    name: text('name').notNull(),
     position: integer('position').notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => ({
-    // In the database the index is on lower(name); (skill_id, id) is unique too, for user_skill_makes.
-    nameIdx: uniqueIndex('skill_makes_name_idx').on(table.skillId, sql`lower(${table.name})`),
+    pk: primaryKey({ columns: [table.toolId, table.skillId] }),
+    skillIdx: index('tool_skills_skill_idx').on(table.skillId, table.position),
   })
 );
 
@@ -923,19 +950,20 @@ export const jobSkills = pgTable(
   })
 );
 
-// A make of a skill that a job names (migration 0054). The database ties the make to its skill.
-export const jobMakes = pgTable(
-  'job_makes',
+// A tool a job's posting names, beside the skill it was read with (migration 0103).
+// The database ties (skill_id, tool_id) to tool_skills.
+export const jobTools = pgTable(
+  'job_tools',
   {
     jobId: uuid('job_id')
       .notNull()
       .references(() => jobs.id, { onDelete: 'cascade' }),
     skillId: uuid('skill_id').notNull(),
-    makeId: uuid('make_id').notNull(),
+    toolId: uuid('tool_id').notNull(),
   },
   (table) => ({
-    pk: primaryKey({ columns: [table.jobId, table.makeId] }),
-    makeIdx: index('job_makes_make_idx').on(table.skillId, table.makeId),
+    pk: primaryKey({ columns: [table.jobId, table.skillId, table.toolId] }),
+    toolIdx: index('job_tools_tool_idx').on(table.toolId),
   })
 );
 
@@ -1026,24 +1054,23 @@ export const userSkills = pgTable(
 );
 
 /**
- * The makes a person marked for a skill on their list (migration 0050). The
+ * The tools a person has run for a skill on their list (migration 0103). The
  * database ties each row to the person's holding of the skill, (user_id,
- * skill_id) in user_skills, and to a make of that skill, (skill_id, make_id)
- * in skill_makes, both ON DELETE CASCADE: taking the skill off the list takes
- * its makes with it, and a mark can only be for one of that skill's makes.
+ * skill_id) in user_skills, and to a tool of that skill, (skill_id, tool_id)
+ * in tool_skills, both ON DELETE CASCADE: taking the skill off the list takes
+ * its tools with it, and a mark can only be for one of that skill's tools.
  */
-export const userSkillMakes = pgTable(
-  'user_skill_makes',
+export const userSkillTools = pgTable(
+  'user_skill_tools',
   {
     userId: uuid('user_id').notNull(),
     skillId: uuid('skill_id').notNull(),
-    makeId: uuid('make_id').notNull(),
+    toolId: uuid('tool_id').notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => ({
-    pk: primaryKey({ columns: [table.userId, table.makeId] }),
-    holdingIdx: index('user_skill_makes_holding_idx').on(table.userId, table.skillId),
-    makeIdx: index('user_skill_makes_make_idx').on(table.skillId, table.makeId),
+    pk: primaryKey({ columns: [table.userId, table.skillId, table.toolId] }),
+    toolIdx: index('user_skill_tools_tool_idx').on(table.toolId),
   })
 );
 
@@ -1068,7 +1095,7 @@ export const userGoals = pgTable(
 // A COMPANY'S VERSION OF A CAREER (migration 0053)
 // How a career is done at one company, kept as changes against the standard
 // (occupation_skills) and never as a copy of it: the skills it adds, the
-// standard's skills it leaves out, and the makes it runs. Read and written
+// standard's skills it leaves out, and the tools it runs. Read and written
 // through server/lib/versions.ts. Nothing here is ever written by a seed for
 // a real company or by a migration.
 // ============================================
@@ -1119,22 +1146,22 @@ export const companyCareerSkills = pgTable(
   })
 );
 
-// The makes the company runs for a skill on the version's path. In the
-// database (skill_id, make_id) references skill_makes, ON UPDATE CASCADE ON
-// DELETE CASCADE: only that skill's makes, following a make that moves in a merge.
-export const companyCareerMakes = pgTable(
-  'company_career_makes',
+// The tools the company runs for a skill on the version's path (migration 0103). In
+// the database (skill_id, tool_id) references tool_skills, ON UPDATE CASCADE ON
+// DELETE CASCADE: only that skill's tools.
+export const companyCareerTools = pgTable(
+  'company_career_tools',
   {
     companyCareerId: uuid('company_career_id')
       .notNull()
       .references(() => companyCareers.id, { onDelete: 'cascade' }),
     skillId: uuid('skill_id').notNull(),
-    makeId: uuid('make_id').notNull(),
+    toolId: uuid('tool_id').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => ({
-    pk: primaryKey({ columns: [table.companyCareerId, table.makeId] }),
-    makeIdx: index('company_career_makes_make_idx').on(table.skillId, table.makeId),
+    pk: primaryKey({ columns: [table.companyCareerId, table.skillId, table.toolId] }),
+    toolIdx: index('company_career_tools_tool_idx').on(table.toolId),
   })
 );
 

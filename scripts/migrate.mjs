@@ -83,7 +83,10 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   // proposals for an admin to approve or reject.
   '0101_agents.sql',
   // Texas factories found through job postings at sites we lacked, placed (data/employers/texas-hubs-3.json).
-  '0102_texas_hubs_3.sql'];
+  '0102_texas_hubs_3.sql',
+  // Makes become tools (data/tools/tools.json): one record per product line, joined to its skills and its company;
+  // every job's, company version's and person's make carried to its tool, and the makes tables dropped.
+  '0103_tools.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
