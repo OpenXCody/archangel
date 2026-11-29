@@ -9,8 +9,8 @@ import { routeOf } from './route.js';
 import { skillLevelName } from '../../shared/skillLevels.js';
 import { adminSetFacts, factsOfFields } from './provenance.js';
 import { LADDER_LOCK, MAX_LEADS_TO, findDomain, ladderFrom, leadsTo, setLeadsTo, type CareerRef } from './careers.js';
-import { skillMakes } from '../db/index.js';
-import { MAKES_MAX, MAKE_NAME_MAX, makeName, makesForEditor, makesOf, type Make } from './makes.js';
+import { toolSkills, tools as toolsTable } from '../db/index.js';
+import { TOOLS_MAX, TOOL_NAME_MAX, findTool, toolKind, toolName, toolSlug, toolsForEditor, toolsOf, type ToolRow } from './tools.js';
 import { findService, isService, militaryFacts, notAnEmployerHere, NOT_MILITARY, type MilitaryFacts } from './military.js';
 import { CODE_SYSTEMS, careerKind, codeSystemOf, isCodeSystem, isServiceKey, serviceShortName } from '../../shared/military.js';
 
@@ -165,7 +165,7 @@ export async function attachedTo(executor: Executor, kind: RecordKind, id: strin
       (SELECT COUNT(*)::int FROM occupation_skills WHERE skill_id = ${id}) AS careers,
       (SELECT COUNT(*)::int FROM job_skills WHERE skill_id = ${id}) AS jobs,
       (SELECT COUNT(*)::int FROM user_skills WHERE skill_id = ${id}) AS people,
-      (SELECT COUNT(*)::int FROM skill_makes WHERE skill_id = ${id}) AS makes,
+      (SELECT COUNT(*)::int FROM tool_skills WHERE skill_id = ${id}) AS tools,
       (SELECT COUNT(DISTINCT company_career_id)::int FROM company_career_skills WHERE skill_id = ${id}) AS versions`,
   };
   const [row] = rowsOf<Record<string, number>>(await executor.execute(query[kind]));
@@ -197,8 +197,8 @@ export interface RecordView {
   leadsTo?: CareerRef[];
   /** Skills: the tools, machines or software it is done with. */
   tools?: string[];
-  /** Skills: its makes in the order they are shown, each with how many people marked it. */
-  makes?: (Make & { people: number })[];
+  /** Skills: its tools in the order they are shown, each with how many people marked it. */
+  toolsRun?: (ToolRow & { people: number })[];
 }
 
 async function aliasesOf(executor: Executor, kind: 'career' | 'skill', id: string): Promise<string[]> {
@@ -330,7 +330,7 @@ export async function readRecord(kind: RecordKind, id: string, executor: Executo
     // `group` is the slug the form sends back; `groupName` and `domain` are for showing.
     fields: { name: row.name, group: row.groupSlug, groupName: row.groupName, domain: row.domainName, level: row.level, description: row.description, howLearned: row.howLearned },
     tools: row.tools ?? [],
-    makes: await makesForEditor(executor, id),
+    toolsRun: await toolsForEditor(executor, id),
     aliases: await aliasesOf(executor, 'skill', id),
     attached,
   };
@@ -884,94 +884,134 @@ async function changeSkill(id: string, body: Body, actor: Actor, outer?: Transac
 }
 
 // ---------------------------------------------------------------------------
-// A skill's makes
+// A skill's tools
 // ---------------------------------------------------------------------------
 
 /**
- * The makes of a skill are corrected one act at a time: add, rename, remove,
- * reorder. Each holds the skill's row, so two admins cannot cross, and writes
- * its own line in the log, in words. A refusal carries `field: 'make'`.
+ * The tools of a skill are corrected one act at a time: add a tool that is
+ * listed (or a new one, by name and kind), rename one, take one off, reorder.
+ * Each holds the skill's row, so two admins cannot cross, and writes its own
+ * line in the log, in words. A refusal carries `field: 'tool'`.
  */
-async function withSkillMakes<T>(skillId: string, act: (tx: Executor, skill: { id: string; name: string }, makes: Make[]) => Promise<T>): Promise<T> {
+async function withSkillTools<T>(skillId: string, act: (tx: Executor, skill: { id: string; name: string }, tools: ToolRow[]) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
     const [skill] = await tx.select({ id: skills.id, name: skills.name }).from(skills).where(eq(skills.id, skillId)).limit(1).for('update');
     if (!skill) throw new RecordRefusal(404, NOT_FOUND.skill);
-    return act(tx, skill, await makesOf(tx, skillId));
+    return act(tx, skill, await toolsOf(tx, skillId));
   });
 }
 
-function cleanMakeName(value: unknown, makes: Make[], exceptId?: string): string {
-  const name = makeName(value);
-  if (!name) refuse('make', `A make is a name of up to ${MAKE_NAME_MAX} characters.`);
-  if (makes.some((make) => make.id !== exceptId && make.name.toLowerCase() === name.toLowerCase())) {
-    throw new RecordRefusal(409, `“${name}” is already a make of this skill.`, { field: 'make' });
-  }
+/** A tool's new name: 1 to 80 characters, and no other tool's name or slug. */
+async function cleanToolName(tx: Executor, value: unknown, exceptId?: string): Promise<string> {
+  const name = toolName(value);
+  if (!name) refuse('tool', `A tool is a name of up to ${TOOL_NAME_MAX} characters.`);
+  const slug = toolSlug(name);
+  if (!slug) refuse('tool', 'A tool’s name needs a letter or a digit.');
+  const [taken] = rowsOf<{ id: string; name: string }>(
+    await tx.execute(sql`SELECT id, name FROM tools WHERE (lower(name) = lower(${name}) OR slug = ${slug}) ${exceptId ? sql`AND id <> ${exceptId}` : sql``} LIMIT 1`)
+  );
+  if (taken) throw new RecordRefusal(409, `“${taken.name}” is already a tool.`, { field: 'tool', existing: { id: String(taken.id), name: String(taken.name) } });
   return name;
 }
 
-/** Add a make to a skill, after the ones it has. */
-export function addSkillMake(skillId: string, nameGiven: unknown, actor: Actor): Promise<Make> {
-  return withSkillMakes(skillId, async (tx, skill, makes) => {
-    const name = cleanMakeName(nameGiven, makes);
-    if (makes.length >= MAKES_MAX) refuse('make', `A skill has at most ${MAKES_MAX} makes.`);
-    const [{ last }] = await tx.select({ last: sql<number>`COALESCE(MAX(${skillMakes.position}), 0)::int` }).from(skillMakes).where(eq(skillMakes.skillId, skillId));
-    const [added] = await tx.insert(skillMakes).values({ skillId, name, position: last + 1 }).returning({ id: skillMakes.id, name: skillMakes.name });
-    await recordAudit(tx, { actor, kind: 'skill', recordId: skillId, recordName: skill.name, action: 'make added', detail: { make: added.name } });
-    return added;
-  });
-}
-
-/** Rename one of a skill's makes. People's marks stay on it. */
-export function renameSkillMake(skillId: string, makeId: string, nameGiven: unknown, actor: Actor): Promise<Make> {
-  return withSkillMakes(skillId, async (tx, skill, makes) => {
-    const make = makes.find((each) => each.id === makeId);
-    if (!make) throw new RecordRefusal(404, 'Make not found');
-    const name = cleanMakeName(nameGiven, makes, makeId);
-    if (name === make.name) return make;
-    await tx.update(skillMakes).set({ name }).where(eq(skillMakes.id, makeId));
-    await recordAudit(tx, { actor, kind: 'skill', recordId: skillId, recordName: skill.name, action: 'make renamed', detail: { changes: { make: [make.name, name] } } });
-    return { id: makeId, name };
-  });
-}
-
-/** Remove one of a skill's makes, and with it the marks people put on it; `people` is how many had. */
-export function removeSkillMake(skillId: string, makeId: string, actor: Actor): Promise<Make & { people: number }> {
-  return withSkillMakes(skillId, async (tx, skill, makes) => {
-    const make = makes.find((each) => each.id === makeId);
-    if (!make) throw new RecordRefusal(404, 'Make not found');
-    const people = (await makesForEditor(tx, skillId)).find((each) => each.id === makeId)?.people ?? 0;
-    await tx.delete(skillMakes).where(eq(skillMakes.id, makeId));
-    await recordAudit(tx, {
-      actor,
-      kind: 'skill',
-      recordId: skillId,
-      recordName: skill.name,
-      action: 'make removed',
-      detail: { make: make.name, ...(people > 0 ? { removed: { people } } : {}) },
-    });
-    return { ...make, people };
-  });
-}
-
-/** Put a skill's makes in a new order: `order` is every one of its make ids, once each. */
-export function orderSkillMakes(skillId: string, order: unknown, actor: Actor): Promise<Make[]> {
-  return withSkillMakes(skillId, async (tx, skill, makes) => {
-    const ids = Array.isArray(order) && order.every(isUuid) ? (order as string[]) : null;
-    if (!ids) refuse('make', "The order is a list of the skill's make ids.");
-    const byId = new Map(makes.map((make) => [make.id, make]));
-    if (ids.length !== makes.length || new Set(ids).size !== ids.length || ids.some((id) => !byId.has(id))) {
-      throw new RecordRefusal(409, 'The makes of this skill have changed. Open it again.', { field: 'make' });
+/**
+ * Add a tool to a skill, after the ones it has: a listed tool by its id
+ * (`toolId`), or a new one by its name and kind (`name`, `kind`).
+ */
+export function addSkillTool(skillId: string, body: unknown, actor: Actor): Promise<ToolRow> {
+  const given = (body && typeof body === 'object' ? body : {}) as { toolId?: unknown; name?: unknown; kind?: unknown };
+  return withSkillTools(skillId, async (tx, skill, tools) => {
+    if (tools.length >= TOOLS_MAX) refuse('tool', `A skill has at most ${TOOLS_MAX} tools.`);
+    let tool: ToolRow | null;
+    let created = false;
+    if (given.toolId !== undefined) {
+      if (!isUuid(given.toolId)) refuse('tool', 'Choose a tool.');
+      tool = await findTool(tx, given.toolId as string);
+      if (!tool) throw new RecordRefusal(404, 'Tool not found', { field: 'tool' });
+    } else {
+      const kind = toolKind(given.kind);
+      const name = await cleanToolName(tx, given.name);
+      if (!kind) refuse('kind', 'Choose what kind of tool it is.');
+      const [made] = await tx.insert(toolsTable).values({ slug: toolSlug(name), name, kind }).returning({ id: toolsTable.id });
+      tool = await findTool(tx, made.id);
+      created = true;
     }
-    const after = ids.map((id) => byId.get(id) as Make);
-    if (after.every((make, i) => make.id === makes[i].id)) return makes;
-    for (const [i, make] of after.entries()) await tx.update(skillMakes).set({ position: i + 1 }).where(eq(skillMakes.id, make.id));
+    if (!tool) throw new RecordRefusal(404, 'Tool not found', { field: 'tool' });
+    if (tools.some((each) => each.id === tool!.id)) throw new RecordRefusal(409, `“${tool.name}” is already a tool of this skill.`, { field: 'tool' });
+    const [{ last }] = await tx.select({ last: sql<number>`COALESCE(MAX(${toolSkills.position}), 0)::int` }).from(toolSkills).where(eq(toolSkills.skillId, skillId));
+    await tx.insert(toolSkills).values({ toolId: tool.id, skillId, position: last + 1 });
     await recordAudit(tx, {
       actor,
       kind: 'skill',
       recordId: skillId,
       recordName: skill.name,
-      action: 'makes reordered',
-      detail: { changes: { makeOrder: [makes.map((make) => make.name), after.map((make) => make.name)] } },
+      action: created ? 'tool created' : 'tool added',
+      detail: { tool: tool.name, ...(created ? { kind: tool.kind } : {}) },
+    });
+    return tool;
+  });
+}
+
+/** Rename one of a skill's tools. It is renamed wherever it is used, and people's marks stay on it. */
+export function renameSkillTool(skillId: string, toolId: string, nameGiven: unknown, actor: Actor): Promise<ToolRow> {
+  return withSkillTools(skillId, async (tx, skill, tools) => {
+    const tool = tools.find((each) => each.id === toolId);
+    if (!tool) throw new RecordRefusal(404, 'Tool not found');
+    const name = await cleanToolName(tx, nameGiven, toolId);
+    if (name === tool.name) return tool;
+    // The old name stays another name of it, so a posting and a search still find it.
+    await tx.execute(sql`UPDATE tools SET name = ${name}, slug = ${toolSlug(name)}, updated_at = now(),
+        aliases = CASE WHEN lower(${tool.name}) = ANY (SELECT lower(a) FROM unnest(aliases) a) THEN aliases ELSE array_append(aliases, ${tool.name}) END
+      WHERE id = ${toolId}`);
+    await tx.execute(sql`UPDATE tools SET aliases = array_remove(aliases, ${name}) WHERE id = ${toolId}`);
+    await recordAudit(tx, { actor, kind: 'skill', recordId: skillId, recordName: skill.name, action: 'tool renamed', detail: { changes: { tool: [tool.name, name] } } });
+    return { ...tool, name, slug: toolSlug(name) };
+  });
+}
+
+/**
+ * Take one tool off a skill, and with it the marks people put on it for this
+ * skill; `people` is how many had. The tool itself stays, with its other skills.
+ */
+export function removeSkillTool(skillId: string, toolId: string, actor: Actor): Promise<ToolRow & { people: number }> {
+  return withSkillTools(skillId, async (tx, skill, tools) => {
+    const tool = tools.find((each) => each.id === toolId);
+    if (!tool) throw new RecordRefusal(404, 'Tool not found');
+    const people = (await toolsForEditor(tx, skillId)).find((each) => each.id === toolId)?.people ?? 0;
+    await tx.delete(toolSkills).where(and(eq(toolSkills.skillId, skillId), eq(toolSkills.toolId, toolId)));
+    await recordAudit(tx, {
+      actor,
+      kind: 'skill',
+      recordId: skillId,
+      recordName: skill.name,
+      action: 'tool removed',
+      detail: { tool: tool.name, ...(people > 0 ? { removed: { people } } : {}) },
+    });
+    return { ...tool, people };
+  });
+}
+
+/** Put a skill's tools in a new order: `order` is every one of its tool ids, once each. */
+export function orderSkillTools(skillId: string, order: unknown, actor: Actor): Promise<ToolRow[]> {
+  return withSkillTools(skillId, async (tx, skill, tools) => {
+    const ids = Array.isArray(order) && order.every(isUuid) ? (order as string[]) : null;
+    if (!ids) refuse('tool', "The order is a list of the skill's tool ids.");
+    const byId = new Map(tools.map((tool) => [tool.id, tool]));
+    if (ids.length !== tools.length || new Set(ids).size !== ids.length || ids.some((id) => !byId.has(id))) {
+      throw new RecordRefusal(409, 'The tools of this skill have changed. Open it again.', { field: 'tool' });
+    }
+    const after = ids.map((id) => byId.get(id) as ToolRow);
+    if (after.every((tool, i) => tool.id === tools[i].id)) return tools;
+    for (const [i, tool] of after.entries()) {
+      await tx.update(toolSkills).set({ position: i + 1 }).where(and(eq(toolSkills.skillId, skillId), eq(toolSkills.toolId, tool.id)));
+    }
+    await recordAudit(tx, {
+      actor,
+      kind: 'skill',
+      recordId: skillId,
+      recordName: skill.name,
+      action: 'tools reordered',
+      detail: { changes: { toolOrder: [tools.map((tool) => tool.name), after.map((tool) => tool.name)] } },
     });
     return after;
   });

@@ -11,7 +11,7 @@ import { byCompanyStanding, companyStandings } from './industries.js';
 import { placeOf, placeSql, type SkillPlace } from './taxonomy.js';
 import { routeOrder } from './route.js';
 import { isUuid } from './writes.js';
-import { VERSION_ADDED_MAX, VERSION_MAKES_MAX, versionTitle, type VersionOrigin } from '../../shared/versions.js';
+import { VERSION_ADDED_MAX, VERSION_TOOLS_MAX, versionTitle, type VersionOrigin } from '../../shared/versions.js';
 
 /**
  * A company's version of a career: how the career is done at that company,
@@ -19,15 +19,15 @@ import { VERSION_ADDED_MAX, VERSION_MAKES_MAX, versionTitle, type VersionOrigin 
  *
  * A version is a difference, never a copy of the path. It is read as the
  * career's own skills (occupation_skills), without the ones the company
- * leaves out, with the ones it adds; for a skill that has makes, the makes
+ * leaves out, with the ones it adds; for a skill that has tools, the tools
  * the company runs. So it follows the standard: a skill that joins the
  * standard is in every version at once. A stored change that no longer
  * applies (a skill left out that the standard has since dropped, one added
  * that the standard has since taken up) is not read, raises nothing, and is
  * dropped the next time the version is saved.
  *
- * Makes hang on the version (company and career), not on a plant: see
- * `company_career_makes`. Nothing here is ever written for a company by us:
+ * Tools hang on the version (company and career), not on a plant: see
+ * `company_career_tools`. Nothing here is ever written for a company by us:
  * every write comes from one of its active members or from an admin, through
  * the routes in routes/versions.ts.
  */
@@ -48,13 +48,14 @@ export interface VersionSummary {
   /** How many skills it adds to the standard, and how many of the standard's it leaves out. */
   added: number;
   leftOut: number;
-  /** The makes it runs, by name, each once. */
-  makes: string[];
+  /** The tools it runs, by name, each once. */
+  tools: string[];
 }
 
-export interface VersionMake {
+export interface VersionTool {
   id: string;
   name: string;
+  slug: string;
   /** The company runs it. */
   runs: boolean;
 }
@@ -68,8 +69,8 @@ export interface VersionSkill extends SkillPlace {
   description: string | null;
   /** Not on the standard path: the company adds it. */
   added: boolean;
-  /** Every make of the skill, in the skill's order, each saying whether the company runs it. */
-  makes: VersionMake[];
+  /** Every tool of the skill, in the skill's order, each saying whether the company runs it. */
+  tools: VersionTool[];
   /** Where the skill stands among all the version names, kept and left out together, in path order. */
   order: number;
 }
@@ -123,7 +124,7 @@ interface SummaryRow {
   title: string;
   added: number;
   left_out: number;
-  makes: string[] | string;
+  tools: string[] | string;
 }
 
 /** The versions matching a condition over `cc` (company_careers), `c` (companies) and `o` (occupations). */
@@ -136,16 +137,17 @@ async function listVersions(where: SQL, order: SQL, limit: number): Promise<Vers
         (SELECT COUNT(*)::int FROM company_career_skills x WHERE x.company_career_id = cc.id AND x.change = 'left_out'
            AND EXISTS (SELECT 1 FROM occupation_skills os WHERE os.occupation_id = cc.occupation_id AND os.skill_id = x.skill_id)) AS left_out,
         (SELECT COALESCE(json_agg(g.name ORDER BY g.place), '[]'::json) FROM (
-           -- Each name once, where it first stands on the path: in the skills' order, then the makes' own.
+           -- Each name once, where it first stands on the path: in the skills' order, then the tools' own.
            SELECT r.name, MIN(r.place) AS place FROM (
-             SELECT m.name, ROW_NUMBER() OVER (ORDER BY ${routeOrder()}, m.position, lower(m.name)) AS place
-             FROM company_career_makes cm
-             INNER JOIN skill_makes m ON m.id = cm.make_id
+             SELECT t.name, ROW_NUMBER() OVER (ORDER BY ${routeOrder()}, ts.position, lower(t.name)) AS place
+             FROM company_career_tools cm
+             INNER JOIN tools t ON t.id = cm.tool_id
+             INNER JOIN tool_skills ts ON ts.tool_id = cm.tool_id AND ts.skill_id = cm.skill_id
              INNER JOIN skills s ON s.id = cm.skill_id
              LEFT JOIN skill_groups sg ON sg.slug = s.group_slug
              LEFT JOIN skill_domains sd ON sd.slug = sg.domain_slug
              WHERE cm.company_career_id = cc.id AND ${onVersionPath(sql`cm.skill_id`)}) r
-           GROUP BY r.name) g) AS makes
+           GROUP BY r.name) g) AS tools
       FROM company_careers cc
       INNER JOIN companies c ON c.id = cc.company_id
       INNER JOIN occupations o ON o.id = cc.occupation_id
@@ -161,7 +163,7 @@ async function listVersions(where: SQL, order: SQL, limit: number): Promise<Vers
     title: versionTitle(row.company_name, row.title),
     added: Number(row.added) || 0,
     leftOut: Number(row.left_out) || 0,
-    makes: typeof row.makes === 'string' ? (JSON.parse(row.makes) as string[]) : (row.makes ?? []),
+    tools: typeof row.tools === 'string' ? (JSON.parse(row.tools) as string[]) : (row.tools ?? []),
   }));
 }
 
@@ -215,24 +217,25 @@ export async function readVersion(executor: Executor, companyId: string, occupat
       ORDER BY ${routeOrder()}
     `)
   );
-  const makeRows = rowsOf<{ id: string; name: string; skill_id: string; runs: boolean }>(
+  const toolRows = rowsOf<{ id: string; name: string; slug: string; skill_id: string; runs: boolean }>(
     await executor.execute(sql`
-      SELECT m.id, m.name, m.skill_id, (cm.make_id IS NOT NULL) AS runs
-      FROM skill_makes m
-      LEFT JOIN company_career_makes cm ON cm.make_id = m.id AND cm.company_career_id = ${head.id}
-      WHERE m.skill_id IN (
+      SELECT t.id, t.name, t.slug, ts.skill_id, (cm.tool_id IS NOT NULL) AS runs
+      FROM tool_skills ts
+      INNER JOIN tools t ON t.id = ts.tool_id
+      LEFT JOIN company_career_tools cm ON cm.tool_id = ts.tool_id AND cm.skill_id = ts.skill_id AND cm.company_career_id = ${head.id}
+      WHERE ts.skill_id IN (
         SELECT os.skill_id FROM occupation_skills os WHERE os.occupation_id = ${occupationId}
         UNION
         SELECT x.skill_id FROM company_career_skills x WHERE x.company_career_id = ${head.id} AND x.change = 'added')
-      ORDER BY m.skill_id, m.position, lower(m.name)
+      ORDER BY ts.skill_id, ts.position, lower(t.name)
     `)
   );
-  const makesBySkill = new Map<string, VersionMake[]>();
-  for (const row of makeRows) {
-    const make = { id: String(row.id), name: String(row.name), runs: Boolean(row.runs) };
-    const list = makesBySkill.get(String(row.skill_id));
-    if (list) list.push(make);
-    else makesBySkill.set(String(row.skill_id), [make]);
+  const toolsBySkill = new Map<string, VersionTool[]>();
+  for (const row of toolRows) {
+    const tool = { id: String(row.id), name: String(row.name), slug: String(row.slug), runs: Boolean(row.runs) };
+    const list = toolsBySkill.get(String(row.skill_id));
+    if (list) list.push(tool);
+    else toolsBySkill.set(String(row.skill_id), [tool]);
   }
 
   const skills: VersionSkill[] = [];
@@ -240,7 +243,7 @@ export async function readVersion(executor: Executor, companyId: string, occupat
   for (const [order, row] of skillRows.entries()) {
     const standard = Boolean(row.standard);
     const out = standard && row.change === 'left_out';
-    const makes = makesBySkill.get(String(row.id)) ?? [];
+    const skillTools = toolsBySkill.get(String(row.id)) ?? [];
     const skill: VersionSkill = {
       id: String(row.id),
       name: String(row.name),
@@ -249,7 +252,7 @@ export async function readVersion(executor: Executor, companyId: string, occupat
       description: row.description,
       added: !standard,
       // A skill that is left out runs nothing here, whatever was stored before it was.
-      makes: out ? makes.map((make) => ({ ...make, runs: false })) : makes,
+      tools: out ? skillTools.map((tool) => ({ ...tool, runs: false })) : skillTools,
       order,
     };
     (out ? leftOut : skills).push(skill);
@@ -333,7 +336,7 @@ function versionWords(version: Version): { adds: string[]; leavesOut: string[]; 
   return {
     adds: version.skills.filter((skill) => skill.added).map((skill) => skill.name),
     leavesOut: version.leftOut.map((skill) => skill.name),
-    runs: version.skills.flatMap((skill) => skill.makes.filter((make) => make.runs).map((make) => `${skill.name}: ${make.name}`)),
+    runs: version.skills.flatMap((skill) => skill.tools.filter((tool) => tool.runs).map((tool) => `${skill.name}: ${tool.name}`)),
   };
 }
 
@@ -379,26 +382,38 @@ function readIds(value: unknown, max: number): string[] | undefined | null {
   return [...new Set(value as string[])];
 }
 
+/** The tools sent for a version: undefined when left out, null when it is not a list of at most `max` { skillId, toolId }. */
+function readToolPairs(value: unknown, max: number): { skillId: string; toolId: string }[] | undefined | null {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > max) return null;
+  const pairs = new Map<string, { skillId: string; toolId: string }>();
+  for (const item of value as { skillId?: unknown; toolId?: unknown }[]) {
+    if (!item || !isUuid(item.skillId) || !isUuid(item.toolId)) return null;
+    pairs.set(`${item.skillId}:${item.toolId}`, { skillId: item.skillId, toolId: item.toolId });
+  }
+  return [...pairs.values()];
+}
+
 /**
  * Change a version: `added` (skills it adds), `leftOut` (skills of the
- * standard it leaves out) and `makes` (the makes it runs), each a whole list
- * of ids, each optional; a list not sent stays as it is. Throws RecordRefusal,
+ * standard it leaves out), each a whole list of ids, and `tools` (the tools
+ * it runs, a whole list of { skillId, toolId }), each optional; a list not sent stays as it is. Throws RecordRefusal,
  * naming the `field`:
  *   - only a skill on the career's standard path can be left out;
  *   - only a skill that exists can be added (one the standard already has is
  *     not an addition and is not stored);
- *   - only a make of a skill on the version's path can be chosen. A skill that
- *     leaves the path takes its makes with it.
+ *   - only a tool of a skill on the version's path can be chosen, for that
+ *     skill. A skill that leaves the path takes its tools with it.
  */
 export async function changeVersion(actor: SessionUser, companyId: string, occupationId: string, body: unknown): Promise<Version> {
-  const input = (body && typeof body === 'object' ? body : {}) as { added?: unknown; leftOut?: unknown; makes?: unknown };
+  const input = (body && typeof body === 'object' ? body : {}) as { added?: unknown; leftOut?: unknown; tools?: unknown };
   const added = readIds(input.added, VERSION_ADDED_MAX);
   const leftOut = readIds(input.leftOut, 500);
-  const makes = readIds(input.makes, VERSION_MAKES_MAX);
+  const toolPairs = readToolPairs(input.tools, VERSION_TOOLS_MAX);
   if (added === null) throw new RecordRefusal(400, `added must be a list of at most ${VERSION_ADDED_MAX} skill ids.`, { field: 'added' });
   if (leftOut === null) throw new RecordRefusal(400, 'leftOut must be a list of skill ids.', { field: 'leftOut' });
-  if (makes === null) throw new RecordRefusal(400, `makes must be a list of at most ${VERSION_MAKES_MAX} make ids.`, { field: 'makes' });
-  if (added === undefined && leftOut === undefined && makes === undefined) throw new RecordRefusal(400, 'Nothing to change.');
+  if (toolPairs === null) throw new RecordRefusal(400, `tools must be a list of at most ${VERSION_TOOLS_MAX} { skillId, toolId }.`, { field: 'tools' });
+  if (added === undefined && leftOut === undefined && toolPairs === undefined) throw new RecordRefusal(400, 'Nothing to change.');
 
   return db.transaction(async (tx) => {
     // The version is held, so two saves of it cannot cross.
@@ -437,16 +452,17 @@ export async function changeVersion(actor: SessionUser, companyId: string, occup
     const nowOut = new Set(leftOut ?? stored.filter((row) => row.change === 'left_out').map((row) => String(row.skill_id)));
     const path = new Set([...[...standard].filter((id) => !nowOut.has(id)), ...nowAdded]);
 
-    let running: { id: string; skill_id: string }[] | null = null;
-    if (makes) {
+    let running: { tool_id: string; skill_id: string }[] | null = null;
+    if (toolPairs) {
       running =
-        makes.length > 0
-          ? rowsOf<{ id: string; skill_id: string }>(
-              await tx.execute(sql`SELECT id, skill_id FROM skill_makes WHERE id IN (${sql.join(makes.map((id) => sql`${id}::uuid`), sql`, `)})`)
+        toolPairs.length > 0
+          ? rowsOf<{ tool_id: string; skill_id: string }>(
+              await tx.execute(sql`SELECT ts.tool_id, ts.skill_id FROM tool_skills ts
+                WHERE (ts.skill_id, ts.tool_id) IN (${sql.join(toolPairs.map((pair) => sql`(${pair.skillId}::uuid, ${pair.toolId}::uuid)`), sql`, `)})`)
             )
           : [];
-      if (running.length !== makes.length || running.some((make) => !path.has(String(make.skill_id)))) {
-        throw new RecordRefusal(400, "Choose only makes of the skills on this path.", { field: 'makes' });
+      if (running.length !== toolPairs.length || running.some((tool) => !path.has(String(tool.skill_id)))) {
+        throw new RecordRefusal(400, 'Choose only tools of the skills on this path.', { field: 'tools' });
       }
     }
 
@@ -465,18 +481,21 @@ export async function changeVersion(actor: SessionUser, companyId: string, occup
     if (leftOut) await replace('left_out', leftOut);
 
     if (running) {
-      const keep = running.length > 0 ? sql`AND make_id NOT IN (${sql.join(running.map((make) => sql`${make.id}::uuid`), sql`, `)})` : sql``;
-      await tx.execute(sql`DELETE FROM company_career_makes WHERE company_career_id = ${head.id} ${keep}`);
+      const keep =
+        running.length > 0
+          ? sql`AND (skill_id, tool_id) NOT IN (${sql.join(running.map((tool) => sql`(${tool.skill_id}::uuid, ${tool.tool_id}::uuid)`), sql`, `)})`
+          : sql``;
+      await tx.execute(sql`DELETE FROM company_career_tools WHERE company_career_id = ${head.id} ${keep}`);
       if (running.length > 0) {
         await tx.execute(sql`
-          INSERT INTO company_career_makes (company_career_id, skill_id, make_id)
-          VALUES ${sql.join(running.map((make) => sql`(${head.id}::uuid, ${make.skill_id}::uuid, ${make.id}::uuid)`), sql`, `)}
+          INSERT INTO company_career_tools (company_career_id, skill_id, tool_id)
+          VALUES ${sql.join(running.map((tool) => sql`(${head.id}::uuid, ${tool.skill_id}::uuid, ${tool.tool_id}::uuid)`), sql`, `)}
           ON CONFLICT DO NOTHING`);
       }
     } else {
-      // The makes stay as they are, but for a skill that has just left the path.
+      // The tools stay as they are, but for a skill that has just left the path.
       const on = path.size > 0 ? sql`AND skill_id NOT IN (${sql.join([...path].map((id) => sql`${id}::uuid`), sql`, `)})` : sql``;
-      await tx.execute(sql`DELETE FROM company_career_makes WHERE company_career_id = ${head.id} ${on}`);
+      await tx.execute(sql`DELETE FROM company_career_tools WHERE company_career_id = ${head.id} ${on}`);
     }
     await tx.update(companyCareers).set({ updatedBy: actor.id, updatedAt: new Date() }).where(eq(companyCareers.id, head.id));
 
@@ -533,17 +552,16 @@ export async function moveVersions(tx: Executor, kind: 'company' | 'career', fro
 }
 
 /**
- * The versions' part of merging skill `fromId` into `intoId`, in two steps
- * like the makes' own (`mergeMakes`). Call it before the paths are touched,
- * and its `makes` once the merged skill's makes have moved.
+ * The versions' part of merging skill `fromId` into `intoId`. Call it before
+ * the paths are touched.
  *
  * A version's change to the merged skill becomes a change to the kept one,
  * unless the version already says something about the kept skill, or it left
  * the merged skill out of a path that also holds the kept one (the company
- * kept that skill, so it stays). The makes a version runs follow their make;
- * where the kept skill already has a make of the same name, they go to it.
+ * kept that skill, so it stays). The tools a version runs follow their tool
+ * (mergeTools in lib/tools.ts).
  */
-export async function mergeVersionSkills(tx: Executor, fromId: string, intoId: string): Promise<{ makes: () => Promise<void> }> {
+export async function mergeVersionSkills(tx: Executor, fromId: string, intoId: string): Promise<void> {
   await tx.execute(sql`
     UPDATE company_career_skills x SET skill_id = ${intoId}
     WHERE x.skill_id = ${fromId}
@@ -551,18 +569,4 @@ export async function mergeVersionSkills(tx: Executor, fromId: string, intoId: s
       AND NOT (x.change = 'left_out' AND EXISTS (
         SELECT 1 FROM company_careers cc INNER JOIN occupation_skills os ON os.occupation_id = cc.occupation_id
         WHERE cc.id = x.company_career_id AND os.skill_id = ${intoId}))`);
-  return {
-    makes: async () => {
-      // Makes that moved to the kept skill took their rows along (the foreign key follows the make).
-      // What is left names a make the kept skill already had under the same name.
-      await tx.execute(sql`
-        INSERT INTO company_career_makes (company_career_id, skill_id, make_id)
-        SELECT cm.company_career_id, ${intoId}, y.id
-        FROM company_career_makes cm
-        INNER JOIN skill_makes x ON x.id = cm.make_id
-        INNER JOIN skill_makes y ON y.skill_id = ${intoId} AND lower(y.name) = lower(x.name)
-        WHERE cm.skill_id = ${fromId}
-        ON CONFLICT DO NOTHING`);
-    },
-  };
 }

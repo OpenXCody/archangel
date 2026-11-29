@@ -4,8 +4,9 @@ import {
   db,
   jobs,
   jobSkills,
-  jobMakes,
-  skillMakes,
+  jobTools,
+  toolSkills,
+  tools,
   applications,
   companies,
   factories,
@@ -93,7 +94,7 @@ function cents(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100_000_000 ? value : null;
 }
 
-// GET /api/jobs?occupationId=&companyId=&factoryId=&skillId=&q=&state=&near=<lat>,<lng>&within=<miles>&limit=&offset=
+// GET /api/jobs?occupationId=&companyId=&factoryId=&skillId=&toolId=&q=&state=&near=<lat>,<lng>&within=<miles>&limit=&offset=
 // `q`: every word typed must be in the job's title, company, career, shift or
 // place, or in the title its employer posted it under (matched, never given:
 // server/lib/jobSearch.ts). `near`: only jobs whose factory is within `within` miles (50 unless
@@ -111,6 +112,10 @@ router.get(
     // The jobs that ask for a skill.
     if (isUuid(req.query.skillId)) {
       filters.push(sql`EXISTS (SELECT 1 FROM job_skills js WHERE js.job_id = ${jobs.id} AND js.skill_id = ${req.query.skillId})`);
+    }
+    // The jobs whose posting names a tool: a tool's page links to them all.
+    if (isUuid(req.query.toolId)) {
+      filters.push(sql`EXISTS (SELECT 1 FROM job_tools jt WHERE jt.job_id = ${jobs.id} AND jt.tool_id = ${req.query.toolId})`);
     }
     const typed = jobTextFilter(q);
     if (typed) filters.push(typed);
@@ -182,8 +187,8 @@ interface JobPathSkill extends SkillPlace {
   added: boolean;
   /** The signed-in reader holds it; false when signed out. */
   held: boolean;
-  /** The makes of the skill this job names (the machines or software it is run on). */
-  makes: { id: string; name: string }[];
+  /** The tools of the skill this job names (the machines, software or standards it is run on). */
+  tools: { id: string; name: string; slug: string }[];
 }
 
 /**
@@ -205,7 +210,7 @@ interface JobPathSkill extends SkillPlace {
  * from a careers site each skill says whether the posting names it (`named`).
  *
  * `alsoNamed` is what the posting names that is not on that path: skills in `job_skills` (or the
- * skill of a make in `job_makes`) that the career's path does not have. Empty for a job posted by hand.
+ * skill of a tool in `job_tools`) that the career's path does not have. Empty for a job posted by hand.
  *
  * The response's older `skills` is untouched: the job's own `job_skills` rows, by name.
  */
@@ -218,8 +223,8 @@ interface JobPath {
 async function readJobPath(
   job: { id: string; companyId: string; occupationId: string; fromSource: boolean },
   own: { id: string; required: boolean }[],
-  makesOf: (skillId: string) => { id: string; name: string }[],
-  makeSkillIds: string[],
+  toolsOf: (skillId: string) => { id: string; name: string; slug: string }[],
+  toolSkillIds: string[],
   userId: string | null
 ): Promise<JobPath> {
   const ownIds = new Set(own.map((skill) => skill.id));
@@ -238,8 +243,8 @@ async function readJobPath(
       onPath = new Set((await routeOf(db, job.occupationId)).map((skill) => skill.id));
     }
   }
-  // What the job's own words name: its skills, and the skill of every make it names.
-  const namedIds = job.fromSource ? new Set([...ownIds, ...makeSkillIds]) : new Set<string>();
+  // What the job's own words name: its skills, and the skill of every tool it names.
+  const namedIds = job.fromSource ? new Set([...ownIds, ...toolSkillIds]) : new Set<string>();
   const all = [...new Set([...onPath, ...namedIds])];
   if (all.length === 0) return { of, skills: [], alsoNamed: [] };
 
@@ -266,7 +271,7 @@ async function readJobPath(
       optional: !job.fromSource && optional.has(id),
       added: added.has(id),
       held: Boolean(row.held),
-      makes: makesOf(id),
+      tools: toolsOf(id),
     };
     (onPath.has(id) ? skills : alsoNamed).push(skill);
   }
@@ -337,16 +342,17 @@ async function readJobPage(req: Request, where: SQL) {
     .innerJoin(skills, eq(skills.id, jobSkills.skillId))
     .where(eq(jobSkills.jobId, job.id))
     .orderBy(sql`${jobSkills.required} DESC`, skills.name);
-  // The makes the job names, under the skill each is a make of.
-  const makeRows = await db
-    .select({ skillId: jobMakes.skillId, id: skillMakes.id, name: skillMakes.name })
-    .from(jobMakes)
-    .innerJoin(skillMakes, eq(skillMakes.id, jobMakes.makeId))
-    .where(eq(jobMakes.jobId, job.id))
-    .orderBy(skillMakes.position, skillMakes.name);
-  const makesOf = (skillId: string) => makeRows.filter((make) => make.skillId === skillId).map(({ id, name }) => ({ id, name }));
+  // The tools the job names, under the skill each was read with.
+  const toolRows = await db
+    .select({ skillId: jobTools.skillId, id: tools.id, name: tools.name, slug: tools.slug })
+    .from(jobTools)
+    .innerJoin(tools, eq(tools.id, jobTools.toolId))
+    .innerJoin(toolSkills, and(eq(toolSkills.toolId, jobTools.toolId), eq(toolSkills.skillId, jobTools.skillId)))
+    .where(eq(jobTools.jobId, job.id))
+    .orderBy(toolSkills.position, tools.name);
+  const toolsOf = (skillId: string) => toolRows.filter((tool) => tool.skillId === skillId).map(({ id, name, slug }) => ({ id, name, slug }));
 
-  const path = await readJobPath(job, skillRows, makesOf, makeRows.map((make) => make.skillId), user?.id ?? null);
+  const path = await readJobPath(job, skillRows, toolsOf, toolRows.map((tool) => tool.skillId), user?.id ?? null);
 
   // Other open jobs: for this career at this company, and the rest at this factory.
   const sameCareer = and(eq(jobs.companyId, job.companyId), eq(jobs.occupationId, job.occupationId), ne(jobs.id, job.id)) as SQL;
@@ -363,7 +369,7 @@ async function readJobPage(req: Request, where: SQL) {
     // `ownName` is the opening's own name beside its standard one; the title it was posted under is not given.
     job: { ...jobAsGiven(job), isOpen, href: jobPath(job) },
     // The job's own rows (`job_skills`), by name. The page draws `path`; this stays for other readers.
-    skills: skillRows.map((skill) => ({ ...skill, makes: makesOf(skill.id) })),
+    skills: skillRows.map((skill) => ({ ...skill, tools: toolsOf(skill.id) })),
     path,
     others: {
       // This career at this company, this job left out.

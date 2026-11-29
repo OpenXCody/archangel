@@ -3,7 +3,7 @@ import { db, skillDomains, skillGroups, skills } from '../db/index.js';
 import { SKILL_LEVELS, isSkillLevel, type SkillLevel } from '../../shared/skillLevels.js';
 import type { Executor } from './audit.js';
 import { rowsOf } from './rows.js';
-import { makeNamesBySkill } from './makes.js';
+import { toolNamesBySkill } from './tools.js';
 import { civilianPathLine } from './military.js';
 
 /**
@@ -101,8 +101,8 @@ export interface TaxonomySkill {
   careers: number;
   /** How many military careers use it: said only for a skill no civilian career uses. */
   militaryCareers: number;
-  /** Its makes by name, in the order they are shown: the leaves beyond the skill. Empty for most skills. */
-  makes: string[];
+  /** Its tools by name, in the order they are shown: the product lines it is run on. Empty for most skills. */
+  tools: string[];
 }
 export interface TaxonomyGroup extends TaxonomyRef {
   description: string;
@@ -120,11 +120,11 @@ export interface Taxonomy {
 /**
  * The whole tree: every domain, its groups and their skills, in the order
  * they are shown (a group's skills by level, then as the taxonomy file orders
- * them), each skill with its makes. Four small reads: 16 domains, about a
- * hundred groups, some 650 skills and their makes.
+ * them), each skill with its tools. Four small reads: 16 domains, about a
+ * hundred groups, some 1,150 skills and their tools.
  */
 export async function readTaxonomy(): Promise<Taxonomy> {
-  const [domainRows, groupRows, skillRows, makes] = await Promise.all([
+  const [domainRows, groupRows, skillRows, toolNames] = await Promise.all([
     db.select().from(skillDomains).orderBy(skillDomains.position, skillDomains.slug),
     db.select().from(skillGroups).orderBy(skillGroups.position, skillGroups.slug),
     db.execute(sql`
@@ -135,7 +135,7 @@ export async function readTaxonomy(): Promise<Taxonomy> {
       WHERE s.group_slug IS NOT NULL AND s.level IS NOT NULL
       ORDER BY s.level, s.group_position NULLS LAST, s.name
     `),
-    makeNamesBySkill(),
+    toolNamesBySkill(),
   ]);
   const groups = new Map<string, TaxonomyGroup>();
   const domains = new Map<string, TaxonomyDomain>();
@@ -149,7 +149,7 @@ export async function readTaxonomy(): Promise<Taxonomy> {
     const level = Number(row.level);
     if (!isSkillLevel(level)) continue;
     const id = String(row.id);
-    groups.get(String(row.group_slug))?.skills.push({ id, name: String(row.name), level, careers: Number(row.careers) || 0, militaryCareers: Number(row.military_careers) || 0, makes: makes.get(id) ?? [] });
+    groups.get(String(row.group_slug))?.skills.push({ id, name: String(row.name), level, careers: Number(row.careers) || 0, militaryCareers: Number(row.military_careers) || 0, tools: toolNames.get(id) ?? [] });
   }
   return { levels: SKILL_LEVELS.map(({ id, name }) => ({ id, name })), domains: [...domains.values()] };
 }

@@ -17,7 +17,7 @@ import { SAMPLE_VERSIONS } from './seed-data/companyCareers.js';
  * It refuses any database that is not on localhost and any company that is
  * not one of the sample's made-up ones, and it is safe to run again: each
  * sample version is written as its list says, and no other version is touched.
- * A career, skill or make the database does not have is skipped and said.
+ * A career, skill or tool the database does not have is skipped and said.
  */
 
 function refuseUnlessLocal(): void {
@@ -56,7 +56,7 @@ async function seedVersions(): Promise<void> {
     await db.transaction(async (tx) => {
       await tx.execute(sql`INSERT INTO company_careers (company_id, occupation_id, origin) VALUES (${companyId}, ${occupationId}, 'member') ON CONFLICT DO NOTHING`);
       const [version] = rowsOf<{ id: string }>(await tx.execute(sql`SELECT id FROM company_careers WHERE company_id = ${companyId} AND occupation_id = ${occupationId}`));
-      await tx.execute(sql`DELETE FROM company_career_makes WHERE company_career_id = ${version.id}`);
+      await tx.execute(sql`DELETE FROM company_career_tools WHERE company_career_id = ${version.id}`);
       await tx.execute(sql`DELETE FROM company_career_skills WHERE company_career_id = ${version.id}`);
 
       const skillId = async (name: string): Promise<string | null> => {
@@ -79,7 +79,7 @@ async function seedVersions(): Promise<void> {
         if (await onStandard(id)) skipped.push(`${what}: ${name} is on the standard path already, so it is not added`);
         else await tx.execute(sql`INSERT INTO company_career_skills (company_career_id, skill_id, change) VALUES (${version.id}, ${id}, 'added')`);
       }
-      for (const [skill, makes] of Object.entries(sample.runs)) {
+      for (const [skill, toolNames] of Object.entries(sample.runs)) {
         const id = await skillId(skill);
         if (!id) continue;
         // Only for a skill that is on the version's path as it now stands.
@@ -90,17 +90,18 @@ async function seedVersions(): Promise<void> {
               ELSE EXISTS (SELECT 1 FROM company_career_skills WHERE company_career_id = ${version.id} AND skill_id = ${id} AND change = 'added') END) AS on`)
         );
         if (!onPath?.on) {
-          skipped.push(`${what}: ${skill} is not on this version's path, so no make is said for it`);
+          skipped.push(`${what}: ${skill} is not on this version's path, so no tool is said for it`);
           continue;
         }
-        for (const make of makes) {
+        for (const toolName of toolNames) {
           const made = rowsOf(
             await tx.execute(sql`
-              INSERT INTO company_career_makes (company_career_id, skill_id, make_id)
-              SELECT ${version.id}, m.skill_id, m.id FROM skill_makes m WHERE m.skill_id = ${id} AND lower(m.name) = lower(${make})
-              ON CONFLICT DO NOTHING RETURNING make_id`)
+              INSERT INTO company_career_tools (company_career_id, skill_id, tool_id)
+              SELECT ${version.id}, ts.skill_id, ts.tool_id FROM tool_skills ts INNER JOIN tools t ON t.id = ts.tool_id
+              WHERE ts.skill_id = ${id} AND lower(t.name) = lower(${toolName})
+              ON CONFLICT DO NOTHING RETURNING tool_id`)
           );
-          if (made.length === 0) skipped.push(`${what}: ${skill} has no make named ${make}`);
+          if (made.length === 0) skipped.push(`${what}: ${skill} has no tool named ${toolName}`);
         }
       }
     });

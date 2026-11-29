@@ -5,7 +5,7 @@ import { NOT_FOUND, RecordRefusal, attachedTo, type Attached, type RecordKind } 
 import { LADDER_LOCK, MAX_LEADS_TO, ladderFrom } from './careers.js';
 import { rowsOf } from './rows.js';
 import { recordMerged } from './provenance.js';
-import { mergeMakes } from './makes.js';
+import { mergeTools } from './tools.js';
 import { mergeVersionSkills, moveVersions } from './versions.js';
 import { mergePlants } from './plantPairs.js';
 
@@ -179,21 +179,20 @@ export async function mergeRecords(kind: RecordKind, fromId: string, intoId: str
       const k = intoId;
       const m = fromId;
       // Companies' versions: what they say of the merged skill, read against the paths as they still are.
-      const versions = await mergeVersionSkills(tx, m, k);
+      await mergeVersionSkills(tx, m, k);
       await tx.execute(sql`UPDATE occupation_skills x SET skill_id = ${k} WHERE skill_id = ${m}
         AND NOT EXISTS (SELECT 1 FROM occupation_skills y WHERE y.skill_id = ${k} AND y.occupation_id = x.occupation_id)`);
       await tx.execute(sql`UPDATE job_skills x SET skill_id = ${k} WHERE skill_id = ${m}
         AND NOT EXISTS (SELECT 1 FROM job_skills y WHERE y.skill_id = ${k} AND y.job_id = x.job_id)`);
-      // The merged skill's makes, and the marks people put on them, are set aside while their skills move.
-      const makes = await mergeMakes(tx, m, k);
+      // The merged skill's tools, and the marks people put on them, are set aside while their skills move.
+      const toolsMoving = await mergeTools(tx, m, k);
       // A person who marked both keeps the stronger mark (held over learning).
       await tx.execute(sql`UPDATE user_skills y SET status = 'held' FROM user_skills x
         WHERE x.skill_id = ${m} AND y.skill_id = ${k} AND y.user_id = x.user_id AND x.status = 'held'`);
       await tx.execute(sql`UPDATE user_skills x SET skill_id = ${k} WHERE skill_id = ${m}
         AND NOT EXISTS (SELECT 1 FROM user_skills y WHERE y.skill_id = ${k} AND y.user_id = x.user_id)`);
-      // A make the kept skill lacks moves to it; one it has keeps its own, and takes the marks.
-      await makes.restore();
-      await versions.makes();
+      // A tool the kept skill lacks moves to it; one it has stays, and takes the marks, jobs and versions.
+      await toolsMoving.restore();
       await tx.execute(sql`UPDATE skills SET parent_skill_id = ${k} WHERE parent_skill_id = ${m} AND id <> ${k}`);
       await tx.execute(sql`UPDATE skills SET parent_skill_id = NULL WHERE id = ${k} AND parent_skill_id = ${m}`);
       await tx.execute(sql`UPDATE skill_aliases SET canonical_skill_id = ${k} WHERE canonical_skill_id = ${m}`);

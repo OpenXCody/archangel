@@ -435,7 +435,7 @@ export async function collect(db, entry, { session, reader, vocab, today = new D
     if (!requirements.employmentType && hints.employmentType) requirements.employmentType = hints.employmentType;
     if (!requirements.shift && hints.shift) requirements.shift = hints.shift;
     const read = {
-      career: reading.career, level: reading.level ?? null, places, skills: reading.skills ?? [], makes: reading.makes ?? [],
+      career: reading.career, level: reading.level ?? null, places, skills: reading.skills ?? [], tools: reading.tools ?? [],
       requirements, pay: reading.pay ?? hints.pay ?? null,
     };
 
@@ -782,7 +782,7 @@ export async function report(db, runId, { everything = false, rehearsal = false,
     out.push(`  jobs: ${n(c.jobsAdded)} added, ${n(c.jobsChanged)} changed, ${n(c.jobsReopened)} reopened, ${n(c.jobsClosed)} closed; ${n(c.jobsOpen)} open`);
   }
   if (c.undone) out.push(`  undone: ${n(c.undone.jobs)} jobs removed or put back, ${n(c.undone.ids)} ids taken back, ${n(c.undone.kept)} left because they changed since`);
-  // Words the postings ask for that the catalogue has no skill or make for: how the catalogue learns. Only here.
+  // Words the postings ask for that the catalogue has no skill or tool for: how the catalogue learns. Only here.
   if (Array.isArray(c.unknown) && c.unknown.length > 0) {
     out.push(`  asked for and not in the catalogue (the ${c.unknown.length} commonest, with how many postings): ${c.unknown.map(([phrase, count]) => `${phrase} ${count}`).join(', ')}`);
   }

@@ -1,5 +1,5 @@
 // Reading an employer's job posting: whether it is one of the product's careers
-// and which, its level, where the work is, the skills and makes it asks for, its
+// and which, its level, where the work is, the skills and tools it asks for, its
 // requirements as facts and its pay band. Rules over the curated vocabulary in
 // data/ and nothing else: no network, no file after loadVocabulary, no clock, no
 // model. A wrong career is worse than a missed posting, so where the title does
@@ -52,7 +52,7 @@ export function readPosting(posting, vocab) {
       level: null,
       places: places(() => text().lines),
       skills: [],
-      makes: [],
+      tools: [],
       requirements: { yearsMin: null, yearsMax: null, education: null, certifications: [], clearance: null, citizenship: null, shift: null, employmentType: null },
       pay: null,
       unknown: [],
@@ -60,13 +60,13 @@ export function readPosting(posting, vocab) {
   }
   const { lines, asking, found } = text();
   const path = vocab.careers.get(decided.career.title).path;
-  const { skills, makes } = assign(found, asking, vocab, path);
+  const { skills, tools } = assign(found, asking, vocab, path);
   return {
     career: decided.career,
     level: decided.level,
     places: places(() => lines),
     skills,
-    makes,
+    tools,
     requirements: readRequirements(posting, lines, decided.shift),
     pay: readPay(lines, decided.level),
     unknown: unknownWords(asking, found, vocab, posting),

@@ -32,7 +32,7 @@ const taxonomy: Taxonomy = {
       slug: group.slug,
       name: group.name,
       description: group.what ?? '',
-      skills: group.skills.map((skill) => ({ id: `skill-${++made}`, name: skill.name, level: skill.level, careers: made % 7, makes: [] })),
+      skills: group.skills.map((skill) => ({ id: `skill-${++made}`, name: skill.name, level: skill.level, careers: made % 7, tools: [] })),
     })),
   })),
 };
@@ -422,7 +422,7 @@ test('a career laid over the wheel lights its groups, the way from each to the c
 
 test('a group the structure does not place is left off and listed; one the taxonomy lacks is skipped, and what is built on it hangs from its nearest ancestor', () => {
   // A group of the taxonomy the structure does not name.
-  const extra: Taxonomy = { ...taxonomy, domains: [...taxonomy.domains, { slug: 'new', name: 'New', description: '', groups: [{ slug: 'not-placed', name: 'Not placed', description: '', skills: [{ id: 'x-1', name: 'A New Skill', level: 1, careers: 0, makes: [] }] }] }] };
+  const extra: Taxonomy = { ...taxonomy, domains: [...taxonomy.domains, { slug: 'new', name: 'New', description: '', groups: [{ slug: 'not-placed', name: 'Not placed', description: '', skills: [{ id: 'x-1', name: 'A New Skill', level: 1, careers: 0, tools: [] }] }] }] };
   const withExtra = buildAtlas(extra, ATLAS);
   assert.deepEqual(withExtra.unplaced, ['not-placed']);
   assert.equal(withExtra.N, 211);

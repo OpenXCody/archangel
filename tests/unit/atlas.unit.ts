@@ -30,7 +30,7 @@ const taxonomy: Taxonomy = {
       slug: group.slug,
       name: group.name,
       description: '',
-      skills: group.skills.map((skill) => ({ id: idOf(skill.name), name: skill.name, level: skill.level, careers: 1, makes: [] })),
+      skills: group.skills.map((skill) => ({ id: idOf(skill.name), name: skill.name, level: skill.level, careers: 1, tools: [] })),
     })),
   })),
 };
