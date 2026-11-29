@@ -78,7 +78,10 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   // Soldering and kept as a make, the makes the areas named; then 256 careers (34 created, eight renamed, eleven folded
   // into the career they go to as other names), their industries and names, and their paths.
   '0095_skills_catalogue_6.sql', '0096_skill_taxonomy_7.sql', '0097_skill_makes_4.sql',
-  '0098_careers_catalogue_5.sql', '0099_career_lists_6.sql', '0100_career_paths_5.sql'];
+  '0098_careers_catalogue_5.sql', '0099_career_lists_6.sql', '0100_career_paths_5.sql',
+  // Agent accounts: an account of the kind 'agent', signed in by a token an admin makes, which writes nothing but
+  // proposals for an admin to approve or reject.
+  '0101_agents.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

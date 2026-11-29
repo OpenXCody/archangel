@@ -3,13 +3,13 @@ import { eq, ilike, or, sql, and, isNull } from 'drizzle-orm';
 import { db, skills, skillDomains, skillGroups, occupationSkills, occupations, jobs } from '../db/index.js';
 import { uuidParam, uuidQuery } from '../middleware/validateUuid.js';
 import { pageLimit, pageOffset } from '../lib/paging.js';
-import { answerDuplicate, answerWriteError, optionalText, requiredText } from '../lib/writes.js';
-import { addSkillMake, answerRefusal, changeRecord, orderSkillMakes, recordAdded, removeRecord, removeSkillMake, renameSkillMake, toolList } from '../lib/records.js';
+import { addSkillMake, answerRefusal, changeRecord, orderSkillMakes, removeRecord, removeSkillMake, renameSkillMake } from '../lib/records.js';
+import { addSkill } from '../lib/recordAdd.js';
 import { makesOf } from '../lib/makes.js';
 import { countOpenJobs, listOpenJobs } from '../lib/openJobs.js';
 import { rowsOf } from '../lib/rows.js';
 import { containing } from '../lib/like.js';
-import { findGroup, placeColumns, placeOf, placeSql, readLevel, readTaxonomy } from '../lib/taxonomy.js';
+import { placeColumns, placeOf, placeSql, readLevel, readTaxonomy } from '../lib/taxonomy.js';
 import { civilianCareer, civilianPathLine, militaryCareersUsing } from '../lib/military.js';
 
 const router = Router();
@@ -276,71 +276,13 @@ router.get('/:id', async (req: Request, res: Response) => {
 });
 
 // POST /api/skills - Create skill. It needs a name, the slug of its skill
-// group (`group`, which fixes its domain) and a level of 1, 2 or 3.
+// group (`group`, which fixes its domain) and a level of 1, 2 or 3
+// (lib/recordAdd.ts, which an approved proposal runs too).
 router.post('/', async (req: Request, res: Response) => {
   try {
-    const name = requiredText(req.body?.name);
-    const description = optionalText(req.body?.description, 2000);
-    const howLearned = optionalText(req.body?.howLearned, 1000);
-    const tools = toolList(req.body?.tools);
-    if (!name) {
-      res.status(400).json({ error: 'A skill needs a name of up to 200 characters.' });
-      return;
-    }
-    if (description === false) {
-      res.status(400).json({ error: 'A description is text of up to 2,000 characters.', field: 'description' });
-      return;
-    }
-    const place = await findGroup(db, req.body?.group);
-    if (!place) {
-      res.status(400).json({ error: 'Choose the group the skill belongs to.', field: 'group' });
-      return;
-    }
-    const level = readLevel(req.body?.level);
-    if (!level) {
-      res.status(400).json({ error: 'Choose a level: Fundamentals, Intermediate or Specialization.', field: 'level' });
-      return;
-    }
-    if (howLearned === false || tools === false) {
-      res.status(400).json({ error: 'How it is learned is text of up to 1,000 characters, and what it is done with a list of up to 12 short names.' });
-      return;
-    }
-
-    const [existing] = await db
-      .select({ id: skills.id, name: skills.name })
-      .from(skills)
-      .where(sql`lower(${skills.name}) = lower(${name})`)
-      .limit(1);
-    if (existing) {
-      answerDuplicate(res, 'skill', existing);
-      return;
-    }
-
-    const [added] = await db
-      .insert(skills)
-      .values({
-        name,
-        // The domain's name, as the taxonomy migration writes it; nothing reads it.
-        category: place.domain.name,
-        groupSlug: place.group.slug,
-        level,
-        description,
-        howLearned,
-        tools: tools && tools.length > 0 ? tools : null,
-      })
-      .returning({
-        id: skills.id,
-        name: skills.name,
-        description: skills.description,
-        howLearned: skills.howLearned,
-        tools: skills.tools,
-        createdAt: skills.createdAt,
-      });
-
-    await recordAdded('skill', added, req.user!);
-    res.status(201).json({ ...added, level, group: place.group, domain: place.domain });
+    res.status(201).json(await addSkill(req.body, req.user!));
   } catch (error) {
-    answerWriteError(res, error, 'skill');
+    answerRefusal(res, error, 'skill');
   }
 });
 

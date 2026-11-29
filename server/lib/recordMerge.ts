@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
-import { db, companies, occupations, skills } from '../db/index.js';
-import { recordAudit, type Actor } from './audit.js';
+import { companies, occupations, skills } from '../db/index.js';
+import { inTransaction, recordAudit, type Actor, type Transaction } from './audit.js';
 import { NOT_FOUND, RecordRefusal, attachedTo, type Attached, type RecordKind } from './records.js';
 import { LADDER_LOCK, MAX_LEADS_TO, ladderFrom } from './careers.js';
 import { rowsOf } from './rows.js';
@@ -31,19 +31,19 @@ export interface MergeResult {
  * Merge `fromId` into `intoId`: everything that pointed at the first points
  * at the second, the first's name is kept as another name for the second
  * (a plant has no other names: the merge history keeps it), and the first is
- * deleted. Throws RecordRefusal.
+ * deleted. Throws RecordRefusal. Given `outer`, inside that transaction (an approved proposal).
  */
-export async function mergeRecords(kind: RecordKind, fromId: string, intoId: string, actor: Actor): Promise<MergeResult> {
+export async function mergeRecords(kind: RecordKind, fromId: string, intoId: string, actor: Actor, outer?: Transaction): Promise<MergeResult> {
   if (fromId === intoId) throw new RecordRefusal(400, 'Choose a different record to merge into.');
   // A plant is merged by the database's own function, the one the cleanup and intake call (plantPairs.ts).
   if (kind === 'factory') {
-    const merged = await mergePlants(fromId, intoId, actor);
+    const merged = await mergePlants(fromId, intoId, actor, outer);
     return { kept: { ...merged.kept, href: `/factories/${merged.kept.id}` }, merged: merged.merged, moved: merged.moved, took: merged.took };
   }
   const table = kind === 'company' ? sql`companies` : kind === 'career' ? sql`occupations` : sql`skills`;
   const nameColumn = kind === 'career' ? sql`title` : sql`name`;
 
-  return db.transaction(async (tx) => {
+  return inTransaction(outer, async (tx) => {
     // Both rows are held, in one order, so two merges cannot cross.
     const locked = rowsOf<{ id: string; name: string }>(
       await tx.execute(sql`SELECT id, ${nameColumn} AS name FROM ${table} WHERE id IN (${fromId}, ${intoId}) ORDER BY id FOR UPDATE`)

@@ -1,7 +1,7 @@
 import type { Response } from 'express';
 import { and, eq, ne, sql, type SQL } from 'drizzle-orm';
 import { db, companies, factories, occupations, skills, skillDomains, skillGroups, occupationAliases, skillAliases } from '../db/index.js';
-import { changedFields, recordAudit, type Actor, type Executor } from './audit.js';
+import { changedFields, inTransaction, recordAudit, type Actor, type Executor, type Transaction } from './audit.js';
 import { answerWriteError, coordinate, count, FACTORY_STATUSES, HOSTNAME, isUuid, optionalName, optionalText, sourceUrl, stateCode, year } from './writes.js';
 import { rowsOf } from './rows.js';
 import { findGroup, placeColumns, readLevel, type SkillPlace } from './taxonomy.js';
@@ -222,10 +222,10 @@ async function factoryIndustries(executor: Executor): Promise<string[]> {
   return rows.map((row) => row.industry);
 }
 
-export async function readRecord(kind: RecordKind, id: string): Promise<RecordView | null> {
-  const attached = await attachedTo(db, kind, id);
+export async function readRecord(kind: RecordKind, id: string, executor: Executor = db): Promise<RecordView | null> {
+  const attached = await attachedTo(executor, kind, id);
   if (kind === 'company') {
-    const [row] = await db.select().from(companies).where(eq(companies.id, id)).limit(1);
+    const [row] = await executor.select().from(companies).where(eq(companies.id, id)).limit(1);
     if (!row) return null;
     return {
       kind,
@@ -247,7 +247,7 @@ export async function readRecord(kind: RecordKind, id: string): Promise<RecordVi
         service: row.service,
         parentCompanyId: row.parentCompanyId,
         parentName: row.parentCompanyId
-          ? ((await db.select({ name: companies.name }).from(companies).where(eq(companies.id, row.parentCompanyId)).limit(1))[0]?.name ?? null)
+          ? ((await executor.select({ name: companies.name }).from(companies).where(eq(companies.id, row.parentCompanyId)).limit(1))[0]?.name ?? null)
           : null,
       },
       aliases: row.aliases ?? [],
@@ -255,7 +255,7 @@ export async function readRecord(kind: RecordKind, id: string): Promise<RecordVi
     };
   }
   if (kind === 'factory') {
-    const [row] = await db
+    const [row] = await executor
       .select({
         name: factories.name,
         companyId: factories.companyId,
@@ -280,12 +280,12 @@ export async function readRecord(kind: RecordKind, id: string): Promise<RecordVi
       .where(eq(factories.id, id))
       .limit(1);
     if (!row) return null;
-    return { kind, id, name: row.name, href: `/factories/${id}`, fields: row, aliases: [], attached, industries: await factoryIndustries(db) };
+    return { kind, id, name: row.name, href: `/factories/${id}`, fields: row, aliases: [], attached, industries: await factoryIndustries(executor) };
   }
   if (kind === 'career') {
-    const [row] = await db.select().from(occupations).where(eq(occupations.id, id)).limit(1);
+    const [row] = await executor.select().from(occupations).where(eq(occupations.id, id)).limit(1);
     if (!row) return null;
-    const military = await militaryFacts(db, row);
+    const military = await militaryFacts(executor, row);
     return {
       kind,
       id,
@@ -298,7 +298,7 @@ export async function readRecord(kind: RecordKind, id: string): Promise<RecordVi
         onetCode: row.onetCode,
         pathStatus: row.pathStatus,
         home: row.homeDomain,
-        homeName: (await findDomain(db, row.homeDomain))?.name ?? null,
+        homeName: (await findDomain(executor, row.homeDomain))?.name ?? null,
         // A military career: `service` is the key the form sends back; the rest are as the API gives them.
         service: military.service?.key ?? null,
         serviceName: military.service?.name ?? null,
@@ -307,14 +307,14 @@ export async function readRecord(kind: RecordKind, id: string): Promise<RecordVi
         kind: military.kind,
         officialTitle: military.officialTitle,
       },
-      aliases: await aliasesOf(db, 'career', id),
+      aliases: await aliasesOf(executor, 'career', id),
       attached,
-      leadsTo: await leadsTo(db, id),
+      leadsTo: await leadsTo(executor, id),
       // In route order, as the career's page draws it.
-      path: (await routeOf(db, id)).map((skill) => ({ id: skill.id, name: skill.name, level: skill.level, group: skill.group, domain: skill.domain })),
+      path: (await routeOf(executor, id)).map((skill) => ({ id: skill.id, name: skill.name, level: skill.level, group: skill.group, domain: skill.domain })),
     };
   }
-  const [row] = await db
+  const [row] = await executor
     .select({ name: skills.name, description: skills.description, howLearned: skills.howLearned, tools: skills.tools, ...placeColumns })
     .from(skills)
     .leftJoin(skillGroups, eq(skillGroups.slug, skills.groupSlug))
@@ -330,8 +330,8 @@ export async function readRecord(kind: RecordKind, id: string): Promise<RecordVi
     // `group` is the slug the form sends back; `groupName` and `domain` are for showing.
     fields: { name: row.name, group: row.groupSlug, groupName: row.groupName, domain: row.domainName, level: row.level, description: row.description, howLearned: row.howLearned },
     tools: row.tools ?? [],
-    makes: await makesForEditor(db, id),
-    aliases: await aliasesOf(db, 'skill', id),
+    makes: await makesForEditor(executor, id),
+    aliases: await aliasesOf(executor, 'skill', id),
     attached,
   };
 }
@@ -345,7 +345,7 @@ type Body = Record<string, unknown>;
 /** The stored row after a change, as the kind's own route returns it. */
 export type SavedRow = Record<string, unknown> & { id: string };
 
-async function changeCompany(id: string, body: Body, actor: Actor): Promise<SavedRow> {
+async function changeCompany(id: string, body: Body, actor: Actor, outer?: Transaction): Promise<SavedRow> {
   const name = optionalName(body.name);
   if (name === false) refuse('name', 'A company needs a name of up to 200 characters.');
   const industry = oneLine(body.industry, 80);
@@ -376,7 +376,7 @@ async function changeCompany(id: string, body: Body, actor: Actor): Promise<Save
   if (body.parentCompanyId !== undefined && body.parentCompanyId !== null && !isUuid(body.parentCompanyId)) refuse('parent', 'Choose the company it is part of.');
   const parentCompanyId = body.parentCompanyId as string | null | undefined;
 
-  return db.transaction(async (tx) => {
+  return inTransaction(outer, async (tx) => {
     const [before] = await tx.select().from(companies).where(eq(companies.id, id)).limit(1).for('update');
     if (!before) throw new RecordRefusal(404, NOT_FOUND.company);
 
@@ -444,7 +444,7 @@ async function changeCompany(id: string, body: Body, actor: Actor): Promise<Save
   });
 }
 
-async function changeFactory(id: string, body: Body, actor: Actor): Promise<SavedRow> {
+async function changeFactory(id: string, body: Body, actor: Actor, outer?: Transaction): Promise<SavedRow> {
   const name = optionalName(body.name, 300);
   if (name === false) refuse('name', 'A factory needs a name of up to 300 characters.');
   if (body.companyId !== undefined && !isUuid(body.companyId)) refuse('company', 'Choose the company that runs it.');
@@ -482,7 +482,7 @@ async function changeFactory(id: string, body: Body, actor: Actor): Promise<Save
   if (body.status !== undefined && !(FACTORY_STATUSES as readonly unknown[]).includes(body.status)) refuse('status', 'Choose operating or under construction.');
   const status = body.status as string | undefined;
 
-  return db.transaction(async (tx) => {
+  return inTransaction(outer, async (tx) => {
     const [before] = await tx.select().from(factories).where(eq(factories.id, id)).limit(1).for('update');
     if (!before) throw new RecordRefusal(404, NOT_FOUND.factory);
 
@@ -628,7 +628,7 @@ function leadsToIds(value: unknown): string[] | undefined | false {
   return ids;
 }
 
-async function changeCareer(id: string, body: Body, actor: Actor): Promise<SavedRow> {
+async function changeCareer(id: string, body: Body, actor: Actor, outer?: Transaction): Promise<SavedRow> {
   const title = optionalName(body.title);
   if (title === false) refuse('name', 'A career needs a title of up to 200 characters.');
   const description = optionalText(body.description, 2000);
@@ -648,7 +648,7 @@ async function changeCareer(id: string, body: Body, actor: Actor): Promise<Saved
     throw new RecordRefusal(400, 'Nothing to change.');
   }
 
-  return db.transaction(async (tx) => {
+  return inTransaction(outer, async (tx) => {
     if (nextIds !== undefined) await tx.execute(sql`SELECT pg_advisory_xact_lock(${LADDER_LOCK})`);
     const [before] = await tx.select().from(occupations).where(eq(occupations.id, id)).limit(1).for('update');
     if (!before) throw new RecordRefusal(404, NOT_FOUND.career);
@@ -803,7 +803,7 @@ async function careerService(
   return { service, code, codeSystem: system, kind: careerKind(system), officialTitle: officialTitle ?? null };
 }
 
-async function changeSkill(id: string, body: Body, actor: Actor): Promise<SavedRow> {
+async function changeSkill(id: string, body: Body, actor: Actor, outer?: Transaction): Promise<SavedRow> {
   const name = optionalName(body.name);
   if (name === false) refuse('name', 'A skill needs a name of up to 200 characters.');
   const description = optionalText(body.description, 2000);
@@ -816,7 +816,7 @@ async function changeSkill(id: string, body: Body, actor: Actor): Promise<SavedR
   const level = body.level === undefined ? undefined : readLevel(body.level);
   if (level === null) refuse('level', 'Choose a level: Fundamentals, Intermediate or Specialization.');
 
-  return db.transaction(async (tx) => {
+  return inTransaction(outer, async (tx) => {
     const [before] = await tx.select().from(skills).where(eq(skills.id, id)).limit(1).for('update');
     if (!before) throw new RecordRefusal(404, NOT_FOUND.skill);
     // A group is chosen by its slug and fixes the domain. Like the level, it is changed, never cleared.
@@ -979,14 +979,15 @@ export function orderSkillMakes(skillId: string, order: unknown, actor: Actor): 
 
 /**
  * Change one record. Only the fields given change; each is checked, and a
- * refusal names the field it is about. Throws RecordRefusal.
+ * refusal names the field it is about. Throws RecordRefusal. Given `outer`, the
+ * change is made inside that transaction (an approved proposal: lib/proposals.ts).
  */
-export function changeRecord(kind: RecordKind, id: string, body: unknown, actor: Actor): Promise<SavedRow> {
+export function changeRecord(kind: RecordKind, id: string, body: unknown, actor: Actor, outer?: Transaction): Promise<SavedRow> {
   const fields: Body = body && typeof body === 'object' && !Array.isArray(body) ? (body as Body) : {};
-  if (kind === 'company') return changeCompany(id, fields, actor);
-  if (kind === 'factory') return changeFactory(id, fields, actor);
-  if (kind === 'career') return changeCareer(id, fields, actor);
-  return changeSkill(id, fields, actor);
+  if (kind === 'company') return changeCompany(id, fields, actor, outer);
+  if (kind === 'factory') return changeFactory(id, fields, actor, outer);
+  if (kind === 'career') return changeCareer(id, fields, actor, outer);
+  return changeSkill(id, fields, actor, outer);
 }
 
 /** The line for a record that was just added by hand. */

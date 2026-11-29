@@ -35,7 +35,7 @@ router.get(
   handle(async (_req, res) => {
     const [row] = await db
       .select({
-        users: sql<number>`(SELECT COUNT(*)::int FROM users)`,
+        users: sql<number>`(SELECT COUNT(*)::int FROM users WHERE kind = 'person')`,
         pendingMemberships: sql<number>`(SELECT COUNT(*)::int FROM company_members WHERE status = 'requested')`,
         openJobs: sql<number>`(SELECT COUNT(*)::int FROM jobs WHERE ${jobIsOpen()})`,
         applications: sql<number>`(SELECT COUNT(*)::int FROM applications)`,
@@ -145,8 +145,10 @@ router.post(
   handle(async (req, res) => {
     const { companyId, userId } = req.body ?? {};
     if (!isUuid(companyId) || !isUuid(userId)) return res.status(400).json({ error: 'companyId and userId are required.' });
-    const [person] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+    const [person] = await db.select({ id: users.id, kind: users.kind }).from(users).where(eq(users.id, userId)).limit(1);
     if (!person) return res.status(404).json({ error: 'Person not found' });
+    // An agent acts for no company (and the database refuses the row: migration 0101).
+    if (person.kind === 'agent') return res.status(400).json({ error: 'An agent cannot have access to a company.' });
     const [company] = await db
       .select({ id: companies.id, name: companies.name })
       .from(companies)
@@ -288,7 +290,8 @@ router.get(
     const limit = pageLimit(req.query.limit, 100, 200);
     const offset = pageOffset(req.query.offset);
     const pattern = containing(term);
-    const conditions: SQL[] = [];
+    // People: an agent is not one, and is listed under /api/admin/agents.
+    const conditions: SQL[] = [eq(users.kind, 'person')];
     if (term) {
       conditions.push(
         sql`(${users.name} ILIKE ${pattern} OR ${users.email} ILIKE ${pattern} OR EXISTS (
@@ -357,7 +360,8 @@ router.patch(
       const [target] = await tx
         .select({ id: users.id, name: users.name, email: users.email, isAdmin: users.isAdmin })
         .from(users)
-        .where(eq(users.id, id))
+        // An agent is not one of the People: it is never made an admin, and is changed under /api/admin/agents.
+        .where(and(eq(users.id, id), eq(users.kind, 'person')))
         .limit(1)
         .for('update');
       if (!target) return 'missing' as const;
@@ -415,7 +419,7 @@ router.delete(
           (SELECT COUNT(*)::int FROM applications WHERE user_id = ${id}) AS applications,
           (SELECT COUNT(*)::int FROM company_members WHERE user_id = ${id}) AS memberships`)
       );
-      const deleted = await tx.delete(users).where(eq(users.id, id)).returning({ email: users.email, name: users.name });
+      const deleted = await tx.delete(users).where(and(eq(users.id, id), eq(users.kind, 'person'))).returning({ email: users.email, name: users.name });
       if (deleted.length === 0) return 'missing';
       const removed = Object.fromEntries(Object.entries(counts ?? {}).filter(([, value]) => Number(value) > 0));
       await recordAudit(tx, {
@@ -443,7 +447,7 @@ router.post(
   '/users/:id/sign-out',
   handle(async (req, res) => {
     const { id } = req.params;
-    const [person] = await db.select({ email: users.email }).from(users).where(eq(users.id, id)).limit(1);
+    const [person] = await db.select({ email: users.email }).from(users).where(and(eq(users.id, id), eq(users.kind, 'person'))).limit(1);
     if (!person) return res.status(404).json({ error: 'Person not found' });
     const own = id === req.user!.id ? currentSessionHash(req) : null;
     const ended = await db
@@ -469,7 +473,7 @@ router.post(
     const expiresAt = new Date(Date.now() + RESET_HOURS * 60 * 60 * 1000);
     const created = await db.transaction(async (tx) => {
       // Locked, so the person cannot be deleted, nor a second link made, in between.
-      const [person] = await tx.select({ id: users.id, email: users.email }).from(users).where(eq(users.id, id)).limit(1).for('update');
+      const [person] = await tx.select({ id: users.id, email: users.email }).from(users).where(and(eq(users.id, id), eq(users.kind, 'person'))).limit(1).for('update');
       if (!person) return null;
       await tx.delete(passwordResets).where(and(eq(passwordResets.userId, id), isNull(passwordResets.usedAt)));
       await tx.insert(passwordResets).values({ userId: id, tokenHash: hashToken(token), createdBy: req.user!.id, expiresAt });

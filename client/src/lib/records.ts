@@ -257,7 +257,7 @@ export interface AuditEntry {
   id: string;
   at: string;
   actorName: string;
-  /** company | factory | career | skill | person | access | invite */
+  /** company | factory | career | skill | person | access | invite | agent */
   kind: string;
   recordId: string | null;
   recordName: string;
@@ -273,6 +273,7 @@ export const AUDIT_KINDS: { kind: string; label: string }[] = [
   { kind: 'person', label: 'People' },
   { kind: 'access', label: 'Company access' },
   { kind: 'invite', label: 'Invites' },
+  { kind: 'agent', label: 'Agents' },
 ];
 
 const HISTORY_PAGE = 30;

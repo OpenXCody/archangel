@@ -1,19 +1,20 @@
 import { Router, Request, Response } from 'express';
-import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
-import { db, companies, occupations, occupationSkills, skills, skillDomains, factoryOccupations, factories, jobs } from '../db/index.js';
+import { and, eq, sql } from 'drizzle-orm';
+import { db, companies, occupations, skillDomains, factoryOccupations, factories, jobs } from '../db/index.js';
 import { comesFrom, findDomain, homeColumns, homeOf, leadsTo } from '../lib/careers.js';
 import { uuidParam } from '../middleware/validateUuid.js';
 import { factoryInScope } from '../lib/scope.js';
 import { OPEN_JOBS_SHOWN, countOpenJobs, listOpenJobs } from '../lib/openJobs.js';
 import { pageLimit, pageOffset } from '../lib/paging.js';
-import { answerDuplicate, answerWriteError, isUuid, optionalText, refuseDeleteWithJobs, requiredText } from '../lib/writes.js';
+import { refuseDeleteWithJobs } from '../lib/writes.js';
 import { careerMatch, careerNearMiss, readCareerTerm, withoutLevel, type CareerMatch } from '../lib/careerSearch.js';
-import { answerRefusal, changeRecord, recordAdded, removeRecord } from '../lib/records.js';
-import { recordAudit } from '../lib/audit.js';
+import { RecordRefusal, answerRefusal, changeRecord, removeRecord } from '../lib/records.js';
+import { addCareer } from '../lib/recordAdd.js';
+import { setCareerPath } from '../lib/careerPath.js';
 import { rowsOf } from '../lib/rows.js';
 import { routeOf } from '../lib/route.js';
 import { versionsOfCareer } from '../lib/versions.js';
-import { NOT_MILITARY, civilianCareer, codeMatch, militaryCareer, militaryFacts, militaryOf, namedMilitaryCareers, serviceColumns, serviceJoin } from '../lib/military.js';
+import { civilianCareer, codeMatch, militaryCareer, militaryFacts, militaryOf, namedMilitaryCareers, serviceColumns, serviceJoin } from '../lib/military.js';
 import { civilianCareersWithinReach, militaryCareersReaching } from '../lib/reach.js';
 import { isServiceKey, saidService } from '../../shared/military.js';
 
@@ -300,146 +301,30 @@ router.get('/:id/versions', async (req: Request, res: Response) => {
 // PUT /api/occupations/:id/path - set which skills a career needs.
 // Body: { skills: [{ skillId }], replace?: boolean, status?: 'draft' | 'approved' }.
 // With `replace`, skills not listed are removed from the career. `status` records
-// whether a person has reviewed the path. Admin-only (a write).
-// A path has no stages of its own: each skill sits at its own level, and the
-// database writes that level to occupation_skills.stage on every write
-// (migration 0042). A `stage` sent with a skill is not read.
+// whether a person has reviewed the path. Admin-only (a write). The write is
+// lib/careerPath.ts's, which an approved proposal runs too; a `stage` sent with
+// a skill is not read.
 router.put('/:id/path', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    const items: unknown = req.body?.skills;
-    if (!Array.isArray(items) || items.length > 500) {
-      res.status(400).json({ error: 'skills must be a list of { skillId }.' });
-      return;
-    }
-    const rows: { occupationId: string; skillId: string }[] = [];
-    for (const item of items as { skillId?: unknown }[]) {
-      if (!isUuid(item?.skillId)) {
-        res.status(400).json({ error: 'Each entry needs a skillId.' });
-        return;
-      }
-      rows.push({ occupationId: id, skillId: item.skillId });
-    }
-    const [occupation] = await db
-      .select({ id: occupations.id, title: occupations.title, pathStatus: occupations.pathStatus })
-      .from(occupations)
-      .where(eq(occupations.id, id));
-    if (!occupation) {
-      res.status(404).json({ error: 'Occupation not found' });
-      return;
-    }
-    const wanted = [...new Set(rows.map((row) => row.skillId))];
-    if (wanted.length > 0) {
-      const known = await db.select({ id: skills.id }).from(skills).where(inArray(skills.id, wanted));
-      if (known.length !== wanted.length) {
-        res.status(400).json({ error: 'One of the skills does not exist.' });
-        return;
-      }
-    }
-    const status: unknown = req.body?.status;
-    if (status !== undefined && status !== 'draft' && status !== 'approved') {
-      res.status(400).json({ error: "status must be 'draft' or 'approved'." });
-      return;
-    }
-    await db.transaction(async (tx) => {
-      const pathNow = () =>
-        tx
-          .select({ skillId: occupationSkills.skillId, name: skills.name })
-          .from(occupationSkills)
-          .innerJoin(skills, eq(skills.id, occupationSkills.skillId))
-          .where(eq(occupationSkills.occupationId, id));
-      const before = await pathNow();
-      if (status !== undefined) {
-        await tx.update(occupations).set({ pathStatus: status }).where(eq(occupations.id, id));
-      }
-      if (req.body?.replace === true) {
-        // Skills not listed go; the ones that stay keep what else is recorded of them.
-        await tx
-          .delete(occupationSkills)
-          .where(wanted.length > 0 ? and(eq(occupationSkills.occupationId, id), notInArray(occupationSkills.skillId, wanted)) : eq(occupationSkills.occupationId, id));
-      }
-      // A skill already on the path stays as it is.
-      if (rows.length > 0) await tx.insert(occupationSkills).values(rows).onConflictDoNothing();
-      // The line in the audit log: which skills came or went, and the path's state.
-      const after = await pathNow();
-      const was = new Map(before.map((row) => [row.skillId, row]));
-      const is = new Map(after.map((row) => [row.skillId, row]));
-      const added = after.filter((row) => !was.has(row.skillId)).map((row) => row.name);
-      const removed = before.filter((row) => !is.has(row.skillId)).map((row) => row.name);
-      const statusChanged = status !== undefined && status !== occupation.pathStatus;
-      if (statusChanged || added.length > 0 || removed.length > 0) {
-        await recordAudit(tx, {
-          actor: req.user!,
-          kind: 'career',
-          recordId: id,
-          recordName: occupation.title,
-          // A path written for the first time becomes a draft: that is an edit, not a return.
-          action: statusChanged && status === 'approved' ? 'path approved' : statusChanged && occupation.pathStatus === 'approved' ? 'path returned to draft' : 'path edited',
-          detail: {
-            ...(statusChanged ? { changes: { pathStatus: [occupation.pathStatus, status] } } : {}),
-            ...(added.length > 0 ? { skillsAdded: added.slice(0, 40) } : {}),
-            ...(removed.length > 0 ? { skillsRemoved: removed.slice(0, 40) } : {}),
-          },
-        });
-      }
-    });
-    res.json({ occupationId: id, skills: rows.length });
+    res.json(await setCareerPath(req.params.id, req.body, req.user!));
   } catch (error) {
+    if (error instanceof RecordRefusal) {
+      res.status(error.status).json({ error: error.message, ...error.extra });
+      return;
+    }
     console.error('Error saving career path:', error);
     res.status(500).json({ error: 'Failed to save the career path' });
   }
 });
 
-// POST /api/occupations - Create occupation
+// POST /api/occupations - Add a career by hand: { title, description?, onetCode?, home? }
+// (lib/recordAdd.ts, which an approved proposal runs too). 409 with `existing`
+// for a title that is taken.
 router.post('/', async (req: Request, res: Response) => {
   try {
-    const title = requiredText(req.body?.title);
-    const description = optionalText(req.body?.description, 2000);
-    // The same check a change to a career makes (changeCareer in lib/records.ts).
-    const onetCode = optionalText(req.body?.onetCode, 20);
-    if (!title) {
-      res.status(400).json({ error: 'A career needs a title of up to 200 characters.' });
-      return;
-    }
-    if (description === false) {
-      res.status(400).json({ error: 'A description is text of up to 2,000 characters.' });
-      return;
-    }
-    if (onetCode === false) {
-      res.status(400).json({ error: 'An O*NET code is text of up to 20 characters.' });
-      return;
-    }
-    // A home is optional: a domain's slug when given.
-    const wantsHome = req.body?.home !== undefined && req.body?.home !== null && req.body?.home !== '';
-    const home = wantsHome ? await findDomain(db, req.body.home) : null;
-    if (wantsHome && !home) {
-      res.status(400).json({ error: 'Choose a domain, or none.', field: 'home' });
-      return;
-    }
-
-    const [existing] = await db
-      .select({ id: occupations.id, name: occupations.title })
-      .from(occupations)
-      .where(sql`lower(${occupations.title}) = lower(${title})`)
-      .limit(1);
-    if (existing) {
-      answerDuplicate(res, 'career', existing);
-      return;
-    }
-
-    const result = await db.insert(occupations).values({
-      title,
-      description,
-      onetCode,
-      homeDomain: home?.slug ?? null,
-    }).returning();
-
-    await recordAdded('career', { id: result[0].id, name: result[0].title }, req.user!);
-    // A career added by hand is a civilian one: its service is set on its record afterwards.
-    const { homeDomain: _slug, serviceCompanyId: _service, code: _code, codeSystem: _system, officialTitle: _official, ...added } = result[0];
-    res.status(201).json({ ...added, home, ...NOT_MILITARY });
+    res.status(201).json(await addCareer(req.body, req.user!));
   } catch (error) {
-    answerWriteError(res, error, 'career');
+    answerRefusal(res, error, 'career');
   }
 });
 

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { db, companies, factories } from '../db/index.js';
-import { recordAudit, type Actor } from './audit.js';
+import { companies, factories } from '../db/index.js';
+import { inTransaction, recordAudit, type Actor, type Transaction } from './audit.js';
 import { adminSetFacts, type PlantFact } from './provenance.js';
 import { RecordRefusal, cleanDomain, refuse } from './records.js';
 import { coordinate, optionalText, requiredText, stateCode } from './writes.js';
@@ -23,7 +23,7 @@ export interface AddedCompany {
   factory: typeof factories.$inferSelect | null;
 }
 
-export async function addCompany(body: Body, actor: Actor): Promise<AddedCompany> {
+export async function addCompany(body: Body, actor: Actor, outer?: Transaction): Promise<AddedCompany> {
   const name = requiredText(body.name);
   if (!name) refuse('name', 'A company needs a name of up to 200 characters.');
   const industry = optionalText(body.industry, 80);
@@ -58,7 +58,7 @@ export async function addCompany(body: Body, actor: Actor): Promise<AddedCompany
       })()
     : null;
 
-  return db.transaction(async (tx) => {
+  return inTransaction(outer, async (tx) => {
     // The same name in any letter case is the same company (compared as text, not as a pattern).
     const [existing] = await tx
       .select({ id: companies.id, name: companies.name, slug: companies.slug })

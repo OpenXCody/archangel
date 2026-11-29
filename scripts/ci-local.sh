@@ -10,7 +10,7 @@
 #      (scripts/create-db.mjs --sample: migrations 0000-0009, the runner's
 #      migrations, the seed, then the runner's migrations a second time);
 #   2. builds the app and serves the built page and the API;
-#   3. runs the eight API suites (accounts, jobs, seeker, admin, email, industries,
+#   3. runs the nine API suites (accounts, jobs, seeker, admin, agents, email, industries,
 #      careers, versions), the two that need only the database: the employer
 #      loader's (loader) and the careers catalogue's migration (catalogue),
 #      intake's (intake), which drives the runner and then the API, the plant
@@ -122,6 +122,7 @@ run_suite accounts bash tests/api/accounts.sh
 run_suite jobs bash tests/api/jobs.sh
 run_suite seeker env OUTBOX="$OUTBOX" bash tests/api/seeker.sh
 run_suite admin bash tests/api/admin.sh
+run_suite agents bash tests/api/agents.sh
 run_suite email env OUTBOX="$OUTBOX" APP_URL="$WEB_URL" bash tests/api/email.sh
 run_suite industries bash tests/api/industries.sh
 run_suite loader bash tests/api/loader.sh

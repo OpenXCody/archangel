@@ -15,8 +15,10 @@ import { adminCompanyRequestsRouter } from './routes/companyRequests.js';
 import exploreRouter from './routes/explore.js';
 import industriesRouter from './routes/industries.js';
 import companyCareersRouter from './routes/versions.js';
+import adminAgentsRouter from './routes/agents.js';
+import { adminProposalsRouter, proposalsRouter } from './routes/proposals.js';
 import { noStore } from './lib/auth.js';
-import { requireAdminUser, requireAdminForWrites } from './middleware/adminAuth.js';
+import { agentGate, requireAdminUser, requireAdminForWrites } from './middleware/adminAuth.js';
 import { onlyQuery, publicCache } from './middleware/cache.js';
 
 /**
@@ -61,6 +63,10 @@ app.use((req: Request, _res: Response, next: NextFunction) => {
 app.use('/api/companies/:id/mark', express.json({ limit: '400kb' }));
 app.use(express.json());
 
+// An agent's token (lib/agents.ts) reaches only what agentMay names: every public read, a few of Admin Tools'
+// reads, and its own proposals. Anything else it asks for is refused here, before any route.
+app.use('/api', agentGate);
+
 // Health check
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -75,7 +81,11 @@ app.use('/api/employer', noStore, employerRouter);
 // Admin Tools: a signed-in admin account only.
 // Requests to add a company or a plant, answered by an admin (its own router, ahead of the rest of Admin Tools).
 app.use('/api/admin/company-requests', noStore, requireAdminUser, adminCompanyRequestsRouter);
+app.use('/api/admin/agents', noStore, requireAdminUser, adminAgentsRouter);
+app.use('/api/admin/proposals', noStore, requireAdminUser, adminProposalsRouter);
 app.use('/api/admin', noStore, requireAdminUser, adminRouter);
+// What an agent proposes, and an admin may propose too (routes/proposals.ts).
+app.use('/api/proposals', noStore, proposalsRouter);
 
 // Edge caching. The two heaviest map payloads, the Explore overview and the
 // industry pages get 5 minutes; everything else public gets 1 minute. Admin
