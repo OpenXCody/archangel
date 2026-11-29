@@ -11,11 +11,11 @@ import type { MarkStatus, SkillMarks } from './model';
  *
  * `marks` is null for a visitor and for someone here to hire: the parts then
  * draw no marks and no progress. `canSignIn` says a visitor could have them.
- * `ranMakes` is the makes the person has marked as run, by make id (empty for
+ * `ranTools` is the tools the person has marked as run, by tool id (empty for
  * anyone without marks): a company's version of a career lights the ones it
  * shares with them.
  */
-export function useSkillMarks(): { marks: SkillMarks | null; canSignIn: boolean; error: Error | null; ranMakes: ReadonlySet<string> } {
+export function useSkillMarks(): { marks: SkillMarks | null; canSignIn: boolean; error: Error | null; ranTools: ReadonlySet<string> } {
   const { data: account } = useAccount();
   const seekerTools = useSeekerTools();
   const signedIn = Boolean(account?.user) && seekerTools;
@@ -33,10 +33,10 @@ export function useSkillMarks(): { marks: SkillMarks | null; canSignIn: boolean;
     };
   }, [signedIn, mySkills, isPending, mutate]);
 
-  const ranMakes = useMemo<ReadonlySet<string>>(
-    () => new Set(signedIn ? (mySkills ?? []).flatMap((skill) => (skill.makes ?? []).map((make) => make.id)) : []),
+  const ranTools = useMemo<ReadonlySet<string>>(
+    () => new Set(signedIn ? (mySkills ?? []).flatMap((skill) => (skill.tools ?? []).map((tool) => tool.id)) : []),
     [signedIn, mySkills]
   );
 
-  return { marks, canSignIn: Boolean(account) && !account?.user && seekerTools, error: markSkill.error, ranMakes };
+  return { marks, canSignIn: Boolean(account) && !account?.user && seekerTools, error: markSkill.error, ranTools };
 }

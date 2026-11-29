@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { MembershipStatus } from './account';
 import type { PeopleRole } from './admin';
-import type { EntityType } from './api';
+import type { DetailType, EntityType } from './api';
 import type { JobFilters } from './jobs';
 
 /**
@@ -78,9 +78,9 @@ export const accountKeys = {
 /** What anyone can read. */
 export const publicKeys = {
   /** Every record of a kind that is cached, under the kind's plural: ['companies']. */
-  records: (entity: EntityType) => [entity] as const,
+  records: (entity: DetailType) => [entity] as const,
   /** One company, factory, career or skill: its page, the map's panel and a list row's prefetch read it here. */
-  record: (entity: EntityType, id: string | null | undefined) => [entity, id] as const,
+  record: (entity: DetailType, id: string | null | undefined) => [entity, id] as const,
   counts: ['entity-counts'] as const,
   /** A typed address, looked up by the geocoder (Admin Tools' factory forms). */
   address: (typed: object) => ['address', typed] as const,

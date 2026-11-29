@@ -625,7 +625,7 @@ export default function RecordForm({ kind, record, onStart, onSaved }: RecordFor
                 {input('record-people-note', peopleNote, setPeopleNote, 'workforceNote', { maxLength: 300 })}
                 <FieldError id="record-people-note-error" message={shown('workforceNote')} />
               </Field>
-              <Field label="Makes" htmlFor="record-products" optional hint={shown('products') ? undefined : 'One line on what is made there.'}>
+              <Field label="Products" htmlFor="record-products" optional hint={shown('products') ? undefined : 'One line on what is made there.'}>
                 {input('record-products', products, setProducts, 'products', { maxLength: 300 })}
                 <FieldError id="record-products-error" message={shown('products')} />
               </Field>

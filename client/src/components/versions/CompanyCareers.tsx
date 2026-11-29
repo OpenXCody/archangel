@@ -38,7 +38,7 @@ export default function CompanyCareers({ company, showCompanyName }: { company: 
   return (
     <PageSection
       title={showCompanyName ? `${company.companyName} careers` : 'Careers'}
-      description="How a career is done here: the skills it takes and the makes you run. Shown with your company on the career's page."
+      description="How a career is done here: the skills it takes and the tools you run. Shown with your company on the career's page."
     >
       <div data-company-careers={company.companyId}>
         {versions.isPending ? (

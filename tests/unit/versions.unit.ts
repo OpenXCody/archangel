@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { companyShortName, versionPath, versionTitle } from '../../shared/versions';
 import { atlasHref, readAtlasState } from '../../client/src/components/atlas/state';
-import { addSkill, changesOf, draftFromVersion, isOn, mergeSaved, sameChanges, toggleMake, toggleSkill } from '../../client/src/lib/versionDraft';
+import { addSkill, changesOf, draftFromVersion, isOn, mergeSaved, sameChanges, toggleSkill, toggleTool } from '../../client/src/lib/versionDraft';
 import { versionDifference, versionLine, type Version, type VersionSkill, type VersionSummary } from '../../client/src/lib/versions';
 import { FICTIONAL_COMPANIES, REAL_COMPANIES } from '../../server/scripts/seed-data/companies';
 import { SAMPLE_VERSIONS } from '../../server/scripts/seed-data/companyCareers';
@@ -41,8 +41,9 @@ test('the migration is in the runner, creates three tables and writes no row', (
   const sql = readFileSync(`migrations/${MIGRATION}`, 'utf8').replace(/^--.*$/gm, '');
   for (const table of ['company_careers', 'company_career_skills', 'company_career_makes']) {
     assert.match(sql, new RegExp(`CREATE TABLE IF NOT EXISTS ${table} \\(`));
-    assert.match(readFileSync('server/db/schema.ts', 'utf8'), new RegExp(`'${table}'`));
   }
+  // The makes a version ran are its tools since 0103.
+  for (const table of ['company_careers', 'company_career_skills', 'company_career_tools']) assert.match(readFileSync('server/db/schema.ts', 'utf8'), new RegExp(`'${table}'`));
   // Additive and safe to repeat, and it says nothing of any company: every statement creates, if it is not there.
   for (const statement of sql.split(';').map((each) => each.trim()).filter(Boolean)) {
     assert.match(statement, /^CREATE (TABLE|INDEX) IF NOT EXISTS /, statement.slice(0, 60));
@@ -50,8 +51,18 @@ test('the migration is in the runner, creates three tables and writes no row', (
 });
 
 test('no migration, and nothing under data/, ever writes a version of a career', () => {
+  // 0103 only carries what a company's own people said, its makes, to the tools they became: every row it writes
+  // is read from company_career_makes, none from a value of its own.
+  const carries = (text: string) => {
+    for (const insert of text.match(/INSERT INTO company_career_tools[^;]*;/g) ?? []) assert.match(insert, /FROM company_career_makes/, insert);
+    assert.doesNotMatch(text, /INSERT INTO company_career_(skills|makes)|INSERT INTO company_careers\b|UPDATE company_career|INSERT INTO company_career_tools[^;]*VALUES/);
+  };
   for (const name of readdirSync('migrations')) {
     if (name === MIGRATION) continue;
+    if (name === '0103_tools.sql') {
+      carries(readFileSync(`migrations/${name}`, 'utf8'));
+      continue;
+    }
     assert.doesNotMatch(readFileSync(`migrations/${name}`, 'utf8'), /company_career/, `${name} names a version's tables`);
   }
   const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(`${dir}/${entry.name}`) : [`${dir}/${entry.name}`]));
@@ -59,6 +70,10 @@ test('no migration, and nothing under data/, ever writes a version of a career',
     assert.doesNotMatch(readFileSync(file, 'utf8'), /company_career/, `${file} names a version's tables`);
   }
   for (const builder of readdirSync('scripts').filter((name) => /^build-.*\.mjs$/.test(name))) {
+    if (builder === 'build-tools-sql.mjs') {
+      carries(readFileSync(`scripts/${builder}`, 'utf8'));
+      continue;
+    }
     assert.doesNotMatch(readFileSync(`scripts/${builder}`, 'utf8'), /company_career/, `${builder} writes versions`);
   }
 });
@@ -70,9 +85,9 @@ test("the local sample's versions are for its made-up companies only", () => {
   for (const version of SAMPLE_VERSIONS) {
     assert.ok(madeUp.has(version.company), `${version.company} is not one of the sample's made-up companies`);
     assert.ok(!real.has(version.company));
-    // A skill is left out or added, never both, and a make is said only for a skill that is on the path.
+    // A skill is left out or added, never both, and a tool is said only for a skill that is on the path.
     assert.equal(version.leavesOut.filter((skill) => version.adds.includes(skill)).length, 0);
-    for (const skill of Object.keys(version.runs)) assert.ok(!version.leavesOut.includes(skill), `${version.company} · ${version.career}: ${skill} is left out and has makes`);
+    for (const skill of Object.keys(version.runs)) assert.ok(!version.leavesOut.includes(skill), `${version.company} · ${version.career}: ${skill} is left out and has tools`);
   }
   // One company and career once.
   assert.equal(new Set(SAMPLE_VERSIONS.map((version) => `${version.company}|${version.career}`)).size, SAMPLE_VERSIONS.length);
@@ -85,7 +100,10 @@ test("the local sample's versions are for its made-up companies only", () => {
 // --- The editor's draft ----------------------------------------------------------
 
 const place = { level: 2 as const, group: { slug: 'cnc-setup', name: 'CNC setup' }, domain: { slug: 'machining', name: 'Machining' } };
-const skill = (id: string, order: number, extra: Partial<VersionSkill> = {}): VersionSkill => ({ id, name: `Skill ${id}`, ...place, added: false, makes: [], order, ...extra });
+/** The pairs a save sends for tools, by tool id: a tool's id here starts with its skill's. */
+const pairs = (...ids: string[]) => ids.map((toolId) => ({ skillId: toolId[0], toolId }));
+
+const skill = (id: string, order: number, extra: Partial<VersionSkill> = {}): VersionSkill => ({ id, name: `Skill ${id}`, ...place, added: false, tools: [], order, ...extra });
 const version = (): Version => ({
   company: { id: 'co', name: 'Apex Manufacturing Corp', slug: null, domain: null },
   occupation: { id: 'occ', title: 'CNC Machinist', description: null },
@@ -94,10 +112,10 @@ const version = (): Version => ({
   updatedAt: '2026-11-19T00:00:00.000Z',
   skills: [
     skill('a', 0),
-    skill('b', 2, { makes: [{ id: 'b1', name: 'Haas', runs: true }, { id: 'b2', name: 'Okuma', runs: false }] }),
-    skill('x', 3, { added: true, makes: [{ id: 'x1', name: 'Hermle', runs: true }] }),
+    skill('b', 2, { tools: [{ id: 'b1', name: 'Haas', slug: 'b1', runs: true }, { id: 'b2', name: 'Okuma', slug: 'b2', runs: false }] }),
+    skill('x', 3, { added: true, tools: [{ id: 'x1', name: 'Hermle', slug: 'x1', runs: true }] }),
   ],
-  leftOut: [skill('c', 1, { makes: [{ id: 'c1', name: 'Mazak', runs: false }] })],
+  leftOut: [skill('c', 1, { tools: [{ id: 'c1', name: 'Mazak', slug: 'c1', runs: false }] })],
 });
 
 test('a draft opens as the version stands, every skill in path order', () => {
@@ -106,10 +124,10 @@ test('a draft opens as the version stands, every skill in path order', () => {
   assert.deepEqual(draft.skills.map((each) => each.standard), [true, true, true, false]);
   assert.deepEqual(draft.out, ['c']);
   assert.deepEqual(draft.added, ['x']);
-  assert.deepEqual(draft.runs, ['b1', 'x1']);
+  assert.deepEqual(draft.runs, ['b:b1', 'x:x1']);
   assert.deepEqual(draft.skills.map((each) => isOn(draft, each)), [true, false, true, true]);
   // Opened and untouched, it would save what is stored.
-  assert.deepEqual(changesOf(draft), { added: ['x'], leftOut: ['c'], makes: ['b1', 'x1'] });
+  assert.deepEqual(changesOf(draft), { added: ['x'], leftOut: ['c'], tools: pairs('b1', 'x1') });
 });
 
 test('one tap leaves a standard skill out or puts it back; an added one comes off and on', () => {
@@ -128,17 +146,17 @@ test('one tap leaves a standard skill out or puts it back; an added one comes of
   assert.equal(toggleSkill(draft, 'nobody'), draft);
 });
 
-test('makes are sent only for skills on the path, and come back with a skill that is put back', () => {
+test('tools are sent only for skills on the path, and come back with a skill that is put back', () => {
   let draft = draftFromVersion(version());
-  draft = toggleMake(draft, 'b2');
-  assert.deepEqual(changesOf(draft).makes, ['b1', 'x1', 'b2']);
+  draft = toggleTool(draft, 'b', 'b2');
+  assert.deepEqual(changesOf(draft).tools, pairs('b1', 'x1', 'b2'));
   draft = toggleSkill(draft, 'b');
-  assert.deepEqual(changesOf(draft).makes, ['x1']);
+  assert.deepEqual(changesOf(draft).tools, pairs('x1'));
   assert.deepEqual(changesOf(draft).leftOut, ['c', 'b']);
   draft = toggleSkill(draft, 'b');
-  assert.deepEqual(changesOf(draft).makes, ['b1', 'x1', 'b2']);
-  draft = toggleMake(draft, 'b1');
-  assert.deepEqual(changesOf(draft).makes, ['x1', 'b2']);
+  assert.deepEqual(changesOf(draft).tools, pairs('b1', 'x1', 'b2'));
+  draft = toggleTool(draft, 'b', 'b1');
+  assert.deepEqual(changesOf(draft).tools, pairs('x1', 'b2'));
 });
 
 test('a skill chosen from the search is added, put back or left alone', () => {
@@ -146,7 +164,7 @@ test('a skill chosen from the search is added, put back or left alone', () => {
   // New to the path: an addition, placed by its own level and group.
   const added = addSkill(draft, { id: 'n', name: 'New Skill', level: 3, group: place.group, domain: place.domain });
   assert.deepEqual(added.added, ['x', 'n']);
-  assert.deepEqual(added.skills.at(-1), { id: 'n', name: 'New Skill', level: 3, group: place.group, domain: place.domain, standard: false, makes: [], order: null });
+  assert.deepEqual(added.skills.at(-1), { id: 'n', name: 'New Skill', level: 3, group: place.group, domain: place.domain, standard: false, tools: pairs(), order: null });
   assert.deepEqual(changesOf(added).added, ['x', 'n']);
   // One the standard has, left out: put back, never added.
   const back = addSkill(draft, { id: 'c', name: 'Skill c' });
@@ -166,20 +184,20 @@ test("a save's answer brings what each skill is; the person's choices stay", () 
     ...version(),
     skills: [
       skill('a', 0),
-      skill('b', 2, { makes: [{ id: 'b1', name: 'Haas', runs: true }, { id: 'b2', name: 'Okuma', runs: false }] }),
-      skill('n', 3, { added: true, makes: [{ id: 'n1', name: 'Fanuc', runs: false }] }),
-      skill('x', 4, { added: true, makes: [{ id: 'x1', name: 'Hermle', runs: true }] }),
+      skill('b', 2, { tools: [{ id: 'b1', name: 'Haas', slug: 'b1', runs: true }, { id: 'b2', name: 'Okuma', slug: 'b2', runs: false }] }),
+      skill('n', 3, { added: true, tools: [{ id: 'n1', name: 'Fanuc', slug: 'n1', runs: false }] }),
+      skill('x', 4, { added: true, tools: [{ id: 'x1', name: 'Hermle', slug: 'x1', runs: true }] }),
     ],
   };
   const merged = mergeSaved(draft, saved);
   assert.deepEqual(merged.skills.map((each) => each.id), ['a', 'c', 'b', 'n', 'x']);
-  // The new skill has its makes and its place now.
-  assert.deepEqual(merged.skills[3].makes, [{ id: 'n1', name: 'Fanuc' }]);
+  // The new skill has its tools and its place now.
+  assert.deepEqual(merged.skills[3].tools, [{ id: 'n1', name: 'Fanuc' }]);
   assert.equal(merged.skills[3].order, 3);
   // What was tapped meanwhile is still so.
   assert.deepEqual(merged.out, ['c', 'a']);
   assert.deepEqual(merged.added, ['n']);
-  assert.equal(sameChanges(changesOf(merged), { added: ['n'], leftOut: ['a', 'c'], makes: ['b1'] }), true);
+  assert.equal(sameChanges(changesOf(merged), { added: ['n'], leftOut: ['a', 'c'], tools: pairs('b1') }), true);
 });
 
 test('a skill that changed sides under the editor carries no choice across', () => {
@@ -189,35 +207,35 @@ test('a skill that changed sides under the editor carries no choice across', () 
   const saved: Version = { ...before, skills: [{ ...before.skills[1], order: 0 }, { ...before.skills[2], added: false, order: 1 }], leftOut: [{ ...before.leftOut[0], order: 2 }] };
   const merged = mergeSaved(draft, saved);
   assert.deepEqual(merged.skills.map((each) => each.id), ['b', 'x', 'c']);
-  assert.deepEqual(changesOf(merged), { added: [], leftOut: ['c'], makes: ['b1', 'x1'] });
+  assert.deepEqual(changesOf(merged), { added: [], leftOut: ['c'], tools: pairs('b1', 'x1') });
   assert.equal(merged.skills.find((each) => each.id === 'x')?.standard, true);
 });
 
 test('two saves that say the same thing are the same, whatever the order', () => {
-  assert.equal(sameChanges({ added: ['a', 'b'], leftOut: [], makes: ['m'] }, { added: ['b', 'a'], leftOut: [], makes: ['m'] }), true);
-  assert.equal(sameChanges({ added: ['a'], leftOut: [], makes: [] }, { added: [], leftOut: ['a'], makes: [] }), false);
+  assert.equal(sameChanges({ added: ['a', 'b'], leftOut: [], tools: pairs('m') }, { added: ['b', 'a'], leftOut: [], tools: pairs('m') }), true);
+  assert.equal(sameChanges({ added: ['a'], leftOut: [], tools: pairs() }, { added: [], leftOut: ['a'], tools: pairs() }), false);
 });
 
 // --- The lines a list says -------------------------------------------------------
 
-test("a version's line names the makes it runs, or else how it differs", () => {
+test("a version's line names the tools it runs, or else how it differs", () => {
   const summary = (extra: Partial<VersionSummary>): VersionSummary => ({
     company: { id: 'co', name: 'Apex Manufacturing Corp', slug: null, domain: null },
     occupation: { id: 'occ', title: 'CNC Machinist' },
     title: 'Apex Manufacturing CNC Machinist',
     added: 0,
     leftOut: 0,
-    makes: [],
+    tools: pairs(),
     ...extra,
   });
   assert.equal(versionLine(summary({})), null);
   assert.equal(versionLine(summary({ added: 2, leftOut: 1 })), '2 skills added · 1 left out');
   assert.equal(versionLine(summary({ added: 1 })), '1 skill added');
   assert.equal(versionLine(summary({ leftOut: 3 })), '3 left out');
-  assert.equal(versionLine(summary({ added: 2, makes: ['Haas', 'Okuma'] })), 'Haas, Okuma');
+  assert.equal(versionLine(summary({ added: 2, tools: ['Haas', 'Okuma'] })), 'Haas, Okuma');
   // One more than the cut is shown rather than hidden behind "1 more".
-  assert.equal(versionLine(summary({ makes: ['A', 'B', 'C', 'D', 'E'] })), 'A, B, C, D, E');
-  assert.equal(versionLine(summary({ makes: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] })), 'A, B, C, D and 3 more');
+  assert.equal(versionLine(summary({ tools: ['A', 'B', 'C', 'D', 'E'] })), 'A, B, C, D, E');
+  assert.equal(versionLine(summary({ tools: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] })), 'A, B, C, D and 3 more');
   assert.equal(versionDifference({ added: 0, leftOut: 0 }), '');
 });
 

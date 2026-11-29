@@ -6,11 +6,13 @@ import {
   mapApi,
   occupationsApi,
   skillsApi,
+  toolsApi,
   type CompanyDetail,
-  type EntityType,
+  type DetailType,
   type FactoryDetail,
   type OccupationDetail,
   type SkillDetail,
+  type ToolDetail,
 } from './api';
 import { publicKeys } from './queryKeys';
 
@@ -26,21 +28,23 @@ export interface RecordOf {
   factories: FactoryDetail;
   occupations: OccupationDetail;
   skills: SkillDetail;
+  tools: ToolDetail;
 }
 
-const GET_RECORD: { [E in EntityType]: (id: string) => Promise<RecordOf[E]> } = {
+const GET_RECORD: { [E in DetailType]: (id: string) => Promise<RecordOf[E]> } = {
   companies: companiesApi.get,
   factories: factoriesApi.get,
   occupations: occupationsApi.get,
   skills: skillsApi.get,
+  tools: toolsApi.get,
 };
 
 /**
- * One company, factory, career or skill, by id (or a company's slug). Spread
+ * One company, factory, career, skill or tool, by id (or a company's or a tool's slug). Spread
  * into `useQuery` or `prefetchQuery`; the caller adds what is its own
  * (`enabled`, `retry`, `staleTime`).
  */
-export function recordQuery<E extends EntityType>(entity: E, id: string | null | undefined) {
+export function recordQuery<E extends DetailType>(entity: E, id: string | null | undefined) {
   return {
     queryKey: publicKeys.record(entity, id),
     queryFn: (): Promise<RecordOf[E]> => GET_RECORD[entity](id as string),

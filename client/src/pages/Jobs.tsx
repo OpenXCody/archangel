@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import CompanyLogo from '../components/CompanyLogo';
 import JobPlaceFilter, { DEFAULT_WITHIN, WITHIN_CHOICES, jobPlaceLabel, type JobPlace } from '../components/jobs/JobPlaceFilter';
-import { occupationsApi, skillsApi } from '../lib/api';
+import { occupationsApi, skillsApi, toolsApi } from '../lib/api';
 import { useAccount } from '../lib/account';
 import { useJobs, useJobsSummary, type JobSummary } from '../lib/jobs';
 import { usePostJobLink } from '../lib/viewer';
@@ -48,7 +48,7 @@ function milesAway(miles: number): string {
  * Two fields: what (a job, a company or a career, typed) and where. A career
  * is narrowed to by its page's link (`?career=`), and the line above the list
  * then names it; a company's, a factory's and a skill's page link to all of
- * their open jobs the same way (`?company=`, `?plant=`, `?skill=`). With no open job anywhere there is nothing to filter: the
+ * their open jobs the same way (`?company=`, `?plant=`, `?skill=`), and a tool's page to the jobs that name it (`?tool=`). With no open job anywhere there is nothing to filter: the
  * page is one sentence and the way on.
  */
 export default function Jobs() {
@@ -68,6 +68,7 @@ export default function Jobs() {
   const company = linked('company');
   const plant = linked('plant');
   const skill = linked('skill');
+  const tool = linked('tool');
   const stateParam = (searchParams.get('state') ?? '').toUpperCase();
   const point = readPoint(searchParams.get('near'));
   // A point wins over a state: the address holds one place.
@@ -127,6 +128,7 @@ export default function Jobs() {
     companyId: company || undefined,
     factoryId: plant || undefined,
     skillId: skill || undefined,
+    toolId: tool || undefined,
     near: point ? `${point.lat},${point.lng}` : undefined,
     within: point ? within : undefined,
   });
@@ -154,6 +156,12 @@ export default function Jobs() {
     enabled: Boolean(skill),
     staleTime: 5 * 60_000,
   });
+  const linkedTool = useQuery({
+    queryKey: publicKeys.record('tools', tool),
+    queryFn: () => toolsApi.get(tool),
+    enabled: Boolean(tool),
+    staleTime: 5 * 60_000,
+  });
   // Each of them is named (a link from "More Welder jobs at John Deere" names both), or none while a name is not known yet.
   const narrowing: (string | null)[] = [];
   if (career) narrowing.push(careerTitle ? `for ${careerTitle}` : null);
@@ -161,9 +169,10 @@ export default function Jobs() {
   if (plant) narrowing.push(first ? `at ${formatFactoryName(first.factoryName)}` : null);
   else if (company) narrowing.push(first ? `at ${formatCompanyName(first.companyName)}` : null);
   if (skill) narrowing.push(linkedSkill.data ? `that ask for ${linkedSkill.data.name}` : null);
+  if (tool) narrowing.push(linkedTool.data ? `that name ${linkedTool.data.name}` : null);
   const narrowedTo = narrowing.length > 0 && narrowing.every(Boolean) ? narrowing.join(' ') : null;
 
-  const filtered = Boolean(q || career || company || plant || skill || place);
+  const filtered = Boolean(q || career || company || plant || skill || tool || place);
   // How many match in all, not how many are on screen: the list shows a page at a time.
   const count = jobs.total;
   const shown = jobs.jobs ?? [];

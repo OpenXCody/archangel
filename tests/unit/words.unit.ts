@@ -1,6 +1,7 @@
 // On screen a factory is a factory, never a plant (CLAUDE.md, "Words"). This
 // reads the words the product can show a person and fails on "plant" where it
-// means the factory. `npm run test:unit`. No browser, no database.
+// means the factory, and on "make" where it means a tool (the makes of a skill
+// are its tools since 0103). `npm run test:unit`. No browser, no database.
 //
 // What it reads:
 //   - every string, template part and JSX text in client/src, server (all of
@@ -286,4 +287,40 @@ test('what the database words for a screen says factory', () => {
   const reworded = [...said[1].matchAll(/^\s*'((?:[^'\\]|\\.)*)': '((?:[^'\\]|\\.)*)',$/gm)].map((match) => [match[1], match[2]]);
   assert.deepEqual(saying.filter((refusal) => !reworded.some(([from]) => from === refusal)), [], 'every refusal that says plant is reworded');
   assert.deepEqual(reworded.filter(([, to]) => WORD.test(withoutPhrases(to))), [], 'and reworded without the word');
+});
+
+/**
+ * "Make" as a noun, a tool: "a make", "the makes", "Makes" alone, "makes of", "make added". The verb ("what the
+ * company makes", "Make admin") is another word.
+ */
+const MAKE_NOUN = /\b(a|an|the|its|their|no|each|every|these|those|of|add a|remove|one)\s+makes?\b|\bmakes?\s+(of|added|renamed|removed|reordered|run|it is run on)\b|^\s*makes?\s*$/i;
+
+/** Every text in a client file that says "make" for a tool: [line, text]. */
+function makeWords(rel: string, code: string): [number, string][] {
+  const source = ts.createSourceFile(rel, code, ts.ScriptTarget.Latest, true, rel.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const said: [number, string][] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+      const text = textOf(node, source);
+      const parent = node.parent;
+      // A key of a lookup ('make added': 'Tool added', an action an old audit line carries) is the code's, not a word shown.
+      const key = ts.isPropertyAssignment(parent) && parent.name === node;
+      const notWords = key || ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent) || ts.isLiteralTypeNode(parent) || isHandle(node) || /^\/\S*$/.test(text);
+      if (!notWords && MAKE_NOUN.test(text)) said.push([source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, text.trim()]);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return said;
+}
+
+test('no screen says "make" for a tool', () => {
+  const said: string[] = [];
+  for (const rel of sourceFiles('client/src')) {
+    for (const [line, text] of makeWords(rel, readFileSync(path.join(root, rel), 'utf8'))) said.push(`${rel}:${line}: ${text}`);
+  }
+  assert.deepEqual(said, [], `On screen it is a tool. ${said.length} ${said.length === 1 ? 'text says' : 'texts say'} make:\n${said.join('\n')}\n`);
+  // The verb is another word; the noun is caught.
+  assert.deepEqual(makeWords('x.tsx', `const a = 'One line on what the company makes.'; const b = 'Make admin';`), []);
+  assert.deepEqual(makeWords('x.tsx', `const a = 'Add a make'; const b = <h2>Makes</h2>; const c = 'Haas, a make of CNC Milling';`).map(([, text]) => text), ['Add a make', 'Makes', 'Haas, a make of CNC Milling']);
 });

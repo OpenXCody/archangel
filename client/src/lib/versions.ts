@@ -7,10 +7,10 @@ import { accountKeys, invalidate, publicKeys } from './queryKeys';
  * A company's version of a career: how the career is done at that company,
  * as changes against the standard. The standard's skills, without the ones
  * the company leaves out, with the ones it adds; and for a skill that has
- * makes, the makes the company runs.
+ * tools, the tools the company runs.
  *
  * Reads are public. One of the company's own people, or an admin, writes;
- * every save sends whole lists (`added`, `leftOut`, `makes`).
+ * every save sends whole lists (`added`, `leftOut`, `tools`).
  */
 
 export interface VersionCompany {
@@ -29,13 +29,14 @@ export interface VersionSummary {
   /** How many skills it adds to the standard, and how many of the standard's it leaves out. */
   added: number;
   leftOut: number;
-  /** The makes it runs, by name, each once. */
-  makes: string[];
+  /** The tools it runs, by name, each once. */
+  tools: string[];
 }
 
-export interface VersionMake {
+export interface VersionTool {
   id: string;
   name: string;
+  slug: string;
   /** The company runs it. */
   runs: boolean;
 }
@@ -53,8 +54,8 @@ export interface VersionSkill extends Omit<SkillPlace, 'level' | 'group' | 'doma
   description?: string | null;
   /** Not on the standard path: the company adds it. */
   added: boolean;
-  /** Every make of the skill, each saying whether the company runs it. */
-  makes: VersionMake[];
+  /** Every tool of the skill, each saying whether the company runs it. */
+  tools: VersionTool[];
   /** Where the skill stands among all the version names, kept and left out together, in path order. */
   order: number;
 }
@@ -78,7 +79,8 @@ export interface Version {
 export interface VersionChanges {
   added?: string[];
   leftOut?: string[];
-  makes?: string[];
+  /** The tools it runs, each for one skill. */
+  tools?: { skillId: string; toolId: string }[];
 }
 
 const base = (company: string) => `/companies/${encodeURIComponent(company)}/careers`;
@@ -92,8 +94,8 @@ export const versionsApi = {
   remove: (companyId: string, occupationId: string) => request<{ ok: true; title: string }>(`${base(companyId)}/${occupationId}`, { method: 'DELETE' }),
 };
 
-/** The makes a version runs for a skill, by name. */
-export const runMakes = (skill: VersionSkill): string[] => skill.makes.filter((make) => make.runs).map((make) => make.name);
+/** The tools a version runs for a skill, by name. */
+export const runTools = (skill: VersionSkill): string[] => skill.tools.filter((tool) => tool.runs).map((tool) => tool.name);
 
 /** How a version differs, in a few words: "2 skills added · 1 left out". Empty when it does not. */
 export function versionDifference(version: { added: number; leftOut: number }): string {
@@ -102,11 +104,11 @@ export function versionDifference(version: { added: number; leftOut: number }): 
     .join(' · ');
 }
 
-/** The one grey line under a version in a list: the makes it runs, or else how it differs from the standard. */
+/** The one grey line under a version in a list: the tools it runs, or else how it differs from the standard. */
 export function versionLine(version: VersionSummary, most = 4): string | null {
-  if (version.makes.length > 0) {
-    const shown = version.makes.length > most + 1 ? version.makes.slice(0, most) : version.makes;
-    const more = version.makes.length - shown.length;
+  if (version.tools.length > 0) {
+    const shown = version.tools.length > most + 1 ? version.tools.slice(0, most) : version.tools;
+    const more = version.tools.length - shown.length;
     return `${shown.join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
   }
   return versionDifference(version) || null;

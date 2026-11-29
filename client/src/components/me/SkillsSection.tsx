@@ -100,13 +100,12 @@ export default function SkillsSection() {
  * is against the whole group ("2 of 8"), so the page says how far into each
  * group the person is. A skill is taken off with its mark; learning or held
  * is chosen on the skill's own page, or when it is added from the search. The
- * makes of a skill the person has run (marked on the skill's page) are the
- * second line of its tag.
+ * tools of a skill the person has run are the second line of its tag.
  */
 function MySkillGroups({ skills, taxonomy, marks }: { skills: MySkill[]; taxonomy: Taxonomy | undefined; marks: SkillMarks }) {
   const mine = new Set(skills.map((skill) => skill.skillId));
-  // The makes a person has run stand under the skill's name: the second line of its tag.
-  const note = new Map(skills.map((skill) => [skill.skillId, (skill.makes ?? []).map((make) => make.name).join(', ') || null]));
+  // The tools a person has run stand under the skill's name: the second line of its tag.
+  const note = new Map(skills.map((skill) => [skill.skillId, (skill.tools ?? []).map((tool) => tool.name).join(', ') || null]));
   const tag = (skill: { id: string; name: string }) => ({ id: skill.id, name: skill.name, note: note.get(skill.id) });
   const domains = (taxonomy?.domains ?? [])
     .map((domain) => ({

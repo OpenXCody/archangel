@@ -6,7 +6,7 @@ import { cn, plural } from '@/lib/utils';
 import { versionPath } from '@shared/versions';
 import type { Skill } from '../../lib/api';
 import { isNoVersion, useDeleteVersion, useSaveVersion, useVersion, type Version } from '../../lib/versions';
-import { addSkill, changesOf, draftFromVersion, isOn, mergeSaved, sameChanges, toggleMake, toggleSkill, type DraftSkill, type VersionDraft } from '../../lib/versionDraft';
+import { addSkill, changesOf, draftFromVersion, isOn, mergeSaved, runKey, sameChanges, toggleSkill, toggleTool, type DraftSkill, type VersionDraft } from '../../lib/versionDraft';
 import { ErrorNote, LoadError, PageLoading, busyButtonClass, outlineButtonClass, textButtonClass } from '../account/parts';
 import { SkillAdder } from '../jobs/JobSkillTags';
 import ConfirmDialog from '../layout/ConfirmDialog';
@@ -18,7 +18,7 @@ import { Route, type RowContext } from '../route/Route';
  * The editor of a company's version of a career, for the company's own
  * people: the path itself, not a form. Every skill of the standard is a tag
  * to tap (left out, or put back); a search adds a skill; under a skill that
- * has makes, its makes are chips to tap. Each tap is saved as it is made, so
+ * has tools, its tools are chips to tap. Each tap is saved as it is made, so
  * there is nothing to send at the end and nothing to lose by leaving.
  */
 export default function VersionEditor({ companyId, occupationId }: { companyId: string; occupationId: string }) {
@@ -98,9 +98,9 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
     const on = isOn(draft, skill);
     change(toggleSkill(latest.current, skill.id), `${skill.name} ${on ? (skill.standard ? 'left out' : 'taken off') : skill.standard ? 'put back' : 'added'}.`);
   };
-  const tapMake = (skill: DraftSkill, make: { id: string; name: string }) => {
-    const runs = draft.runs.includes(make.id);
-    change(toggleMake(latest.current, make.id), `${make.name} ${runs ? 'not run' : 'run'} for ${skill.name}.`);
+  const tapTool = (skill: DraftSkill, tool: { id: string; name: string }) => {
+    const runs = draft.runs.includes(runKey(skill.id, tool.id));
+    change(toggleTool(latest.current, skill.id, tool.id), `${tool.name} ${runs ? 'not run' : 'run'} for ${skill.name}.`);
   };
   const add = (skill: Skill) => change(addSkill(latest.current, skill), `${skill.name} added.`);
 
@@ -114,7 +114,7 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
     const skill = byId.get(item.id);
     if (!skill) return null;
     return (
-      <EditTag key={skill.id} skill={skill} group={context.group} on={isOn(draft, skill)} runs={draft.runs} onTap={() => tapSkill(skill)} onMake={(make) => tapMake(skill, make)} />
+      <EditTag key={skill.id} skill={skill} group={context.group} on={isOn(draft, skill)} runs={draft.runs} onTap={() => tapSkill(skill)} onTool={(tool) => tapTool(skill, tool)} />
     );
   };
 
@@ -124,7 +124,7 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
         backTo={{ to: '/employer', label: 'Your jobs' }}
         eyebrow="Career"
         title={source.title}
-        description="Tap a skill to leave it out or put it back. Under a skill, tap the makes you run. Each change is saved as you make it."
+        description="Tap a skill to leave it out or put it back. Under a skill, tap the tools you run. Each change is saved as you make it."
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2" data-version-status>
@@ -242,15 +242,15 @@ interface EditTagProps {
   on: boolean;
   runs: string[];
   onTap: () => void;
-  onMake: (make: { id: string; name: string }) => void;
+  onTool: (tool: { id: string; name: string }) => void;
 }
 
 /**
  * One skill in the editor: the whole tag is a switch, a full finger tall.
- * On, it is lit and its makes stand under it as chips; off, it is quiet, a
+ * On, it is lit and its tools stand under it as chips; off, it is quiet, a
  * standard skill struck through and said to be left out.
  */
-function EditTag({ skill, group, on, runs, onTap, onMake }: EditTagProps) {
+function EditTag({ skill, group, on, runs, onTap, onTool }: EditTagProps) {
   const change = skill.standard ? (on ? null : 'Left out') : on ? 'Added' : 'Not added';
   const second = [group, change].filter(Boolean).join(' · ') || null;
   return (
@@ -268,23 +268,23 @@ function EditTag({ skill, group, on, runs, onTap, onMake }: EditTagProps) {
           {second && <span className="block text-xs font-normal text-text-3">{second}</span>}
         </span>
       </button>
-      {on && skill.makes.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5 pb-2.5 pl-[42px] pr-3" aria-label={`Makes run for ${skill.name}`} data-edit-makes>
-          {skill.makes.map((make) => {
-            const pressed = runs.includes(make.id);
+      {on && skill.tools.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5 pb-2.5 pl-[42px] pr-3" aria-label={`Tools run for ${skill.name}`} data-edit-tools>
+          {skill.tools.map((tool) => {
+            const pressed = runs.includes(runKey(skill.id, tool.id));
             return (
-              <li key={make.id} className="max-w-full">
+              <li key={tool.id} className="max-w-full">
                 <button
                   type="button"
                   aria-pressed={pressed}
-                  onClick={() => onMake(make)}
-                  data-make={make.id}
+                  onClick={() => onTool(tool)}
+                  data-tool={tool.id}
                   className={cn(
                     chipClass,
                     pressed ? 'border-text-1 font-medium text-text-1' : 'border-line-strong text-text-2 hover:bg-surface-hover hover:text-text-1'
                   )}
                 >
-                  {make.name}
+                  {tool.name}
                 </button>
               </li>
             );

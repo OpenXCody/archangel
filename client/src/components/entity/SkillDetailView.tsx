@@ -16,7 +16,7 @@ import { Panel, PanelHead, panelRowClass } from '../layout/Panel';
 import type { SkillMarks } from '../path/model';
 import { useSkillMarks } from '../path/useSkillMarks';
 import { CAREERS_SHOWN, type Head, factLinkClass, IndustryRows, MilitaryCareerRows, OpenJobsSection } from './parts';
-import SkillMakes from './SkillMakes';
+import SkillTools from './SkillTools';
 
 /** The careers that use a skill: the first few, and the rest on request. A skill sits at its own level in each. */
 function SkillCareers({ careers }: { careers: SkillDetail['occupations'] }) {
@@ -88,14 +88,14 @@ function SkillGroup({ data, marks }: { data: SkillDetail; marks: SkillMarks | nu
 
 /**
  * A skill's page: what it is (the heading, with its domain, group and level,
- * then its group: the skills it stands among, then its makes), how it is
+ * then its group: the skills it stands among, then its tools), how it is
  * learned and what it is done with, the industries it is used in, open jobs that ask for it, the
  * careers that use it, the skills that go with it, and last the military
  * careers that use it. A part with nothing to say is not drawn.
  */
 export default function SkillDetailView({ data, head }: { data: SkillDetail; head: Head }) {
   const careers = data.occupations ?? [];
-  const tools = data.tools ?? [];
+  const doneWith = data.doneWith ?? [];
   const industries = data.industries ?? [];
   const jobs = data.jobs ?? [];
   const military = data.militaryOccupations ?? [];
@@ -130,10 +130,10 @@ export default function SkillDetailView({ data, head }: { data: SkillDetail; hea
         </DetailSection>
       )}
 
-      {/* Beyond the skill: the makes of equipment and software it is run on. */}
-      <SkillMakes skillId={data.id} makes={data.makes ?? []} />
+      {/* Beyond the skill: the tools it is run on, each with its own page. */}
+      <SkillTools tools={data.tools ?? []} />
 
-      {(data.howLearned || tools.length > 0) && (
+      {(data.howLearned || doneWith.length > 0) && (
         <div className="grid grid-cols-1 gap-x-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           {data.howLearned && (
             <DetailSection id="learned" title="How it is learned">
@@ -142,10 +142,10 @@ export default function SkillDetailView({ data, head }: { data: SkillDetail; hea
               </p>
             </DetailSection>
           )}
-          {tools.length > 0 && (
-            <DetailSection id="tools" title="Done with">
-              <ul className="space-y-1.5 text-[15px] text-text-2" data-skill-tools>
-                {tools.map((tool) => (
+          {doneWith.length > 0 && (
+            <DetailSection id="done-with" title="Done with">
+              <ul className="space-y-1.5 text-[15px] text-text-2" data-skill-done-with>
+                {doneWith.map((tool) => (
                   <li key={tool} className="leading-snug">
                     {tool}
                   </li>

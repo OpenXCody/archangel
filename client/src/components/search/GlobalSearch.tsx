@@ -14,7 +14,7 @@ interface GlobalSearchProps {
 }
 
 /** What the API is asked for. States and focus areas are lists the page already has. */
-const ASKED: SearchEntityType[] = ['industries', 'companies', 'factories', 'occupations', 'skills', 'jobs'];
+const ASKED: SearchEntityType[] = ['industries', 'companies', 'factories', 'occupations', 'skills', 'tools', 'jobs'];
 
 /** Where choosing a row leads: a record's page, or the map for a place. */
 function pageOf(row: SearchRow): string | null {
@@ -33,6 +33,8 @@ function pageOf(row: SearchRow): string | null {
       return `/occupations/${row.id}`;
     case 'skill':
       return `/skills/${row.id}`;
+    case 'tool':
+      return `/tools/${row.id}`;
     case 'job':
       return row.href ?? `/jobs/${row.id}`;
     case 'place':

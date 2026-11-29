@@ -8,8 +8,8 @@ import type { PathSkillItem, SkillMarks } from './model';
  * seeker the mark before it, which sets the skill held or clears it in one
  * tap. Both are a full finger's size. A held skill's tag is lit; one being
  * learned is half lit; the rest are quiet. With no `marks` it is the name
- * alone. A second line is where a make of equipment goes: `note` as given, or
- * on a company's version of a career the makes the company runs (`makes`),
+ * alone. A second line is where a tool goes: `note` as given, or
+ * on a company's version of a career the tools the company runs (`tools`),
  * the ones the person has run themselves brighter, after the word "Added"
  * for a skill the company adds to the standard.
  *
@@ -81,8 +81,8 @@ export function SkillTag({
  * nothing to say.
  */
 export function SecondLine({ skill }: { skill: PathSkillItem }) {
-  const makes = skill.makes ?? [];
-  if (!skill.added && makes.length === 0) {
+  const tools = skill.tools ?? [];
+  if (!skill.added && tools.length === 0) {
     return skill.note ? (
       <span className="block text-xs font-normal text-text-3" data-tag-note>
         {skill.note}
@@ -92,12 +92,12 @@ export function SecondLine({ skill }: { skill: PathSkillItem }) {
   return (
     <span className="block text-xs font-normal text-text-3" data-tag-line>
       {skill.added && <span data-tag-added>Added</span>}
-      {skill.added && makes.length > 0 && ' · '}
-      {makes.map((make, index) => (
-        <span key={make.name}>
+      {skill.added && tools.length > 0 && ' · '}
+      {tools.map((tool, index) => (
+        <span key={tool.name}>
           {index > 0 && ', '}
-          <span data-tag-make={make.lit ? 'lit' : ''} className={make.lit ? 'font-medium text-text-1' : undefined}>
-            {make.name}
+          <span data-tag-tool={tool.lit ? 'lit' : ''} className={tool.lit ? 'font-medium text-text-1' : undefined}>
+            {tool.name}
           </span>
         </span>
       ))}
