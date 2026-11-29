@@ -23,7 +23,7 @@ import { RecordRefusal } from './records.js';
 /** The reads an agent may make: every public read, and these of Admin Tools. */
 const AGENT_READS: readonly RegExp[] = [
   /^\/api\/health$/,
-  /^\/api\/(companies|factories|occupations|skills|stats|search|map|explore|industries)(\/.*)?$/,
+  /^\/api\/(companies|factories|occupations|skills|tools|stats|search|map|explore|industries)(\/.*)?$/,
   // Jobs and one job; never a job's applicants (/api/jobs/:id/applications).
   /^\/api\/jobs(\/summary|\/by-number\/[^/]+|\/[^/]+)?$/,
   // Who it is, and what the sign-in pages offer: an agent's own account, nobody else's.

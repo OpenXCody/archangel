@@ -5,6 +5,7 @@ import { formatFactoryName, formatCompanyName } from '@shared/displayName';
 import { industryByName, industryLabel, industryPath } from '@shared/industry';
 import { versionPath } from '@shared/versions';
 import { versionLine } from '../../lib/versions';
+import { TOOL_KIND_WORD, toolPath } from '../../lib/tools';
 import CompanyLogo from '../CompanyLogo';
 import { CompanyFamily, CompanyStanding, PlantFacts, ownCareerLine, peopleCount } from './RecordFacts';
 import { useMapStore } from '../../stores/mapStore';
@@ -20,6 +21,9 @@ import {
 } from '../layout/Page';
 import { cn, plural } from '@/lib/utils';
 import { type Head, streetAddress, factLinkClass, Footprint, OpenJobsSection, CAREERS_SHOWN } from './parts';
+
+/** How many of the tools a company makes are listed before "Show all". */
+const TOOLS_SHOWN = 8;
 
 /** How many factories are listed before "Show all". */
 const PLANTS_SHOWN = 12;
@@ -38,6 +42,8 @@ export default function CompanyDetailView({ data, head }: { data: CompanyDetail;
   const navigate = useNavigate();
   const [showAllPlants, setShowAllPlants] = useState(false);
   const [showAllCareers, setShowAllCareers] = useState(false);
+  const [showAllTools, setShowAllTools] = useState(false);
+  const tools = data.tools ?? [];
   const name = formatCompanyName(data.name);
   const plants = useMemo(() => data.factories ?? [], [data.factories]);
   const jobs = data.jobs ?? [];
@@ -270,6 +276,17 @@ export default function CompanyDetailView({ data, head }: { data: CompanyDetail;
           </div>
         )}
       </div>
+      {/* The tools it makes: each opens the tool's page, with the jobs that name it. */}
+      {tools.length > 0 && (
+        <DetailSection id="tools" title="Tools">
+          <RecordList data-company-tools="" footer={tools.length > TOOLS_SHOWN && <ShowAll open={showAllTools} total={tools.length} onToggle={() => setShowAllTools((value) => !value)} />}>
+            {(showAllTools ? tools : tools.slice(0, TOOLS_SHOWN)).map((tool) => (
+              <RecordRow key={tool.id} to={toolPath(tool)} title={tool.name} subtitle={TOOL_KIND_WORD[tool.kind]} data-tool={tool.id} />
+            ))}
+          </RecordList>
+        </DetailSection>
+      )}
+
       {/* A service's careers: the ratings, MOS or specialties that are its own. One that has none yet says so. */}
       {service && (
         <DetailSection id="occupations" title="Careers">

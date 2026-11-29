@@ -68,7 +68,7 @@ export default function FactoryView({ factory }: { factory: FactoryDetail }) {
         ]}
       />
       {factory.products && (
-        <Section title="Makes">
+        <Section title="Products">
           <p className="text-[15px] leading-relaxed text-text-1">{factory.products}</p>
         </Section>
       )}

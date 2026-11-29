@@ -33,6 +33,6 @@ export function versionPath(occupationId: string, company: { id: string; slug?: 
 export const VERSION_ORIGINS = ['member', 'admin', 'source'] as const;
 export type VersionOrigin = (typeof VERSION_ORIGINS)[number];
 
-/** The most skills a version adds, and the most makes it names. */
+/** The most skills a version adds, and the most tools it names. */
 export const VERSION_ADDED_MAX = 40;
-export const VERSION_MAKES_MAX = 200;
+export const VERSION_TOOLS_MAX = 200;

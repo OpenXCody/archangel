@@ -62,6 +62,7 @@ function App() {
               <Route path="/factories/:id" element={<PageBoundary><EntityDetail /></PageBoundary>} />
               <Route path="/occupations/:id" element={<PageBoundary><EntityDetail /></PageBoundary>} />
               <Route path="/skills/:id" element={<PageBoundary><EntityDetail /></PageBoundary>} />
+              <Route path="/tools/:id" element={<PageBoundary><EntityDetail /></PageBoundary>} />
               {/* The industries are a tab of Explore, at their own address. */}
               <Route path="/industries" element={<PageBoundary><Explore /></PageBoundary>} />
               <Route path="/industries/:slug" element={<PageBoundary><Industry /></PageBoundary>} />

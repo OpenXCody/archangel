@@ -13,6 +13,7 @@ import { byCompanyStanding, companyIndustries, companyIndustry, companyStandings
 import { industryByName, industryBySlug } from '../../shared/industry.js';
 import { ownCareers } from '../lib/careers.js';
 import { versionsOfCompany } from '../lib/versions.js';
+import { toolsMadeBy } from '../lib/tools.js';
 import { careersOfService } from '../lib/military.js';
 import { addCompany } from '../lib/companyAdd.js';
 import { clearMark, listMarks, readMark, setMark } from '../lib/marks.js';
@@ -295,6 +296,8 @@ router.get('/:id', async (req: Request, res: Response) => {
       versions: await versionsOfCompany(id),
       // A military service has no plants: its page lists its careers. Empty for every other company.
       serviceCareers: company.service ? await careersOfService(id) : [],
+      // The tools it makes, by name (data/tools/tools.json): each with its slug, for its page.
+      tools: (await toolsMadeBy(id)).map(({ id: toolId, name, slug, kind }) => ({ id: toolId, name, slug, kind })),
       factoryCount: companyFactories.length,
       occupationCount: occupationRows.length,
       totalWorkforce: companyFactories.reduce((sum, f) => sum + (f.workforceSize || 0), 0),

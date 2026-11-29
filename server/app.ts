@@ -3,6 +3,7 @@ import companiesRouter from './routes/companies.js';
 import factoriesRouter from './routes/factories.js';
 import occupationsRouter from './routes/occupations.js';
 import skillsRouter from './routes/skills.js';
+import toolsRouter from './routes/tools.js';
 import statsRouter from './routes/stats.js';
 import searchRouter from './routes/search.js';
 import mapRouter from './routes/map.js';
@@ -104,6 +105,7 @@ app.use('/api/companies', publicCache(60), requireAdminForWrites, companiesRoute
 app.use('/api/factories', publicCache(60), requireAdminForWrites, factoriesRouter);
 app.use('/api/occupations', publicCache(60), requireAdminForWrites, occupationsRouter);
 app.use('/api/skills', publicCache(60), requireAdminForWrites, skillsRouter);
+app.use('/api/tools', publicCache(60), toolsRouter);
 
 // Read-only
 app.use('/api/stats', publicCache(60), statsRouter);

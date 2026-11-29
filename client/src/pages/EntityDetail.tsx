@@ -6,11 +6,12 @@ import { useViewer } from '../lib/viewer';
 import { editPath, type RecordKind } from '../lib/records';
 import { Loader2 } from 'lucide-react';
 import {
-  type EntityType,
+  type DetailType,
   type CompanyDetail,
   type FactoryDetail,
   type OccupationDetail,
   type SkillDetail,
+  type ToolDetail,
 } from '../lib/api';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
 import { EmptyState, BackLink, PageContainer } from '../components/layout/Page';
@@ -23,17 +24,19 @@ import FactoryDetailView from '../components/entity/FactoryDetailView';
 import OccupationDetailView from '../components/entity/OccupationDetailView';
 import CareerVersionView from '../components/entity/CareerVersionView';
 import SkillDetailView from '../components/entity/SkillDetailView';
+import ToolDetailView from '../components/entity/ToolDetailView';
 
 /** What each kind of record is called at the head of its page. */
-const KIND_LABEL: Record<EntityType, string> = {
+const KIND_LABEL: Record<DetailType, string> = {
   companies: 'Company',
   factories: 'Factory',
   occupations: 'Career',
   skills: 'Skill',
+  tools: 'Tool',
 };
 
-/** What Admin Tools calls each kind of record, for the Edit link an admin sees. */
-const RECORD_KIND: Record<EntityType, RecordKind> = {
+/** What Admin Tools calls each kind of record, for the Edit link an admin sees. A tool is corrected on its skills' records. */
+const RECORD_KIND: Partial<Record<DetailType, RecordKind>> = {
   companies: 'company',
   factories: 'factory',
   occupations: 'career',
@@ -41,23 +44,28 @@ const RECORD_KIND: Record<EntityType, RecordKind> = {
 };
 
 /** The kind of record a page shows is the first part of its address: /companies/:id, /factories/:id and so on. */
-function getEntityType(pathname: string): EntityType {
+function getEntityType(pathname: string): DetailType {
   if (pathname.startsWith('/factories')) return 'factories';
+  if (pathname.startsWith('/tools')) return 'tools';
   if (pathname.startsWith('/occupations')) return 'occupations';
   if (pathname.startsWith('/skills')) return 'skills';
   return 'companies';
 }
 
 // What a missing record is called, and the list to go to instead.
-const NOT_LISTED: Record<EntityType, string> = {
-  companies: 'company', factories: 'factory', occupations: 'career', skills: 'skill',
+const NOT_LISTED: Record<DetailType, string> = {
+  companies: 'company', factories: 'factory', occupations: 'career', skills: 'skill', tools: 'tool',
 };
-const BROWSE_WORD: Record<EntityType, string> = {
-  companies: 'companies', factories: 'factories', occupations: 'careers', skills: 'skills',
+const BROWSE_WORD: Record<DetailType, string> = {
+  companies: 'companies', factories: 'factories', occupations: 'careers', skills: 'skills', tools: 'skills',
+};
+/** The Explore list each kind of page leads back to: a tool's is the skills it serves. */
+const BROWSE_TAB: Record<DetailType, string> = {
+  companies: 'companies', factories: 'factories', occupations: 'occupations', skills: 'skills', tools: 'skills',
 };
 
 // Union type for all entity details
-type AnyEntityDetail = CompanyDetail | FactoryDetail | OccupationDetail | SkillDetail;
+type AnyEntityDetail = CompanyDetail | FactoryDetail | OccupationDetail | SkillDetail | ToolDetail;
 
 // Type guard helpers
 function isCompanyDetail(data: AnyEntityDetail): data is CompanyDetail {
@@ -75,6 +83,10 @@ function isOccupationDetail(data: AnyEntityDetail): data is OccupationDetail {
 
 function isSkillDetail(data: AnyEntityDetail): data is SkillDetail {
   return 'relatedSkills' in data;
+}
+
+function isToolDetail(data: AnyEntityDetail): data is ToolDetail {
+  return 'kind' in data && 'companyAs' in data;
 }
 
 /**
@@ -109,6 +121,12 @@ export default function EntityDetail() {
   useEffect(() => {
     if (slug && id !== slug) navigate(`/companies/${slug}${window.location.hash}`, { replace: true });
   }, [slug, id, navigate]);
+
+  // A tool is shown under its slug: /tools/fanuc-cnc.
+  const toolSlug = data && entityType === 'tools' && 'slug' in data && 'companyAs' in data ? data.slug : null;
+  useEffect(() => {
+    if (toolSlug && id !== toolSlug) navigate(`/tools/${toolSlug}${window.location.hash}`, { replace: true });
+  }, [toolSlug, id, navigate]);
 
   // A career's path is drawn as its route alone. An address from when it had views (`?path=route|atlas|flow`, and
   // `&domain=` for a domain opened on the atlas) is read as the route and loses those words; the rest is kept.
@@ -153,14 +171,14 @@ export default function EntityDetail() {
     return (
       <PageContainer size="narrow">
         <div className="-mt-2">
-          <BackLink fallback={`/explore?tab=${entityType}`} />
+          <BackLink fallback={`/explore?tab=${BROWSE_TAB[entityType]}`} />
         </div>
         <EmptyState
           title={`This ${NOT_LISTED[entityType]} is not listed`}
           description="The link may be old, or the record was removed."
           action={
             <Link
-              to={`/explore?tab=${entityType}`}
+              to={`/explore?tab=${BROWSE_TAB[entityType]}`}
               className="rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-text-1 hover:bg-surface-hover"
             >
               Browse {BROWSE_WORD[entityType]}
@@ -171,11 +189,12 @@ export default function EntityDetail() {
     );
   }
 
+  const recordKind = RECORD_KIND[entityType];
   const head: Head = {
-    back: { fallback: `/explore?tab=${entityType}` },
-    edit: canEdit ? (
+    back: { fallback: `/explore?tab=${BROWSE_TAB[entityType]}` },
+    edit: canEdit && recordKind ? (
       <Link
-        to={editPath(RECORD_KIND[entityType], data.id)}
+        to={editPath(recordKind, data.id)}
         className={cn(secondaryActionClass, 'px-3 sm:h-9')}
         data-admin-edit
       >
@@ -198,6 +217,7 @@ export default function EntityDetail() {
         {entityType === 'occupations' && isOccupationDetail(data) && !at && <OccupationDetailView key={data.id} data={data} head={head} />}
         {entityType === 'occupations' && isOccupationDetail(data) && at && <CareerVersionView key={`${data.id}@${at}`} data={data} at={at} head={head} />}
         {entityType === 'skills' && isSkillDetail(data) && <SkillDetailView data={data} head={head} />}
+        {entityType === 'tools' && isToolDetail(data) && <ToolDetailView data={data} head={head} />}
       </div>
     </PageContainer>
   );

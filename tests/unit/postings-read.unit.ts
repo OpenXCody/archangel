@@ -1,9 +1,9 @@
 // Unit checks for the reading of a job posting (scripts/ingest/postings/read/):
-// which career a title is, its level, where the work is, the skills and makes the
+// which career a title is, its level, where the work is, the skills and tools the
 // text asks for, its requirements and its pay.
 //
 // Two kinds of check. Named cases: every trap the reader was written against (a
-// fragment that must not match, a make with no skill, a software title, a manager,
+// fragment that must not match, a tool with no skill, a software title, a manager,
 // a location with two places, each way pay is written, each way a level is). And
 // the gold set (tests/fixtures/postings/gold.json): 480 hand-labelled postings in
 // reduced form, half of them held out while the reader was built, and 48 added to the
@@ -30,7 +30,7 @@ type Reading = {
   level: { word: string; rank: number } | null;
   places: { city: string; state: string }[];
   skills: { name: string; on: string }[];
-  makes: { skill: string; make: string; on: string }[];
+  tools: { skill: string; tool: string; on: string }[];
   requirements: {
     yearsMin: number | null; yearsMax: number | null; education: string | null; certifications: string[];
     clearance: string | null; citizenship: string | null; shift: string | null; employmentType: string | null;
@@ -43,6 +43,13 @@ const read = (title: string, text = '', more: Record<string, string | null> = {}
   readPosting({ employer: 'Acme Aerospace', title, location: 'Austin, TX', text, ...more }, vocab);
 const career = (title: string, text = '', more: Record<string, string | null> = {}) => read(title, text, more).career?.title ?? null;
 const names = (r: Reading) => r.skills.map((s) => s.name);
+
+// The tool each make of a skill became (data/tools/tools.json, `from`): the gold set's labels were written
+// as makes, and a make of a skill is read as its tool.
+const toolsFile = JSON.parse(readFileSync(path.join(root, 'data/tools/tools.json'), 'utf8')) as { tools: { name: string; from: { skill: string; make: string }[] }[] };
+const TOOL_OF = new Map(toolsFile.tools.flatMap((tool) => tool.from.map((pair) => [`${pair.skill}|${pair.make}`, tool.name] as const)));
+const toolOf = (skill: string, make: string) => TOOL_OF.get(`${skill}|${make}`) ?? make;
+const said = (r: Reading) => r.tools.map((t) => `${t.tool}>${t.skill}`);
 
 const MACHINING = 'Responsibilities:\n- Set up and operate CNC mills and lathes\n- Read blueprints and GD&T\nQualifications:\n- 3+ years of CNC machining experience';
 
@@ -528,7 +535,7 @@ test('the places the work is at, from the field as each feed writes it', () => {
   assert.deepEqual(places('', 'Welder (Plant City, FL)', ''), ['Plant City, FL']);
 });
 
-// --- Skills and makes ------------------------------------------------------------
+// --- Skills and tools ------------------------------------------------------------
 
 test('an other name that names a subject wider than its skill needs a neighbour', () => {
   // "Injection Molding" is another name of Injection Molding Machine Operation: right for a person's
@@ -538,7 +545,7 @@ test('an other name that names a subject wider than its skill needs a neighbour'
   // On the career's own path the same words are the skill.
   const operator = read('Injection Molding Operator', 'Requirements:\n- Two years of injection molding');
   assert.ok(names(operator).includes('Injection Molding Machine Operation'));
-  // So are they beside a make of the skill.
+  // So are they beside a tool of the skill.
   const maker = read('Mechanical Engineer', 'Requirements:\n- Injection molding on Engel and Arburg presses');
   assert.ok(names(maker).includes('Injection Molding Machine Operation'));
   // A name that leaves out only the doing, or one side of an "and", is the skill anywhere.
@@ -582,35 +589,57 @@ test('a skill is read from what the posting asks, not from what it says about th
   assert.deepEqual(names(r), []);
 });
 
-test('a make goes to the skill the posting names, else to the one on the career\'s path, else nowhere', () => {
-  // "Haas" is a make of four skills. Alone, under a career whose path has none of them: nothing.
+test('a tool goes to the skill the posting names, else to the one on the career\'s path, else nowhere', () => {
+  // "Haas" names a tool of four skills. Alone, under a career whose path has none of them: nothing.
   const alone = read('Welder', 'Requirements:\n- Experience with Haas machines');
-  assert.deepEqual(alone.makes, []);
+  assert.deepEqual(alone.tools, []);
   assert.deepEqual(names(alone), []);
   // With the skill named.
   const named = read('CNC Machinist', 'Requirements:\n- Experience with Haas machines\n- CNC milling of aluminum');
-  assert.deepEqual(named.makes.map((m) => `${m.make}>${m.skill}`), ['Haas>CNC Milling']);
-  // On a path that has several of its skills the make alone does not say which.
-  assert.deepEqual(read('CNC Machinist', 'Requirements:\n- Experience with Haas machines').makes, []);
-  // One of its skills on the path: that one, and the skill is named by the make.
+  assert.deepEqual(said(named), ['Haas CNC machines>CNC Milling']);
+  // On a path that has several of its skills the tool alone does not say which.
+  assert.deepEqual(read('CNC Machinist', 'Requirements:\n- Experience with Haas machines').tools, []);
+  // One of its skills on the path: that one, and the skill is named by the tool.
   const pathed = read('CNC Programmer', 'Requirements:\n- Experience with Renishaw probes');
-  assert.deepEqual(pathed.makes.map((m) => `${m.make}>${m.skill}`), ['Renishaw>On-Machine Probing']);
-  assert.deepEqual(pathed.skills, [{ name: 'On-Machine Probing', on: 'Renishaw' }]);
-  // The maker's name before its product is not a second make; an everyday word is not a make.
+  assert.deepEqual(said(pathed), ['Renishaw probes>On-Machine Probing']);
+  assert.deepEqual(pathed.skills, [{ name: 'On-Machine Probing', on: 'Renishaw probes' }]);
+  // The maker's name before its product is not a second tool; an everyday word is not a tool.
   const nx = read('Mechanical Engineer', 'Requirements:\n- 3D CAD in Siemens NX; upkeep of the model library; doors and closures');
-  assert.deepEqual(nx.makes.map((m) => `${m.make}>${m.skill}`), ['NX>3D CAD Modeling']);
-  // The employer's own name is not a make of its skills.
+  assert.deepEqual(said(nx), [`${toolOf('3D CAD Modeling', 'NX')}>3D CAD Modeling`]);
+  // The employer's own name is not a tool of its skills.
   const own = readPosting({ employer: 'Panasonic Energy', title: 'SMT Line Operator', location: 'Sparks, NV', text: 'Requirements:\n- Pick and place programming on Panasonic and Fuji machines' }, vocab) as Reading;
-  assert.deepEqual(own.makes.map((m) => m.make), ['Fuji']);
+  assert.deepEqual(own.tools.map((t) => t.tool), [toolOf('Pick and Place Programming', 'Fuji')]);
+});
+
+test('a tool whose name is an English word is read only beside its skill, on its line, and never to open a sentence', () => {
+  // Star (Swiss-type lathes), Flow (waterjets), Then (dyeing machines): each named on the line of its skill, it is that tool.
+  const beside = read('CNC Machinist', 'Requirements:\n- Swiss-type machining on Citizen and Star lathes');
+  assert.ok(said(beside).includes('Star Swiss-type lathes>Swiss-Type Machining'), said(beside).join(', '));
+  const dyed = read('Dyeing and Finishing Operator', 'Requirements:\n- Textile dyeing on Then and Fong\'s jet machines');
+  assert.ok(dyed.career && said(dyed).includes('Then dyeing machines>Textile Dyeing'), said(dyed).join(', '));
+  // Alone, or on another line than its skill, or opening a sentence: nothing.
+  for (const text of [
+    'Requirements:\n- A star performer who goes with the flow\n- Swiss-type machining',
+    'Requirements:\n- Star. Swiss-type machining experience',
+    'Requirements:\n- Swiss-type machining\n- Star player on a growing team',
+    'Requirements:\n- Abrasive waterjet cutting. Flow of parts through the cell',
+    'Requirements:\n- Textile dyeing on jet machines. Then dry and inspect the fabric',
+  ]) {
+    const words = ['Star Swiss-type lathes', 'Flow waterjets', 'Then dyeing machines', 'Brown Machine thermoformers', 'Vega folder gluers', 'Atom leather cutting machines'];
+    for (const career of ['CNC Machinist', 'Laser Cutting Operator', 'Dyeing and Finishing Operator']) {
+      const r = read(career, text);
+      assert.deepEqual(r.tools.filter((t) => words.includes(t.tool)), [], `${career}: ${text}`);
+    }
+  }
 });
 
 test('words the catalogue does not have are kept for its next pass, a few per posting', () => {
   const r = read('CNC Machinist', 'Requirements:\n- Familiar with Fanuc controls and Mastercam; runs a ZoomTRAK and writes QFD reports\n- Experience with Rexford-Hall drives');
   assert.deepEqual(r.unknown.map((u) => u.phrase), ['ZoomTRAK', 'QFD', 'Rexford-Hall']);
-  // What the catalogue has since learned is read, not listed: a make, another name of a skill, and a skill of its own (APQP, 0070).
+  // What the catalogue has since learned is read, not listed: a tool, another name of a skill, and a skill of its own (APQP, 0070).
   const known = read('CNC Machinist', 'Requirements:\n- Familiar with Fanuc controls; runs a ProtoTRAK and writes RCCA and APQP reports');
   assert.deepEqual(known.unknown, []);
-  assert.ok(known.makes.some((m) => m.make === 'ProtoTRAK' && m.skill === 'CNC Control Operation'));
+  assert.ok(known.tools.some((t) => t.tool === toolOf('CNC Control Operation', 'ProtoTRAK') && t.skill === 'CNC Control Operation'));
   assert.ok(known.skills.some((k) => k.name === 'Root Cause Analysis' && k.on === 'RCCA'));
   assert.ok(known.skills.some((k) => k.name === 'Advanced Product Quality Planning' && k.on === 'APQP'));
   const many = read('CNC Machinist', `Requirements:\n- Experience with ${Array.from({ length: 20 }, (_, i) => `ZX${i}00A`).join(', ')}`);
@@ -721,7 +750,7 @@ test('a posting that is not kept carries nothing but its refusal', () => {
   assert.equal(r.career, null);
   assert.equal(r.level, null);
   assert.deepEqual(r.skills, []);
-  assert.deepEqual(r.makes, []);
+  assert.deepEqual(r.tools, []);
   assert.deepEqual(r.unknown, []);
   assert.equal(r.pay, null);
   // Reading is a function of the posting alone.
@@ -740,17 +769,18 @@ type Gold = {
 };
 const gold: Gold[] = JSON.parse(readFileSync(path.join(root, 'tests/fixtures/postings/gold.json'), 'utf8')).postings;
 
-// The labels name only makes the catalogue had when they were written. These three
+// The labels name makes, as the catalogue had them when they were written; each is scored as the tool that make
+// became (`toolOf`, data/tools/tools.json). The labels name only makes the catalogue had when they were written. These three
 // were added since (0058) and are read from labelled lines that plainly name them
 // ("Allen-Bradley/Rockwell and/or Siemens PLC platforms", "Proto Trak CNC mills"):
 // by the labels as frozen they would count as wrong (13 of 15 and 12 of 13 right), so
 // they are named here, counted neither way, and any other unlabelled make is wrong.
 // The two after them are standards, kept as makes of the skills they certify since 0097 (the owner's decision: soldering
 // stays a skill and J-STD-001 is equipment and standards), read from a labelled line that names both certifications.
-const MAKES_SINCE = [
-  '81 Allen-Bradley>PLC Troubleshooting', '81 Siemens>PLC Troubleshooting', '106 ProtoTRAK>CNC Control Operation',
-  '223 J-STD-001>Surface-Mount Soldering', '223 IPC-A-610>IPC-A-610 Workmanship Inspection',
-];
+const TOOLS_SINCE = [
+  ['81', 'Allen-Bradley', 'PLC Troubleshooting'], ['81', 'Siemens', 'PLC Troubleshooting'], ['106', 'ProtoTRAK', 'CNC Control Operation'],
+  ['223', 'J-STD-001', 'Surface-Mount Soldering'], ['223', 'IPC-A-610', 'IPC-A-610 Workmanship Inspection'],
+].map(([n, make, skill]) => `${n} ${toolOf(skill, make)}>${skill}`);
 // The same for skills. The labels name only skills the catalogue had when they were
 // written. The first was added since with the skills of the military careers (0059), the
 // rest with the trades of the industries the catalogue lacked (0070), and each is read
@@ -776,7 +806,7 @@ function score(split: 'tune' | 'held') {
   const s = {
     kept: 0, right: 0, wrong: [] as string[], notOurs: [] as string[], missed: 0,
     levelStated: 0, levelRight: 0, levelExtra: 0, places: 0, placesRight: 0,
-    skillTp: 0, skillFp: 0, skillFn: 0, makeTp: 0, makeFp: 0, makeFn: 0, makesSince: [] as string[], skillsSince: [] as string[],
+    skillTp: 0, skillFp: 0, skillFn: 0, toolTp: 0, toolFp: 0, toolFn: 0, toolsSince: [] as string[], skillsSince: [] as string[],
     stated: {} as Record<string, number>, correct: {} as Record<string, number>, extra: {} as Record<string, number>,
   };
   const fact = (name: string, want: string | undefined | null, got: string | null, same = (w: string, g: string | null) => w === g) => {
@@ -811,14 +841,13 @@ function score(split: 'tune' | 'held') {
       if (SKILLS_SINCE.includes(`${g.n} ${x.name}`)) s.skillsSince.push(`${g.n} ${x.name}`);
       else s.skillFp++;
     }
-    const made = new Set(r.makes.map((m) => `${m.make}>${m.skill}`));
-    const makesAllowed = new Set(g.asks.makes.flatMap((m) => m.any.map((sk) => `${m.make}>${sk}`)));
-    for (const m of g.asks.makes) if (!m.optional) { if (m.any.some((sk) => made.has(`${m.make}>${sk}`))) s.makeTp++; else s.makeFn++; }
-    for (const m of r.makes) {
-      const key = `${m.make}>${m.skill}`;
-      if (makesAllowed.has(key)) continue;
-      if (MAKES_SINCE.includes(`${g.n} ${key}`)) s.makesSince.push(`${g.n} ${key}`);
-      else s.makeFp++;
+    const made = new Set(said(r));
+    const toolsAllowed = new Set(g.asks.makes.flatMap((m) => m.any.map((sk) => `${toolOf(sk, m.make)}>${sk}`)));
+    for (const m of g.asks.makes) if (!m.optional) { if (m.any.some((sk) => made.has(`${toolOf(sk, m.make)}>${sk}`))) s.toolTp++; else s.toolFn++; }
+    for (const key of said(r)) {
+      if (toolsAllowed.has(key)) continue;
+      if (TOOLS_SINCE.includes(`${g.n} ${key}`)) s.toolsSince.push(`${g.n} ${key}`);
+      else s.toolFp++;
     }
     const q = g.asks.requirements;
     const R = r.requirements;
@@ -880,8 +909,8 @@ function score(split: 'tune' | 'held') {
 //   Engineer" because two careers' paths now share what its text names (Reliability or Product Reliability Engineer).
 //   A refusal is the safe side: no posting is given a wrong career and none that is not ours is kept.
 const FLOOR = {
-  held: { right: 73, missed: 10, skillPrecision: 0.89, skillRecall: 0.76, makePrecision: 1, makeRecall: 0.91, level: 36, places: 240, years: 14, education: 17, certifications: 2, clearance: 3, citizenship: 7, shift: 3, employmentType: 1, pay: 15 },
-  tune: { right: 90, missed: 6, skillPrecision: 0.95, skillRecall: 0.87, makePrecision: 1, makeRecall: 0.8, level: 39, places: 286, years: 22, education: 21, certifications: 2, clearance: 3, citizenship: 10, shift: 3, employmentType: 2, pay: 22 },
+  held: { right: 73, missed: 10, skillPrecision: 0.89, skillRecall: 0.76, toolPrecision: 1, toolRecall: 0.91, level: 36, places: 240, years: 14, education: 17, certifications: 2, clearance: 3, citizenship: 7, shift: 3, employmentType: 1, pay: 15 },
+  tune: { right: 90, missed: 6, skillPrecision: 0.95, skillRecall: 0.87, toolPrecision: 1, toolRecall: 0.8, level: 39, places: 286, years: 22, education: 21, certifications: 2, clearance: 3, citizenship: 10, shift: 3, employmentType: 2, pay: 22 },
 } as const;
 
 for (const split of ['held', 'tune'] as const) {
@@ -901,9 +930,9 @@ for (const split of ['held', 'tune'] as const) {
     const ratio = (a: number, b: number) => (a + b === 0 ? 1 : a / (a + b));
     assert.ok(ratio(s.skillTp, s.skillFp) >= floor.skillPrecision, `skills right: ${s.skillTp} of ${s.skillTp + s.skillFp}, floor ${floor.skillPrecision}`);
     assert.ok(ratio(s.skillTp, s.skillFn) >= floor.skillRecall, `skills found: ${s.skillTp} of ${s.skillTp + s.skillFn}, floor ${floor.skillRecall}`);
-    assert.ok(ratio(s.makeTp, s.makeFp) >= floor.makePrecision, `makes right: ${s.makeTp} of ${s.makeTp + s.makeFp}, floor ${floor.makePrecision}`);
-    assert.ok(ratio(s.makeTp, s.makeFn) >= floor.makeRecall, `makes found: ${s.makeTp} of ${s.makeTp + s.makeFn}, floor ${floor.makeRecall}`);
-    assert.deepEqual(s.makesSince, MAKES_SINCE.filter((m) => gold.some((g) => g.split === split && m.startsWith(`${g.n} `))), 'the makes added since the labels were written are read where the lines name them');
+    assert.ok(ratio(s.toolTp, s.toolFp) >= floor.toolPrecision, `tools right: ${s.toolTp} of ${s.toolTp + s.toolFp}, floor ${floor.toolPrecision}`);
+    assert.ok(ratio(s.toolTp, s.toolFn) >= floor.toolRecall, `tools found: ${s.toolTp} of ${s.toolTp + s.toolFn}, floor ${floor.toolRecall}`);
+    assert.deepEqual(s.toolsSince, TOOLS_SINCE.filter((m) => gold.some((g) => g.split === split && m.startsWith(`${g.n} `))), 'the tools added since the labels were written are read where the lines name them');
     assert.deepEqual(s.skillsSince, SKILLS_SINCE.filter((m) => gold.some((g) => g.split === split && m.startsWith(`${g.n} `))), 'the skills added since the labels were written are read where the lines name them');
     for (const name of ['years', 'education', 'certifications', 'clearance', 'citizenship', 'shift', 'employmentType', 'pay'] as const) {
       assert.ok((s.correct[name] ?? 0) >= floor[name], `${name} right when stated: ${s.correct[name] ?? 0}, was ${floor[name]}`);

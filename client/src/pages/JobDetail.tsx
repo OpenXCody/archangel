@@ -58,7 +58,7 @@ import { versionPath, versionTitle } from '@shared/versions';
  * 4. the skills, as the tree a career's page draws: the skills a posting
  *    names, or the ones the company chose for a job posted here. Nothing there
  *    asks anyone to sign in;
- * 5. the equipment the posting names, each make beside its skill;
+ * 5. the tools the posting names, each beside its skill;
  * 6. other open jobs for this career at this company, each by its own name,
  *    and at this factory.
  *

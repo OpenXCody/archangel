@@ -1,6 +1,7 @@
 // The reader's vocabulary, built once from the curated files in data/: the careers
 // and every name each goes by, their paths, the skills with their other names and
-// tools, and the makes. Nothing about a career, a skill or a make is written here:
+// tools, and the named tools they are run on (data/tools/tools.json). Nothing about a
+// career, a skill or a tool is written here:
 // a name the reader should know is added to those files.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -131,7 +132,7 @@ export function notOursWord(title, vocab) {
   return null;
 }
 
-// --- Skills and makes ----------------------------------------------------------
+// --- Skills and tools ----------------------------------------------------------
 
 // Words that say nothing by themselves. A skill's name cut down to one of these
 // is not a way to find the skill.
@@ -189,7 +190,7 @@ function distinctive(words) {
 function buildSkills(root) {
   const catalogue = json(root, 'data/skills/catalogue.json');
   const taxonomy = json(root, 'data/skills/taxonomy.json');
-  const makesFile = json(root, 'data/skills/makes.json');
+  const toolsFile = json(root, 'data/tools/tools.json');
   const skills = new Map();
   const group = new Map();
   for (const d of taxonomy.domains ?? []) for (const g of d.groups ?? []) for (const s of g.skills ?? []) group.set(s.name, { group: g.slug, domain: d.slug });
@@ -257,30 +258,50 @@ function buildSkills(root) {
     e.skills.sort((a, b) => order.get(a) - order.get(b));
   }
 
-  // Makes. A make is written as its makers write it; it belongs to one or more skills.
-  const makes = new Map();
-  for (const entry of makesFile.skills ?? []) {
-    if (!skills.has(entry.skill)) continue;
-    for (const make of entry.makes ?? []) {
-      const key = squashTerm(make);
-      let e = makes.get(key);
-      if (!e) { e = { key, make, skills: [], words: make.split(/\s+/).length }; makes.set(key, e); }
-      if (!e.skills.includes(entry.skill)) e.skills.push(entry.skill);
-    }
+  // Tools (data/tools/tools.json). A tool is read by its name and its other names,
+  // for each of its skills; and by the name of each make it was made from
+  // (data/skills/makes.json), for that make's skill only: "Siemens" beside a CNC
+  // control is Sinumerik, beside a PLC Siemens PLCs. A name is written as its makers
+  // write it, and stands for one tool of each skill: its name first, then its other
+  // names, then a make's name.
+  const tools = new Map();
+  const putTool = (text, skill, tool, rank) => {
+    if (!skills.has(skill)) return;
+    const key = squashTerm(text);
+    if (!key) return;
+    let e = tools.get(key);
+    if (!e) { e = { key, text, skills: [], toolOf: new Map(), rankOf: new Map(), words: text.split(/\s+/).length }; tools.set(key, e); }
+    const had = e.rankOf.get(skill);
+    if (had !== undefined && had <= rank) return;
+    if (!e.skills.includes(skill)) e.skills.push(skill);
+    e.toolOf.set(skill, tool);
+    e.rankOf.set(skill, rank);
+  };
+  for (const tool of toolsFile.tools ?? []) {
+    for (const skill of tool.skills ?? []) putTool(tool.name, skill, tool.name, 0);
+    for (const alias of tool.aliases ?? []) for (const skill of tool.skills ?? []) putTool(alias, skill, tool.name, 1);
+    for (const pair of tool.from ?? []) putTool(pair.make, pair.skill, tool.name, 2);
   }
-  for (const e of makes.values()) {
-    // A make that is an everyday word, or a few capitals, is only read as a make
-    // beside the skill it is a make of.
-    e.risky = e.words === 1 && (e.make.length <= 3 || EVERYDAY.has(e.make.toLowerCase()));
-    // A short make or an everyday word must be written as its maker writes it;
+  for (const e of tools.values()) {
+    delete e.rankOf;
+    // A name that is an everyday word, or a few capitals, is only read as a tool
+    // beside a skill of the tool's.
+    e.risky = e.words === 1 && (e.text.length <= 3 || EVERYDAY.has(e.text.toLowerCase()) || WORDS.has(e.text.toLowerCase()));
+    // A short name or an everyday word must be written as its maker writes it;
     // the rest only need their first letter capital ("ANSYS", "Matlab").
     e.exact = e.risky;
+    // An English word that is also a maker's name ("Then", "Star", "Flow") is a tool
+    // only on the line that names its skill, and never as the first word of a sentence.
+    e.word = e.words === 1 && WORDS.has(e.text.toLowerCase());
   }
-  return { skills, terms, makes, order };
+  return { skills, terms, tools, order };
 }
 
-// Makes whose names are also ordinary words or places.
+// Tools whose names are also ordinary words or places.
 const EVERYDAY = new Set(['doors', 'upkeep', 'gema', 'besi', 'atos', 'limble', 'calypso', 'tornos', 'ame', 'star', 'flow', 'citizen', 'carbon', 'arena', 'banner', 'nova', 'disco', 'sick', 'parker', 'wagner', 'python', 'waters', 'canon', 'fluke', 'plex', 'hesse', 'heller', 'ingersoll', 'eastman', 'gerber', 'fives', 'horiba', 'agilent', 'bruker', 'keysight', 'cohu', 'ferrum', 'angelus', 'krones', 'sidel', 'husky', 'engel', 'yamaha', 'kawasaki', 'mitsubishi', 'siemens', 'panasonic', 'nikon', 'omron', 'hexagon', 'leica', 'zeiss', 'instron', 'vector', 'empower', 'ignition', 'inventor', 'creo', 'allegro', 'pads', 'magics', 'modus']);
+
+// Tools whose names are plain English words: read only beside their skill, on its line, and never to open a sentence.
+const WORDS = new Set(['then', 'star', 'flow', 'atom', 'brown', 'vega', 'nova', 'arena', 'carbon', 'challenge', 'horizon', 'polar', 'triangle', 'alpine', 'canary', 'cobble', 'hunter', 'miller', 'ross', 'pegasus', 'brother', 'rhino', 'python', 'oracle', 'tableau', 'empower', 'ignition', 'inventor', 'endura', 'centura', 'cameo', 'fiery', 'rhapsody', 'banner', 'citizen', 'doors', 'magics', 'upkeep', 'velo', 'duplo', 'edwards', 'armstrong', 'anderson', 'irwin', 'myers', 'davis', 'summa', 'kluge', 'pall', 'lam', 'sick', 'disco', 'wagner', 'parker', 'fischer', 'waters', 'vector', 'canon', 'fluke', 'eastman', 'windchill', 'loctite']);
 
 /** Index squashed terms by their first two letters, longest first. */
 function index(entries) {
@@ -322,8 +343,8 @@ export function buildVocabulary(root) {
     terms: sk.terms,
     termIndex: index(sk.terms.values()),
     acronyms,
-    makes: sk.makes,
-    makeIndex: index(sk.makes.values()),
+    tools: sk.tools,
+    toolIndex: index(sk.tools.values()),
     categoryWords,
     ownWords,
   };

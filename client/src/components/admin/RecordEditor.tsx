@@ -12,7 +12,7 @@ import RecordPicker from './RecordPicker';
 import ConfirmDialog from '../layout/ConfirmDialog';
 import HistoryList, { attachedWords } from './HistoryList';
 import PathEditor from './PathEditor';
-import MakesEditor from './MakesEditor';
+import ToolsEditor from './ToolsEditor';
 import MarkEditor from './MarkEditor';
 import RecordForm from './RecordForm';
 import Picker from './Picker';
@@ -29,7 +29,7 @@ function movedWords(record: RecordView): string {
 }
 
 /**
- * One record, corrected in one place: its fields, a career's path, a skill's makes, merging
+ * One record, corrected in one place: its fields, a career's path, a skill's tools, merging
  * it into another (a factory: with another row of the same factory, side by
  * side), deleting it, and the history of what admins did to it.
  * Opened from Admin Tools, Records, or by Edit on the record's own page.
@@ -107,7 +107,7 @@ export default function RecordEditor({ kind, id }: { kind: RecordKind; id: strin
 
       {kind === 'career' && <PathEditor record={data} onChanged={() => record.refetch()} />}
 
-      {kind === 'skill' && <MakesEditor record={data} onChanged={() => record.refetch()} />}
+      {kind === 'skill' && <ToolsEditor record={data} onChanged={() => record.refetch()} />}
 
       {kind === 'factory' ? <PlantMergeSection record={data} /> : <MergeSection record={data} />}
 

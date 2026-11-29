@@ -80,14 +80,14 @@ export default function CareerVersionView({ data, at, head }: { data: Occupation
 
 function VersionPage({ data, version, head }: { data: OccupationDetail; version: Version; head: Head }) {
   // Marks and progress are a seeker's: a visitor, or someone here to hire, reads the same route without them.
-  const { marks, error: markError, ranMakes } = useSkillMarks();
+  const { marks, error: markError, ranTools } = useSkillMarks();
   const { data: account } = useAccount();
   const viewer = useViewer();
 
   const company = version.company;
   const standard = `/occupations/${data.id}`;
 
-  // The version's path: each skill with the makes the company runs, the person's own among them lit.
+  // The version's path: each skill with the tools the company runs, the person's own among them lit.
   const skills: PlacedSkill[] = useMemo(
     () =>
       version.skills.map((skill) => ({
@@ -99,9 +99,9 @@ function VersionPage({ data, version, head }: { data: OccupationDetail; version:
         howLearned: skill.howLearned,
         description: skill.description,
         added: skill.added,
-        makes: skill.makes.filter((make) => make.runs).map((make) => ({ name: make.name, lit: ranMakes.has(make.id) })),
+        tools: skill.tools.filter((tool) => tool.runs).map((tool) => ({ name: tool.name, lit: ranTools.has(tool.id) })),
       })),
-    [version.skills, ranMakes]
+    [version.skills, ranTools]
   );
 
   // The company's own people, and an admin, change it from here.

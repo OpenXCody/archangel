@@ -721,7 +721,7 @@ test('where the text costs a request it is asked for only postings whose title i
       career: /machinist/i.test(posting.title) ? { title: 'CNC Machinist', how: 'close', matched: posting.title } : null,
       level: null,
       places: ['Auburn', 'Algona'].filter((city) => posting.location.includes(city)).map((city) => ({ city, state: 'WA' })),
-      skills: [], makes: [], requirements: {}, pay: null, unknown: [],
+      skills: [], tools: [], requirements: {}, pay: null, unknown: [],
     }),
   };
   const entry = { slug: 'boeing', employer: 'Boeing', company: 'Boeing', system: 'workday', board: 'https://boeing.wd1.myworkdayjobs.com/wday/cxs/boeing/EXTERNAL_CAREERS' };
@@ -765,7 +765,7 @@ test('a staged reading whose career the catalogue has dropped is not taken as it
       career: kept.test(posting.title) ? { title: 'CNC Machinist', how: 'close', matched: posting.title } : null,
       level: null,
       places: ['Auburn', 'Algona'].filter((city) => posting.location.includes(city)).map((city) => ({ city, state: 'WA' })),
-      skills: [], makes: [], requirements: {}, pay: null, unknown: [],
+      skills: [], tools: [], requirements: {}, pay: null, unknown: [],
     }),
   });
   const entry = { slug: 'boeing', employer: 'Boeing', company: 'Boeing', system: 'workday', board: 'https://boeing.wd1.myworkdayjobs.com/wday/cxs/boeing/EXTERNAL_CAREERS' };

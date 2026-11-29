@@ -117,8 +117,8 @@ export interface JobSkill {
   required: boolean;
   /** True when the signed-in person holds it; always false when signed out. */
   held: boolean;
-  /** The makes of the skill the job names (the machines or software it is run on). */
-  makes?: { id: string; name: string }[];
+  /** The tools of the skill the job names (the machines, software or standards it is run on). */
+  tools?: { id: string; name: string; slug: string }[];
 }
 
 /** A skill on a job's page: its place in the taxonomy, and what this job and this reader say of it. */
@@ -136,8 +136,8 @@ export interface JobPathSkill {
   added: boolean;
   /** The signed-in reader holds it. */
   held: boolean;
-  /** The makes of the skill the job names. */
-  makes: { id: string; name: string }[];
+  /** The tools of the skill the job names. */
+  tools: { id: string; name: string; slug: string }[];
 }
 
 /**
@@ -176,6 +176,8 @@ export interface JobFilters {
   factoryId?: string;
   /** The jobs that ask for a skill. */
   skillId?: string;
+  /** The jobs whose posting names a tool. */
+  toolId?: string;
   /** "latitude,longitude": only jobs within `within` miles of the point, nearest first. */
   near?: string;
   /** Miles; 50 when left out. */

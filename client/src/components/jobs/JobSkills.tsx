@@ -1,4 +1,5 @@
 import type { JobDetail, JobPath, JobPathSkill } from '../../lib/jobs';
+import { toolPath } from '../../lib/tools';
 import { jobSkillParts } from '../../lib/jobSkills';
 import { DetailSection, RecordList, RecordRow } from '../layout/Page';
 import type { SkillMarks } from '../path/model';
@@ -21,8 +22,8 @@ import { SkillGroups } from '../route/SkillGroups';
  *
  * A job a company posted here by hand shows the skills it chose, as the same
  * tree.
- * The equipment a posting names follows in its own section, each make beside
- * its skill.
+ * The tools a posting names follow in their own section, each a row that
+ * opens the tool's page, with the skill it was named for.
  *
  * The page is read, not worked on: a seeker's held skills carry the product's
  * tick and the heading says how many they hold, and nothing here is a control. Skills are marked on Profile. A visitor reads the
@@ -61,35 +62,30 @@ export default function JobSkills({ job, path, forApplicant }: JobSkillsProps) {
   if (path.skills.length === 0 && path.alsoNamed.length === 0) return null;
 
   const part = { job, path, marks };
-  // The equipment the posting names: a skill's makes on one row, beside the skill they are makes of.
-  const equipment = path.skills.concat(path.alsoNamed).filter((skill) => skill.makes.length > 0);
+  // The tools the posting names: each on its own row, beside the skill it was named for.
+  const named = path.skills.concat(path.alsoNamed).flatMap((skill) => skill.tools.map((tool) => ({ tool, skill })));
 
   return (
     <>
       {path.of === 'job' ? <ChosenSkills {...part} /> : <PostingSkills {...part} />}
 
-      {equipment.length > 0 && (
-        <DetailSection id="equipment" title="Equipment" className={jobSectionClass} description="The machines and software the posting names.">
-          <RecordList data-job-equipment="">
-            {equipment.map((skill) => (
-              <RecordRow
-                key={skill.id}
-                to={`/skills/${skill.id}`}
-                title={skill.makes.map((make, index) => {
-                  // For a seeker, a make they have run stands in full ink among the rest.
-                  const lit = Boolean(marks) && found.ranMakes.has(make.id);
-                  return (
-                    <span key={make.id}>
-                      {index > 0 && <span className={marks ? 'text-text-2' : undefined}>, </span>}
-                      <span data-make={lit ? 'lit' : ''} className={marks ? (lit ? 'font-medium text-text-1' : 'text-text-2') : undefined}>
-                        {make.name}
-                      </span>
-                    </span>
-                  );
-                })}
-                subtitle={skill.name}
-              />
-            ))}
+      {named.length > 0 && (
+        <DetailSection id="tools" title="Tools" className={jobSectionClass} description="The tools the posting names.">
+          <RecordList data-job-tools="">
+            {named.map(({ tool, skill }) => {
+              // For a seeker, a tool they have run stands in full ink among the rest.
+              const lit = Boolean(marks) && found.ranTools.has(tool.id);
+              return (
+                <RecordRow
+                  key={`${skill.id}:${tool.id}`}
+                  to={toolPath(tool)}
+                  title={tool.name}
+                  quiet={Boolean(marks) && !lit}
+                  subtitle={skill.name}
+                  data-tool={lit ? 'lit' : ''}
+                />
+              );
+            })}
           </RecordList>
         </DetailSection>
       )}
@@ -119,7 +115,7 @@ function PostingSkills({ job, path, marks }: PartProps) {
   const named = new Set(own.map((skill) => skill.id));
   // The career's whole path in the route's order, then what the posting names beyond it; a named skill says so
   // under its name, and its group arrives open.
-  const all = path.skills.concat(path.alsoNamed).map((skill) => ({ ...skill, added: undefined, makes: undefined, note: named.has(skill.id) ? IN_POSTING : null }));
+  const all = path.skills.concat(path.alsoNamed).map((skill) => ({ ...skill, added: undefined, tools: undefined, note: named.has(skill.id) ? IN_POSTING : null }));
   if (all.length === 0) return null;
   return (
     <div className="[&>section]:mt-10" data-job-path={path.of} data-job-own="">
@@ -141,7 +137,7 @@ function secondLine(skill: JobPathSkill): string | null {
  */
 function ChosenSkills({ job, path, marks }: PartProps) {
   // "Added" is said in the second line with "Optional", so the tree is not asked to say it again.
-  const chosen = path.skills.map((skill) => ({ ...skill, added: undefined, makes: undefined, note: secondLine(skill) }));
+  const chosen = path.skills.map((skill) => ({ ...skill, added: undefined, tools: undefined, note: secondLine(skill) }));
   return (
     <div className="[&>section]:mt-10" data-job-path={path.of}>
       <SkillGroups skills={chosen} marks={marks} keepAs={`job ${job.id}`} />

@@ -11,11 +11,11 @@ import type { Place } from '../../lib/geocode';
  * does when chosen differs: the header opens its page, the map shows it.
  */
 
-type SearchGroupId = 'regions' | 'industries' | 'companies' | 'factories' | 'occupations' | 'skills' | 'jobs' | 'places';
+type SearchGroupId = 'regions' | 'industries' | 'companies' | 'factories' | 'occupations' | 'skills' | 'tools' | 'jobs' | 'places';
 
 /**
  * The groups, widest thing first: a state, an industry, a company, a factory,
- * a career, a skill, then one open job. Places are towns, counties and ZIP
+ * a career, a skill, a tool, then one open job. Places are towns, counties and ZIP
  * codes from the geocoder, which only the map asks: they arrive a moment
  * after everything else, so they come last.
  */
@@ -26,6 +26,7 @@ const SEARCH_GROUPS: { id: SearchGroupId; heading: string }[] = [
   { id: 'factories', heading: 'Factories' },
   { id: 'occupations', heading: 'Careers' },
   { id: 'skills', heading: 'Skills' },
+  { id: 'tools', heading: 'Tools' },
   { id: 'jobs', heading: 'Jobs' },
   { id: 'places', heading: 'Places' },
 ];
@@ -41,7 +42,7 @@ export type SearchRow = { key: string; title: string; subtitle?: string; score: 
   | { kind: 'state'; code: string }
   | { kind: 'industry'; slug: string }
   | { kind: 'company'; id: string; domain: string | null }
-  | { kind: 'factory' | 'occupation' | 'skill'; id: string }
+  | { kind: 'factory' | 'occupation' | 'skill' | 'tool'; id: string }
   /** A job opens at its own address, which the search gives (`jobPath` in shared/jobs.ts). */
   | { kind: 'job'; id: string; href?: string }
   | { kind: 'place'; place: Place }
@@ -132,6 +133,14 @@ export function recordRows(results: SearchResults | undefined, query: string): P
     skills: found.skills.items.map((item) => ({
       kind: 'skill',
       key: `skill-${item.id}`,
+      id: item.id,
+      title: item.name,
+      subtitle: item.subtitle || undefined,
+      score: scored(item.name),
+    })),
+    tools: (found.tools?.items ?? []).map((item) => ({
+      kind: 'tool',
+      key: `tool-${item.id}`,
       id: item.id,
       title: item.name,
       subtitle: item.subtitle || undefined,

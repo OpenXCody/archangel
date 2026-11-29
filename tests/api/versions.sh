@@ -29,7 +29,8 @@ cleanup() {
     DELETE FROM companies WHERE name LIKE 'E2E Versions %';
     DELETE FROM occupations WHERE title LIKE 'E2E Versions %';
     DELETE FROM record_merges WHERE from_name LIKE 'E2E Versions %';
-    DELETE FROM skills WHERE name LIKE 'E2E Versions %';" >/dev/null
+    DELETE FROM skills WHERE name LIKE 'E2E Versions %';
+    DELETE FROM tools WHERE name LIKE 'E2E Versions %';" >/dev/null
 }
 cleanup
 trap 'cleanup; rm -rf "$D"' EXIT
@@ -48,7 +49,9 @@ AID=$(uid admin); MID=$(uid member)
 
 GRP=$(sql "SELECT slug FROM skill_groups ORDER BY slug LIMIT 1")
 skill() { req a POST /skills "{\"name\":\"$REC Skill $1\",\"group\":\"$GRP\",\"level\":${2:-2}}" | j id; }
-make() { req a POST /skills/$1/makes "{\"name\":\"$2\"}" | j id; }
+tool() { req a POST /skills/$1/tools "{\"name\":\"$REC $2\",\"kind\":\"machine\"}" | j id; }
+# A tool a version runs, for one skill.
+tp() { printf '{"skillId":"%s","toolId":"%s"}' "$1" "$2"; }
 career() { req a POST /occupations "{\"title\":\"$REC $1\"}" | j id; }
 company() { req a POST /companies "{\"name\":\"$REC $1\"}" | j id; }
 path_is() { req a PUT /occupations/$1/path "{\"skills\":[$2],\"replace\":true,\"status\":\"approved\"}" >/dev/null; }
@@ -56,7 +59,7 @@ sk() { printf '{"skillId":"%s"}' "$1"; }
 
 # Six skills: 01 to 04 are the standard path, 05 is one a company adds, 06 joins the standard later.
 S1=$(skill 01 1); S2=$(skill 02); S3=$(skill 03); S4=$(skill 04); S5=$(skill 05); S6=$(skill 06 3)
-M1=$(make $S1 "Mazak"); M2A=$(make $S2 "Haas"); M2B=$(make $S2 "Okuma"); M5=$(make $S5 "Fanuc"); M6=$(make $S6 "Siemens")
+M1=$(tool $S1 "Mazak"); M2A=$(tool $S2 "Haas"); M2B=$(tool $S2 "Okuma"); M5=$(tool $S5 "Fanuc"); M6=$(tool $S6 "Siemens")
 O=$(career "Operator"); O2=$(career "Technician"); O3=$(career "Specialist")
 path_is $O "$(sk $S1),$(sk $S2),$(sk $S3),$(sk $S4)"
 path_is $O2 "$(sk $S1),$(sk $S6)"
@@ -68,7 +71,7 @@ expect "the standard path has four skills"         4 "$(req anon GET /occupation
 
 V="/companies/$CA/careers"
 names() { j "$1.map((s) => s.name.replace('$REC Skill ', '')).join(',')"; }
-runs() { j "skills.flatMap((s) => s.makes.filter((m) => m.runs).map((m) => s.name.replace('$REC Skill ', '') + ':' + m.name)).join(',')"; }
+runs() { j "skills.flatMap((s) => s.tools.filter((m) => m.runs).map((m) => s.name.replace('$REC Skill ', '') + ':' + m.name.replace('$REC ', ''))).join(',')"; }
 stored() { sql "SELECT COALESCE(string_agg(replace(s.name, '$REC Skill ', '') || ':' || x.change, ',' ORDER BY s.name), '') FROM company_career_skills x INNER JOIN company_careers cc ON cc.id = x.company_career_id INNER JOIN skills s ON s.id = x.skill_id WHERE cc.company_id = '$1' AND cc.occupation_id = '$2'"; }
 version_lines() { sql "SELECT COUNT(*) FROM audit_log WHERE record_id = '$1' AND action LIKE 'career version%'"; }
 
@@ -104,10 +107,10 @@ expect "it starts as the standard path"            "01,02,03,04|" "$(printf '%s'
 expect "each skill with its place"                 "1 $GRP" "$(printf '%s' "$OUT" | j 'skills[0].level + " " + o.skills[0].group.slug')"
 expect "one version by the company's slug is the one by its id" "$(req anon GET $V/$O | j 'title + " " + o.skills.length')" "$(req anon GET /companies/e2e-versions-$RUN/careers/$O | j 'title + " " + o.skills.length')"
 expect "and the list by slug has it"               1 "$(req anon GET /companies/e2e-versions-$RUN/careers | j versions.length)"
-expect "and its makes, none run yet"               "Haas:false,Okuma:false" "$(printf '%s' "$OUT" | j 'skills[1].makes.map((m) => m.name + ":" + m.runs).join(",")')"
+expect "and its tools, none run yet"               "Haas:false,Okuma:false" "$(printf '%s' "$OUT" | j "skills[1].tools.map((m) => m.name.replace('$REC ', '') + ':' + m.runs).join(',')")"
 OUT=$(req m POST $V "{\"occupationId\":\"$O\"}")
 check "the same career again"                      409 "$OUT" "\"existing\":{\"companyId\":\"$CA\",\"occupationId\":\"$O\""
-expect "a version with no changes is one"          "0 0 0" "$(req anon GET $V | j 'versions.length === 1 && [o.versions[0].added, o.versions[0].leftOut, o.versions[0].makes.length].join(" ")')"
+expect "a version with no changes is one"          "0 0 0" "$(req anon GET $V | j 'versions.length === 1 && [o.versions[0].added, o.versions[0].leftOut, o.versions[0].tools.length].join(" ")')"
 expect "who wrote it is on the version"            "$MID $MID" "$(sql "SELECT created_by || ' ' || updated_by FROM company_careers WHERE company_id='$CA' AND occupation_id='$O'")"
 expect "a member's write is not in the audit log"  0 "$(version_lines $CA)"
 
@@ -116,17 +119,17 @@ check "401 change, signed out"                     401 "$(req anon PUT $V/$O "{\
 check "403 change, no tie to the company"          403 "$(req p PUT $V/$O "{\"leftOut\":[\"$S1\"]}")"
 check "403 change, a member of another company"    403 "$(req o PUT $V/$O "{\"leftOut\":[\"$S1\"]}")"
 check "a version that is not there"                404 "$(req m PUT $V/$O2 "{\"leftOut\":[\"$S1\"]}")"
-OUT=$(req m PUT $V/$O "{\"leftOut\":[\"$S1\"],\"added\":[\"$S5\"],\"makes\":[\"$M2A\",\"$M5\"]}")
-check "a member leaves one out, adds one, says two makes" 200 "$OUT"
+OUT=$(req m PUT $V/$O "{\"leftOut\":[\"$S1\"],\"added\":[\"$S5\"],\"tools\":[$(tp $S2 $M2A),$(tp $S5 $M5)]}")
+check "a member leaves one out, adds one, says two tools" 200 "$OUT"
 expect "the path is the standard with the changes" "02,03,04,05|01" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | names leftOut)"
 expect "the addition says it is one"               "02:false,03:false,04:false,05:true" "$(printf '%s' "$OUT" | j "skills.map((s) => s.name.replace('$REC Skill ', '') + ':' + s.added).join(',')")"
-expect "and the makes it runs"                     "02:Haas,05:Fanuc" "$(printf '%s' "$OUT" | runs)"
+expect "and the tools it runs"                     "02:Haas,05:Fanuc" "$(printf '%s' "$OUT" | runs)"
 OUT=$(req anon GET $V/$O)
 check "anyone reads it, signed out"                200 "$OUT" '"jobs":\[\]'
 expect "as it was saved"                           "02,03,04,05|01|02:Haas,05:Fanuc" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | names leftOut)|$(printf '%s' "$OUT" | runs)"
 expect "every skill has its place among them all"  "0,1,2,3,4" "$(printf '%s' "$OUT" | j 'skills.concat(o.leftOut).map((s) => s.order).sort().join(",")')"
 OUT=$(req anon GET $V)
-expect "the company's list says how it differs"    "1 1 Haas,Fanuc" "$(printf '%s' "$OUT" | j 'versions[0].added + " " + o.versions[0].leftOut + " " + o.versions[0].makes.join(",")')"
+expect "the company's list says how it differs"    "1 1 Haas,Fanuc" "$(printf '%s' "$OUT" | j "versions[0].added + ' ' + o.versions[0].leftOut + ' ' + o.versions[0].tools.map((t) => t.replace('$REC ', '')).join(',')")"
 expect "the career lists the company"              "$CA 1 1" "$(req anon GET /occupations/$O/versions | j 'versions.map((v) => [v.company.id, v.added, v.leftOut].join(" ")).join("|")')"
 expect "so does the career's own answer"           "$REC Alpha Corp" "$(req anon GET /occupations/$O | j 'versions[0].company.name')"
 expect "and the company's own answer its careers"  "$REC Operator" "$(req anon GET /companies/$CA | j 'versions[0].occupation.title')"
@@ -143,25 +146,25 @@ check "added that is not a list"                   400 "$(req m PUT $V/$O "{\"ad
 check "a skill that is not there cannot be added"  400 "$(req m PUT $V/$O "{\"added\":[\"$NOBODY\"]}")" '"field":"added"'
 MANY=$(node -e "console.log(JSON.stringify(Array.from({length: 41}, (_, i) => '00000000-0000-4000-8000-' + String(i + 1).padStart(12, '0'))))")
 check "nor 41 at once"                             400 "$(req m PUT $V/$O "{\"added\":$MANY}")" '"field":"added"'
-check "makes that are not a list"                  400 "$(req m PUT $V/$O "{\"makes\":\"$M2A\"}")" '"field":"makes"'
-check "a make that is not there"                   400 "$(req m PUT $V/$O "{\"makes\":[\"$NOBODY\"]}")" '"field":"makes"'
-check "a make of a skill that is not on the path"  400 "$(req m PUT $V/$O "{\"makes\":[\"$M6\"]}")" '"field":"makes"'
-check "a make of a skill that is left out"         400 "$(req m PUT $V/$O "{\"makes\":[\"$M1\"]}")" '"field":"makes"'
-check "a make of a skill left out in the same save" 400 "$(req m PUT $V/$O "{\"leftOut\":[\"$S1\",\"$S2\"],\"makes\":[\"$M2A\"]}")" '"field":"makes"'
+check "tools that are not a list"                  400 "$(req m PUT $V/$O "{\"tools\":\"$M2A\"}")" '"field":"tools"'
+check "a tool that is not there"                   400 "$(req m PUT $V/$O "{\"tools\":[$(tp $S2 $NOBODY)]}")" '"field":"tools"'
+check "a tool of a skill that is not on the path"  400 "$(req m PUT $V/$O "{\"tools\":[$(tp $S6 $M6)]}")" '"field":"tools"'
+check "a tool of a skill that is left out"         400 "$(req m PUT $V/$O "{\"tools\":[$(tp $S1 $M1)]}")" '"field":"tools"'
+check "a tool of a skill left out in the same save" 400 "$(req m PUT $V/$O "{\"leftOut\":[\"$S1\",\"$S2\"],\"tools\":[$(tp $S2 $M2A)]}")" '"field":"tools"'
 OUT=$(req anon GET $V/$O)
 expect "a refused change changed nothing"          "02,03,04,05|01|02:Haas,05:Fanuc" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | names leftOut)|$(printf '%s' "$OUT" | runs)"
 
-OUT=$(req m PUT $V/$O "{\"makes\":[\"$M2A\",\"$M2B\",\"$M5\"]}")
+OUT=$(req m PUT $V/$O "{\"tools\":[$(tp $S2 $M2A),$(tp $S2 $M2B),$(tp $S5 $M5)]}")
 expect "one list sent leaves the others as they are" "02,03,04,05|01|02:Haas,02:Okuma,05:Fanuc" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | names leftOut)|$(printf '%s' "$OUT" | runs)"
 OUT=$(req m PUT $V/$O "{\"added\":[\"$S5\",\"$S2\"]}")
 check "adding a skill the standard has"            200 "$OUT"
 expect "stores no addition for it"                 "01:left_out,05:added" "$(stored $CA $O)"
 OUT=$(req m PUT $V/$O '{"added":[]}')
-expect "a skill that leaves the path takes its makes" "02,03,04|02:Haas,02:Okuma" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | runs)"
-expect "in the database too"                       0 "$(sql "SELECT COUNT(*) FROM company_career_makes WHERE skill_id = '$S5'")"
-OUT=$(req m PUT $V/$O "{\"leftOut\":[],\"makes\":[\"$M1\",\"$M2A\"]}")
-expect "a skill put back can run its makes"        "01,02,03,04||01:Mazak,02:Haas" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | names leftOut)|$(printf '%s' "$OUT" | runs)"
-OUT=$(req m PUT $V/$O "{\"leftOut\":[\"$S1\"],\"added\":[\"$S5\"],\"makes\":[\"$M2A\",\"$M2B\",\"$M5\"]}")
+expect "a skill that leaves the path takes its tools" "02,03,04|02:Haas,02:Okuma" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | runs)"
+expect "in the database too"                       0 "$(sql "SELECT COUNT(*) FROM company_career_tools WHERE skill_id = '$S5'")"
+OUT=$(req m PUT $V/$O "{\"leftOut\":[],\"tools\":[$(tp $S1 $M1),$(tp $S2 $M2A)]}")
+expect "a skill put back can run its tools"        "01,02,03,04||01:Mazak,02:Haas" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | names leftOut)|$(printf '%s' "$OUT" | runs)"
+OUT=$(req m PUT $V/$O "{\"leftOut\":[\"$S1\"],\"added\":[\"$S5\"],\"tools\":[$(tp $S2 $M2A),$(tp $S2 $M2B),$(tp $S5 $M5)]}")
 expect "and the version is set as a whole again"   "02,03,04,05|01|02:Haas,02:Okuma,05:Fanuc" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | names leftOut)|$(printf '%s' "$OUT" | runs)"
 expect "still nothing in the audit log"            0 "$(version_lines $CA)"
 
@@ -179,10 +182,10 @@ expect "the version is still the member's, last changed by the admin" "member $A
 OUT=$(req a POST /companies/$CB/careers "{\"occupationId\":\"$O2\"}")
 check "an admin adds a version for a company they are not in" 201 "$OUT" '"origin":"admin"'
 expect "and that is on record"                     "career version added" "$(req a GET "/admin/audit?kind=company&record=$CB" | j 'entries[0].action')"
-check "an admin's change to it"                    200 "$(req a PUT /companies/$CB/careers/$O2 "{\"leftOut\":[\"$S1\"],\"makes\":[\"$M6\"]}")"
+check "an admin's change to it"                    200 "$(req a PUT /companies/$CB/careers/$O2 "{\"leftOut\":[\"$S1\"],\"tools\":[$(tp $S6 $M6)]}")"
 check "the admin deletes it"                       200 "$(req a DELETE /companies/$CB/careers/$O2)" '"ok":true'
 OUT=$(req a GET "/admin/audit?kind=company&record=$CB")
-expect "and the line says what it held"            "career version deleted|$REC Skill 01|$REC Skill 06: Siemens" "$(printf '%s' "$OUT" | j 'entries[0].action + "|" + o.entries[0].detail.leavesOut.join(",") + "|" + o.entries[0].detail.runs.join(",")')"
+expect "and the line says what it held"            "career version deleted|$REC Skill 01|$REC Skill 06: $REC Siemens" "$(printf '%s' "$OUT" | j 'entries[0].action + "|" + o.entries[0].detail.leavesOut.join(",") + "|" + o.entries[0].detail.runs.join(",")')"
 check "the member of that company adds it again"   201 "$(req o POST /companies/$CB/careers "{\"occupationId\":\"$O2\"}")" '"origin":"member"'
 
 # --- The version follows the standard ---------------------------------------------
@@ -206,7 +209,7 @@ expect "drops the change that no longer applies"   "03:left_out,05:added" "$(sto
 path_is $O "$(sk $S2),$(sk $S3),$(sk $S4),$(sk $S5),$(sk $S6)"
 OUT=$(req anon GET $V/$O)
 expect "a skill the standard takes up is no longer an addition" "02,04,05,06|false|0" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | j "skills.find((s) => s.id === '$S5').added")|$(req anon GET $V | j 'versions[0].added')"
-expect "and its makes stay"                        "02:Haas,02:Okuma,05:Fanuc" "$(printf '%s' "$OUT" | runs)"
+expect "and its tools stay"                        "02:Haas,02:Okuma,05:Fanuc" "$(printf '%s' "$OUT" | runs)"
 path_is $O "$(sk $S2),$(sk $S3),$(sk $S4),$(sk $S6)"
 expect "dropped from the standard again, the company still adds it" true "$(req anon GET $V/$O | j "skills.find((s) => s.id === '$S5').added")"
 # A standard path deleted and written again (as a migration might) touches no version.
@@ -229,26 +232,26 @@ OUT=$(req anon GET /jobs/$JOB2)
 check "a job for a career the company has no version of" 200 "$OUT" '"hasVersion":false'
 expect "takes the standard's"                      "01,06" "$(printf '%s' "$OUT" | j "skills.map((s) => s.name.replace('$REC Skill ', '')).sort().join(',')")"
 
-# --- A merge of skills carries a version's changes and makes ---------------------------
+# --- A merge of skills carries a version's changes and tools ---------------------------
 # The standard is 02 03 04 06; the version leaves out 03, adds 05 (Fanuc), runs 02:Haas, 02:Okuma.
-# 1. The added skill is merged into one that is on no path: the addition and its make go with it.
+# 1. The added skill is merged into one that is on no path: the addition and its tool go with it.
 S7=$(skill 07)
 check "merge the added skill into another"         200 "$(req a POST /admin/records/skill/$S5/merge "{\"into\":\"$S7\"}")"
 OUT=$(req anon GET $V/$O)
 expect "the version adds the kept skill"           "02,04,07,06|true" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | j "skills.find((s) => s.id === '$S7').added")"
-expect "and runs the make that moved with it"      "02:Haas,02:Okuma,07:Fanuc" "$(printf '%s' "$OUT" | runs)"
+expect "and runs the tool that moved with it"      "02:Haas,02:Okuma,07:Fanuc" "$(printf '%s' "$OUT" | runs)"
 # 2. The left-out skill is merged into one that is on no path: the standard takes the kept skill, still left out.
 S8=$(skill 08)
 check "merge the left-out skill into another"      200 "$(req a POST /admin/records/skill/$S3/merge "{\"into\":\"$S8\"}")"
 OUT=$(req anon GET $V/$O)
 expect "the kept skill is on the standard"         "02,04,08,06" "$(req anon GET /occupations/$O | names skills)"
 expect "and left out of the version"               "02,04,07,06|08" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | names leftOut)"
-# 3. A skill whose makes are run is merged into one that already has a make of the same name.
-S9=$(skill 09); M9=$(make $S9 "HAAS")
-check "merge a skill with makes into one that has one of them" 200 "$(req a POST /admin/records/skill/$S2/merge "{\"into\":\"$S9\"}")"
+# 3. A skill whose tools are run is merged into one that already has one of those tools.
+S9=$(skill 09); req a POST /skills/$S9/tools "{\"toolId\":\"$M2A\"}" >/dev/null
+check "merge a skill with tools into one that has one of them" 200 "$(req a POST /admin/records/skill/$S2/merge "{\"into\":\"$S9\"}")"
 OUT=$(req anon GET $V/$O)
-expect "the makes are the kept skill's: its own, and the one that moved" "HAAS:true,Okuma:true" "$(printf '%s' "$OUT" | j "skills.find((s) => s.id === '$S9').makes.map((m) => m.name + ':' + m.runs).join(',')")"
-expect "run under the kept skill's own make"       1 "$(sql "SELECT COUNT(*) FROM company_career_makes WHERE make_id = '$M9'")"
+expect "the tools are the kept skill's: its own, and the one that moved" "Haas:true,Okuma:true" "$(printf '%s' "$OUT" | j "skills.find((s) => s.id === '$S9').tools.map((m) => m.name.replace('$REC ', '') + ':' + m.runs).join(',')")"
+expect "run under the kept skill's own pair"       1 "$(sql "SELECT COUNT(*) FROM company_career_tools WHERE tool_id = '$M2A' AND skill_id = '$S9'")"
 # 4. A skill left out is merged into one the version keeps: the kept skill stays on the path.
 S10=$(skill 10)
 req a PUT /occupations/$O/path "{\"skills\":[$(sk $S10)]}" >/dev/null

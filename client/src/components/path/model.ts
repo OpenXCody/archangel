@@ -11,21 +11,21 @@ import type { SkillStatus } from '../../lib/seeker';
  * skill's page or a person's own skills. A path's own shape, the route, is
  * `buildRoute` in shared/route.ts. A skill is not
  * assumed to be the last level of the tree: it can carry a second line (the
- * make of equipment a company runs it on).
+ * tool a company runs it on).
  */
 
 /** One skill as a tag shows it. */
 export interface PathSkillItem {
   id: string;
   name: string;
-  /** A short second line under the name: a make ("Haas"), where a path is specific to one. */
+  /** A short second line under the name: a tool ("Haas CNC machines"), where a path is specific to one. */
   note?: string | null;
   /**
-   * The second line as makes, where a path is a company's version: the makes
+   * The second line as tools, where a path is a company's version: the tools
    * the company runs, in order. One the person has run themselves is `lit`
    * (brighter, never another colour). Drawn in place of `note`.
    */
-  makes?: { name: string; lit?: boolean }[];
+  tools?: { name: string; lit?: boolean }[];
   /** A skill a company's version adds to the standard path: the tag says so. */
   added?: boolean;
 }

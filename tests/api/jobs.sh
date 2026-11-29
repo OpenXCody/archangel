@@ -124,7 +124,7 @@ SKILLS1=$(jobskills $JOB)
 expect "the page's path is the job's own choice" "job 2 0" "$(printf '%s' "$OUT" | j "path.of + ' ' + o.path.skills.length + ' ' + o.path.alsoNamed.length")"
 expect "the same skills as the job's rows" "$(printf '%s' "$OUT" | j "skills.map(s => s.id).sort().join(',')")" "$(printf '%s' "$OUT" | j "path.skills.map(s => s.id).sort().join(',')")"
 expect "nothing is named in a posting, and an optional skill says so" "false true false" "$(printf '%s' "$OUT" | j "path.skills.some(s => s.named) + ' ' + o.path.skills.find(s => s.id === '$R1').optional + ' ' + o.path.skills.find(s => s.id === '$X1').optional")"
-expect "each skill carries its place" true "$(printf '%s' "$OUT" | j "path.skills.every(s => 'level' in s && 'group' in s && 'domain' in s && Array.isArray(s.makes))")"
+expect "each skill carries its place" true "$(printf '%s' "$OUT" | j "path.skills.every(s => 'level' in s && 'group' in s && 'domain' in s && Array.isArray(s.tools))")"
 expect "in path order: lowest level first" true "$(printf '%s' "$OUT" | j "path.skills.every((s, i, all) => i === 0 || (all[i - 1].level ?? 9) <= (s.level ?? 9))")"
 expect "signed out, nothing is held" false "$(printf '%s' "$OUT" | j "path.skills.some(s => s.held)")"
 expect "other open jobs are listed apart" "0 0" "$(printf '%s' "$OUT" | j "others.career.jobs.filter(x => x.id === '$JOB').length + ' ' + o.others.factory.jobs.filter(x => x.id === '$JOB').length")"

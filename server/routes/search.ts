@@ -12,6 +12,7 @@ import { jobAsGiven } from '../lib/jobRows.js';
 import { US_STATES } from '../../shared/states.js';
 import { pageLimit } from '../lib/paging.js';
 import { likeLiteral } from '../lib/like.js';
+import { searchTools } from '../lib/tools.js';
 import { byCompanyStanding, companyIndustry, companyStandings, searchIndustries } from '../lib/industries.js';
 import { shownIndustry } from '../../shared/industry.js';
 import { formatCompanyName, formatFactoryName } from '../../shared/displayName.js';
@@ -56,7 +57,7 @@ function sortByRelevance<T extends { name: string }>(items: T[], query: string):
 interface SearchResultItem {
   id: string;
   name: string;
-  type: 'companies' | 'factories' | 'occupations' | 'skills' | 'states' | 'jobs' | 'industries';
+  type: 'companies' | 'factories' | 'occupations' | 'skills' | 'tools' | 'states' | 'jobs' | 'industries';
   subtitle?: string;
   meta?: string;
   /** Jobs only: the job's address (shared/jobs.ts). */
@@ -82,6 +83,7 @@ interface SearchResults {
     factories: { count: number; items: SearchResultItem[] };
     occupations: { count: number; items: SearchResultItem[] };
     skills: { count: number; items: SearchResultItem[] };
+    tools: { count: number; items: SearchResultItem[] };
     states: { count: number; items: SearchResultItem[] };
     jobs: { count: number; items: SearchResultItem[] };
     industries: { count: number; items: SearchResultItem[] };
@@ -89,7 +91,7 @@ interface SearchResults {
   totalCount: number;
 }
 
-// GET /api/search - Search across companies, factories, careers, skills and states.
+// GET /api/search - Search across companies, factories, careers, skills, tools and states.
 // Companies and factories only match in scope, so a hit never links to a
 // detail page that would 404.
 // Careers are civilian careers. With `military=named` (the header's search
@@ -138,7 +140,7 @@ router.get('/', async (req: Request, res: Response) => {
 
     const typeFilter = types
       ? (types as string).split(',').map(t => t.trim())
-      : ['companies', 'factories', 'occupations', 'skills', 'states', 'jobs', 'industries'];
+      : ['companies', 'factories', 'occupations', 'skills', 'tools', 'states', 'jobs', 'industries'];
 
     const results: SearchResults = {
       query,
@@ -147,6 +149,7 @@ router.get('/', async (req: Request, res: Response) => {
         factories: { count: 0, items: [] },
         occupations: { count: 0, items: [] },
         skills: { count: 0, items: [] },
+        tools: { count: 0, items: [] },
         states: { count: 0, items: [] },
         jobs: { count: 0, items: [] },
         industries: { count: 0, items: [] },
@@ -340,7 +343,7 @@ router.get('/', async (req: Request, res: Response) => {
     }
 
     // Search skills: by name, by another name a skill is known by (a merged
-    // or everyday name in skill_aliases), by what it is done with, by a make
+    // or everyday name in skill_aliases), by what it is done with, by a tool
     // it is run on, or by the name of its group or domain. A result's grey line is its group.
     // The subqueries name the table outright: in a select list a column
     // reference is written bare, and "id" would then mean the alias's own.
@@ -356,8 +359,8 @@ router.get('/', async (req: Request, res: Response) => {
         ilike(skills.name, searchPattern),
         sql`EXISTS (SELECT 1 FROM skill_aliases a WHERE a.canonical_skill_id = skills.id AND ${wordStart('a.alias_text')})`,
         sql`EXISTS (SELECT 1 FROM unnest(skills.tools) AS tool WHERE ${wordStart('tool')})`,
-        // A make it is run on: "haas" finds the skills run on a Haas.
-        sql`EXISTS (SELECT 1 FROM skill_makes mk WHERE mk.skill_id = skills.id AND ${wordStart('mk.name')})`,
+        // A tool it is run on: "haas" finds the skills run on a Haas.
+        sql`EXISTS (SELECT 1 FROM tool_skills ts INNER JOIN tools t ON t.id = ts.tool_id WHERE ts.skill_id = skills.id AND ${wordStart('t.name')})`,
         sql`EXISTS (SELECT 1 FROM skill_groups sg INNER JOIN skill_domains sd ON sd.slug = sg.domain_slug
           WHERE sg.slug = skills.group_slug AND (sg.name ILIKE ${searchPattern} OR sd.name ILIKE ${searchPattern}))`
       );
@@ -392,6 +395,21 @@ router.get('/', async (req: Request, res: Response) => {
         items: sortByRelevance(skillItems.filter((item) => item.found === 0), query)
           .concat(skillItems.filter((item) => item.found !== 0).sort((a, b) => a.found - b.found))
           .map(({ found: _found, ...item }) => item),
+      };
+    }
+
+    // Tools: by name or another name, from the start of a word, the closest first. A
+    // result's grey line is its company, or its maker's name.
+    if (typeFilter.includes('tools')) {
+      const found = await searchTools(query, 50);
+      results.results.tools = {
+        count: found.length,
+        items: found.slice(0, maxLimit).map((tool) => ({
+          id: tool.id,
+          name: tool.name,
+          type: 'tools' as const,
+          subtitle: tool.company?.name ?? tool.companyAs ?? undefined,
+        })),
       };
     }
 
@@ -474,6 +492,7 @@ router.get('/', async (req: Request, res: Response) => {
       results.results.factories.count +
       results.results.occupations.count +
       results.results.skills.count +
+      results.results.tools.count +
       results.results.states.count +
       results.results.jobs.count +
       results.results.industries.count;

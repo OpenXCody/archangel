@@ -28,7 +28,7 @@ export function PlantFacts({
 }) {
   const people = factory.workforceSize && factory.workforceSize > 0 ? factory.workforceSize : null;
   const rows: [string, string][] = [];
-  if (factory.products) rows.push(['Makes', factory.products]);
+  if (factory.products) rows.push(['Products', factory.products]);
   if (factory.openedYear) rows.push(['Opened', String(factory.openedYear)]);
   if (!people && rows.length === 0) return null;
   return (

@@ -1,6 +1,7 @@
 // What a posting asks for, in the catalogue's words: skills by their names, their
-// other names and, carefully, their tools; makes by their names, each given to the
-// skill it is a make of. Every match says what it matched on.
+// other names and, carefully, the kinds of thing they are done with; named tools
+// (data/tools/tools.json) by their names, each given to a skill it serves. Every
+// match says what it matched on.
 //
 // Only the lines that ask for something are read (duties, requirements): a skill
 // is not read out of "we build rockets", the benefits or the legal paragraphs.
@@ -32,10 +33,10 @@ function rawSlice(text, sq, i, j) {
   return text.slice(from, last.at + last.raw.length);
 }
 
-/** Every term and make found in the asking lines, before any is given to a skill. */
+/** Every term and tool found in the asking lines, before any is given to a skill. */
 export function findAll(lines, vocab, employer) {
   const hits = [];     // { term, line, i, j, on }
-  const makeHits = []; // { make, line, i, j, on }
+  const toolHits = []; // { tool, line, i, j, on }
   const employerKey = squash(String(employer ?? '')).s;
   const lookup = vocab.terms;
   lines.forEach((line, lineNo) => {
@@ -96,33 +97,35 @@ export function findAll(lines, vocab, employer) {
       hits.push({ term, line: lineNo, i, j: i, on: w.raw, code: true });
     }
     const madeAt = [];
-    scan(vocab.makeIndex, (make, i, j) => {
+    scan(vocab.toolIndex, (tool, i, j) => {
       const on = rawSlice(text, sq, i, j);
-      if (make.exact && on !== make.make) return false;
-      // A make is a name: it opens with a capital unless its maker writes it otherwise ("hyperMILL").
-      if (/^[A-Z]/.test(make.make) && !/^[A-Z]/.test(on)) return false;
-      if (i === j && sq.words[i].raw.length !== make.make.replace(/[^A-Za-z0-9&+#]/g, '').length && make.words === 1 && !/[^A-Za-z0-9]/.test(make.make)) return false;
-      if (employerKey && (employerKey.includes(make.key) || make.key.includes(employerKey))) return false;
-      madeAt.push({ make, line: lineNo, i, j, on });
+      if (tool.exact && on !== tool.text) return false;
+      // A tool is a name: it opens with a capital unless its maker writes it otherwise ("hyperMILL").
+      if (/^[A-Z]/.test(tool.text) && !/^[A-Z]/.test(on)) return false;
+      if (i === j && sq.words[i].raw.length !== tool.text.replace(/[^A-Za-z0-9&+#]/g, '').length && tool.words === 1 && !/[^A-Za-z0-9]/.test(tool.text)) return false;
+      // An English word that is a maker's name does not open a sentence as a tool ("Then …", "Star …").
+      if (tool.word && (i === 0 || /[.!?:;]\s*$/.test(text.slice(0, sq.words[i].at)) || /^\W*$/.test(text.slice(0, sq.words[i].at)))) return false;
+      if (employerKey && (employerKey.includes(tool.key) || tool.key.includes(employerKey))) return false;
+      madeAt.push({ tool, line: lineNo, i, j, on });
       return true;
     });
-    // "Siemens NX", "Siemens TIA Portal": the maker's name before its product is not a second make.
+    // "Siemens NX", "Siemens TIA Portal": the maker's name before its product is not a second tool.
     for (let k = 0; k < madeAt.length; k++) {
       const m = madeAt[k];
-      const nextMake = madeAt[k + 1];
-      if (nextMake && nextMake.i === m.j + 1 && m.i === m.j && /^[\s]+$/.test(text.slice(sq.words[m.j].at + sq.words[m.j].raw.length, sq.words[nextMake.i].at))) continue;
-      makeHits.push(m);
+      const nextTool = madeAt[k + 1];
+      if (nextTool && nextTool.i === m.j + 1 && m.i === m.j && /^[\s]+$/.test(text.slice(sq.words[m.j].at + sq.words[m.j].raw.length, sq.words[nextTool.i].at))) continue;
+      toolHits.push(m);
     }
   });
-  return { hits, makeHits };
+  return { hits, toolHits };
 }
 
 /**
  * Give the finds to skills. path: the matched career's path (skill names, in order)
- * or []. Returns { skills: [{ name, on }], makes: [{ skill, make, on }] }.
+ * or []. Returns { skills: [{ name, on }], tools: [{ skill, tool, on }] }.
  */
 export function assign(found, lines, vocab, path) {
-  const { hits, makeHits } = found;
+  const { hits, toolHits } = found;
   const onPath = new Map(path.map((s, i) => [s, i]));
   const named = new Map();   // skill → on
   const name = (skill, on) => { if (!named.has(skill)) named.set(skill, on); };
@@ -139,10 +142,10 @@ export function assign(found, lines, vocab, path) {
   // 2. An other name that names a subject wider than its skill ("injection molding",
   // "electrical design", "brazing") is the skill only with a neighbour: the skill on
   // the career's path, another skill of its group named in the posting, or a tool or
-  // a make of it.
+  // a tool of it.
   const groupOf = (skill) => vocab.skills.get(skill)?.group;
   const before = new Set(named.keys());
-  const madeOf = new Set(makeHits.flatMap((m) => m.make.skills));
+  const madeOf = new Set(toolHits.flatMap((m) => m.tool.skills));
   for (const h of pending) {
     if (!h.term.short || h.code || h.term.kind === 'tool') continue;
     const near = h.term.skills.filter((s) => onPath.has(s) || tools.has(s) || madeOf.has(s) || [...before].some((o) => o !== s && groupOf(o) && groupOf(o) === groupOf(s)));
@@ -203,36 +206,38 @@ export function assign(found, lines, vocab, path) {
   // 5. Tools: a tool names its skill only on the career's path, or with a second tool of it.
   for (const [skill, set] of tools) if (!named.has(skill) && (onPath.has(skill) || set.size >= 2)) name(skill, [...set.values()].slice(0, 2).join(', '));
 
-  // 6. Makes.
-  const makes = [];
+  // 6. Named tools.
+  const toolsRead = [];
   const made = new Set();
   const byLine = new Map();
   for (const h of hits) { if (!byLine.has(h.line)) byLine.set(h.line, []); byLine.get(h.line).push(h); }
-  for (const m of makeHits) {
-    const mine = m.make.skills;
+  for (const m of toolHits) {
+    const mine = m.tool.skills;
     let to = [];
     const here = (byLine.get(m.line) ?? []).flatMap((h) => h.term.skills).filter((s) => mine.includes(s) && named.has(s));
     if (here.length) to = [...new Set(here)];
     else {
-      const also = mine.filter((s) => named.has(s));
+      // An English word is a tool only on its skill's own line.
+      const also = m.tool.word ? [] : mine.filter((s) => named.has(s));
       if (also.length) to = also;
-      else if (!m.make.risky) {
-        // No skill of the make's is named: it goes to the one on the career's path,
-        // and where the path has several the make alone does not say which.
+      else if (!m.tool.risky) {
+        // No skill of the tool's is named: it goes to the one on the career's path,
+        // and where the path has several the tool alone does not say which.
         const pathed = mine.filter((s) => onPath.has(s));
         if (pathed.length === 1) { to = [pathed[0]]; name(pathed[0], m.on); }
       }
     }
     for (const skill of to) {
-      const key = `${skill}|${m.make.make}`;
+      const tool = m.tool.toolOf.get(skill);
+      const key = `${skill}|${tool}`;
       if (made.has(key)) continue;
       made.add(key);
-      makes.push({ skill, make: m.make.make, on: m.on });
+      toolsRead.push({ skill, tool, on: m.on });
     }
   }
   const order = vocab.skillOrder;
   const skills = [...named.entries()].map(([n, on]) => ({ name: n, on })).sort((a, b) => order.get(a.name) - order.get(b.name));
-  return { skills, makes };
+  return { skills, tools: toolsRead };
 }
 
 // --- Words the catalogue does not have -----------------------------------------
@@ -242,7 +247,7 @@ const NOT_A_TOOL = new Set(('the a an and or of in on at to for with by from as 
 const ASKS_FOR = /\b(experience (with|in|using|operating|programming)|proficien\w* (in|with)|knowledge of|familiar\w* with|such as|including|e\.g\.,?|i\.e\.,?|like|using|skilled (in|with)|certified in|background in|expertise (in|with)|understanding of|exposure to|trained (in|on))\b/i;
 
 /**
- * Tool, machine and method words a requirement line names that no term or make
+ * Tool, machine and method words a requirement line names that no term or tool
  * matched: codes ("RCCA", "UL508A"), names written as their makers write them
  * ("ProtoTRAK"), and capitalised names that follow "experience with", "such as".
  * A short list per posting, for whoever next works on the catalogue.
@@ -252,7 +257,7 @@ export function unknownWords(lines, found, vocab, posting, cap = 8) {
   const seen = new Set();
   const own = new Set([posting.employer, posting.title, posting.location, posting.department].join(' ').toLowerCase().split(/[^a-z0-9&+#]+/).filter(Boolean));
   const covered = new Map();
-  for (const h of [...found.hits, ...found.makeHits]) { if (!covered.has(h.line)) covered.set(h.line, []); covered.get(h.line).push(h); }
+  for (const h of [...found.hits, ...found.toolHits]) { if (!covered.has(h.line)) covered.set(h.line, []); covered.get(h.line).push(h); }
   lines.forEach((line, lineNo) => {
     if (out.length >= cap || !(line.kind === 'required' || line.kind === 'preferred')) return;
     const sq = (line.sq ??= squash(line.text));

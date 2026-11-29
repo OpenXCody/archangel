@@ -20,7 +20,7 @@ import { newsFor } from '../lib/notices.js';
 import { hasCompanyTie, isPurpose, purposeFrom, type Purpose } from '../lib/purpose.js';
 import { rowsOf } from '../lib/rows.js';
 import { pageLimit } from '../lib/paging.js';
-import { markedMakes, setMarkedMakes } from '../lib/makes.js';
+import { markedTools, setMarkedTools } from '../lib/tools.js';
 import { jobIsOpen } from '../lib/openJobs.js';
 import { jobAsGiven } from '../lib/jobRows.js';
 import { factoryInScope } from '../lib/scope.js';
@@ -178,21 +178,21 @@ router.post(
   })
 );
 
-// GET /api/me/skills - the person's skills, each with the makes of it they
-// marked (`makes: [{ id, name }]`, in the skill's order; empty for most).
+// GET /api/me/skills - the person's skills, each with the tools of it they
+// marked as run (`tools: [{ id, name }]`, in the skill's order; empty for most).
 router.get(
   '/skills',
   handle(async (req, res) => {
-    const [rows, makes] = await Promise.all([
+    const [rows, toolsRun] = await Promise.all([
       db
         .select({ skillId: skills.id, name: skills.name, status: userSkills.status, updatedAt: userSkills.updatedAt })
         .from(userSkills)
         .innerJoin(skills, eq(skills.id, userSkills.skillId))
         .where(eq(userSkills.userId, req.user!.id))
         .orderBy(skills.name),
-      markedMakes(req.user!.id),
+      markedTools(req.user!.id),
     ]);
-    res.json({ skills: rows.map((row) => ({ ...row, makes: makes.get(row.skillId) ?? [] })) });
+    res.json({ skills: rows.map((row) => ({ ...row, tools: toolsRun.get(row.skillId) ?? [] })) });
   })
 );
 
@@ -310,20 +310,20 @@ router.put(
   })
 );
 
-// PUT /api/me/skills/:skillId/makes { makes: [make id, …] } - the makes of a
+// PUT /api/me/skills/:skillId/tools { tools: [tool id, …] } - the tools of a
 // skill the person has run, as the whole list (an empty one clears them). Only
-// for a skill on their list (409 otherwise), only that skill's makes (400).
+// for a skill on their list (409 otherwise), only that skill's tools (400).
 router.put(
-  '/skills/:skillId/makes',
+  '/skills/:skillId/tools',
   handle(async (req, res) => {
-    const result = await setMarkedMakes(req.user!.id, req.params.skillId, req.body?.makes);
+    const result = await setMarkedTools(req.user!.id, req.params.skillId, req.body?.tools);
     if (!result.ok) return res.status(result.status).json({ error: result.error });
-    res.json({ skillId: req.params.skillId, makes: result.makes });
+    res.json({ skillId: req.params.skillId, tools: result.tools });
   })
 );
 
 // DELETE /api/me/skills/:skillId - off the person's list, and with it the
-// makes of it they marked.
+// tools of it they marked.
 router.delete(
   '/skills/:skillId',
   handle(async (req, res) => {
@@ -521,7 +521,7 @@ router.post(
 // to learning. Only a row that write itself stamped (`at`) is touched, so a
 // skill the person held before, or has marked again since, stays as it is
 // whatever the lists say; so does an added skill they have since marked a
-// make on.
+// tool on.
 router.post(
   '/careers/:occupationId/held/undo',
   handle(async (req, res) => {
@@ -539,11 +539,11 @@ router.post(
     const onPath = sql`${userSkills.skillId} IN (SELECT os.skill_id FROM occupation_skills os WHERE os.occupation_id = ${req.params.occupationId})`;
     const stillHeld = and(eq(userSkills.userId, userId), eq(userSkills.status, 'held'), onPath, sql`${userSkills.updatedAt} = ${at}::timestamp`);
     const removed = await db.transaction(async (tx) => {
-      // A skill the person has since marked a make on is theirs by their own hand: it stays, with its makes.
-      const noMakes = sql`NOT EXISTS (SELECT 1 FROM user_skill_makes usm WHERE usm.user_id = ${userId} AND usm.skill_id = ${userSkills.skillId})`;
+      // A skill the person has since marked a tool on is theirs by their own hand: it stays, with its tools.
+      const noTools = sql`NOT EXISTS (SELECT 1 FROM user_skill_tools ust WHERE ust.user_id = ${userId} AND ust.skill_id = ${userSkills.skillId})`;
       const gone =
         added.length > 0
-          ? await tx.delete(userSkills).where(and(stillHeld, noMakes, inArray(userSkills.skillId, added))).returning({ skillId: userSkills.skillId })
+          ? await tx.delete(userSkills).where(and(stillHeld, noTools, inArray(userSkills.skillId, added))).returning({ skillId: userSkills.skillId })
           : [];
       const back =
         raised.length > 0

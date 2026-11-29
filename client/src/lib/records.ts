@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { EntityType, SkillLevel, TaxonomyRef } from './api';
+import type { EntityType, SkillLevel, TaxonomyRef, ToolKind, ToolRow } from './api';
 import { ApiError, queryString, request, retryUnlessClientError } from './http';
 import { accountKeys, publicKeys } from './queryKeys';
 
@@ -219,15 +219,13 @@ export interface RecordView {
   leadsTo?: { id: string; title: string }[];
   /** Skills: the tools, machines or software it is done with. */
   tools?: string[];
-  /** Skills: its makes in the order they are shown, each with how many people marked it. */
-  makes?: EditorMake[];
+  /** Skills: its tools in the order they are shown, each with how many people marked it. */
+  toolsRun?: EditorTool[];
 }
 
-/** One make of a skill, as the skill's editor lists it. */
-export interface EditorMake {
-  id: string;
-  name: string;
-  /** How many people marked it: what removing it would take. */
+/** One tool of a skill, as the skill's editor lists it. */
+export interface EditorTool extends ToolRow {
+  /** How many people marked it for this skill: what taking it off would take. */
   people: number;
 }
 
@@ -291,13 +289,14 @@ const recordsApi = {
     request<MergeResult>(`/admin/records/${kind}/${id}/merge`, { method: 'POST', body: { into } }),
   audit: (params: { kind?: string; record?: string; offset?: number; limit?: number }) =>
     request<{ entries: AuditEntry[]; hasMore: boolean }>(`/admin/audit${queryString(params)}`),
-  addMake: (skillId: string, name: string) => request<{ id: string; name: string }>(`${PATH.skill}/${skillId}/makes`, { method: 'POST', body: { name } }),
-  renameMake: (skillId: string, makeId: string, name: string) =>
-    request<{ id: string; name: string }>(`${PATH.skill}/${skillId}/makes/${makeId}`, { method: 'PATCH', body: { name } }),
-  removeMake: (skillId: string, makeId: string) =>
-    request<{ id: string; name: string; people: number }>(`${PATH.skill}/${skillId}/makes/${makeId}`, { method: 'DELETE' }),
-  orderMakes: (skillId: string, order: string[]) =>
-    request<{ makes: { id: string; name: string }[] }>(`${PATH.skill}/${skillId}/makes`, { method: 'PUT', body: { order } }),
+  addTool: (skillId: string, body: { toolId: string } | { name: string; kind: ToolKind }) =>
+    request<ToolRow>(`${PATH.skill}/${skillId}/tools`, { method: 'POST', body }),
+  renameTool: (skillId: string, toolId: string, name: string) =>
+    request<ToolRow>(`${PATH.skill}/${skillId}/tools/${toolId}`, { method: 'PATCH', body: { name } }),
+  removeTool: (skillId: string, toolId: string) =>
+    request<ToolRow & { people: number }>(`${PATH.skill}/${skillId}/tools/${toolId}`, { method: 'DELETE' }),
+  orderTools: (skillId: string, order: string[]) =>
+    request<{ tools: ToolRow[] }>(`${PATH.skill}/${skillId}/tools`, { method: 'PUT', body: { order } }),
   /** Sets a career's skills as a whole, and optionally the state of the path. Each skill sits at its own level. */
   savePath: (occupationId: string, body: { skills: { skillId: string }[]; replace?: boolean; status?: 'draft' | 'approved' }) =>
     request<{ occupationId: string }>(`/occupations/${occupationId}/path`, { method: 'PUT', body }),
@@ -369,26 +368,32 @@ export function useSavePath(occupationId: string) {
   });
 }
 
-/** One change to a skill's makes: add one, rename one, remove one, or put them in a new order. */
-export type MakeChange =
-  | { act: 'add'; name: string }
-  | { act: 'rename'; makeId: string; name: string }
-  | { act: 'remove'; makeId: string }
+/** One change to a skill's tools: add a listed one or a new one, rename one, take one off, or put them in a new order. */
+export type ToolChange =
+  | { act: 'add'; toolId: string }
+  | { act: 'create'; name: string; kind: ToolKind }
+  | { act: 'rename'; toolId: string; name: string }
+  | { act: 'remove'; toolId: string }
   | { act: 'order'; order: string[] };
 
-/** Change a skill's makes, one act at a time. The skill's page, the taxonomy and people's lists follow. */
-export function useChangeMakes(skillId: string) {
+/** Change a skill's tools, one act at a time. The skill's page, the tools' pages, the taxonomy and people's lists follow. */
+export function useChangeTools(skillId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (change: MakeChange): Promise<unknown> =>
+    mutationFn: (change: ToolChange): Promise<unknown> =>
       change.act === 'add'
-        ? recordsApi.addMake(skillId, change.name)
-        : change.act === 'rename'
-          ? recordsApi.renameMake(skillId, change.makeId, change.name)
-          : change.act === 'remove'
-            ? recordsApi.removeMake(skillId, change.makeId)
-            : recordsApi.orderMakes(skillId, change.order),
-    onSuccess: () => recordsChanged(queryClient, 'skill'),
+        ? recordsApi.addTool(skillId, { toolId: change.toolId })
+        : change.act === 'create'
+          ? recordsApi.addTool(skillId, { name: change.name, kind: change.kind })
+          : change.act === 'rename'
+            ? recordsApi.renameTool(skillId, change.toolId, change.name)
+            : change.act === 'remove'
+              ? recordsApi.removeTool(skillId, change.toolId)
+              : recordsApi.orderTools(skillId, change.order),
+    onSuccess: () => {
+      recordsChanged(queryClient, 'skill');
+      void queryClient.invalidateQueries({ queryKey: publicKeys.records('tools') });
+    },
   });
 }
 

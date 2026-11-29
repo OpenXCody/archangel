@@ -103,14 +103,45 @@ export interface TaxonomySkill {
   careers: number;
   /** How many military careers use it: said only for a skill no other career uses. Absent from an answer cached before it existed. */
   militaryCareers?: number;
-  /** Its makes by name, in the order they are shown: the leaves beyond the skill. Empty for most skills. */
-  makes: string[];
+  /** Its tools by name, in the order they are shown: the product lines it is run on. Empty for most skills. */
+  tools: string[];
 }
 
-/** A make of a skill: the named equipment or software it is run on ("Haas", "Studio 5000"). */
-export interface Make {
+/** A tool's kind, as the data says it. */
+export type ToolKind = 'machine' | 'control' | 'robot' | 'instrument' | 'software' | 'standard';
+
+/** A tool: a product line a skill is run on, a name a person would put on a résumé ("Fanuc CNC", "Studio 5000"). */
+export interface Tool {
   id: string;
   name: string;
+}
+
+/** The company that makes a tool, where we list it. */
+export interface ToolCompany {
+  id: string;
+  name: string;
+  slug: string | null;
+  domain: string | null;
+}
+
+/** A tool as a skill lists it: its name, and its company or its maker's name. */
+export interface ToolRow extends Tool {
+  slug: string;
+  kind: ToolKind;
+  company: ToolCompany | null;
+  companyAs: string | null;
+}
+
+/** A tool as its page shows it: one answer from GET /api/tools/:id. */
+export interface ToolDetail extends ToolRow {
+  skills: { id: string; name: string; level: SkillLevel | null; group: TaxonomyRef | null; domain: TaxonomyRef | null }[];
+  /** How many open jobs name it, and the newest of them. */
+  openJobCount: number;
+  jobs: CareerJob[];
+  /** The companies whose open jobs name it, in the one order of companies, each with how many. */
+  companies: { id: string; name: string; slug: string | null; domain: string | null; openJobs: number }[];
+  /** The careers whose open jobs name it, the most first, each with how many. */
+  careers: { id: string; title: string; openJobs: number }[];
 }
 
 /** A skill group: a named set of skills inside one domain, its skills by level and then in the curated order. */
@@ -277,6 +308,8 @@ export interface CompanyDetail extends Company {
   service?: ServiceKey | null;
   /** A service's careers, by title: its page lists them in place of factories. Empty for every other company. */
   serviceCareers?: ServiceCareer[];
+  /** The tools it makes, by name. */
+  tools?: { id: string; name: string; slug: string; kind: ToolKind }[];
 }
 
 /** A military career as a list names it: its full title, with its kind and code for the grey line. */
@@ -467,12 +500,12 @@ export interface Skill extends SkillPlace {
 export interface SkillDetail extends Skill {
   /** How it is usually learned or shown. */
   howLearned?: string | null;
-  /** The tools, machines or software it is done with. */
-  tools?: string[] | null;
+  /** The kinds of thing it is done with, in the catalogue's words ("Calipers"). */
+  doneWith?: string[] | null;
   /** The other skills of its group, by level and then in the curated order. */
   groupSkills: GroupSkill[];
-  /** Its makes, in the order they are shown. Empty for a skill that depends on no named equipment or software. */
-  makes?: Make[];
+  /** Its tools, in the order they are shown. Empty for a skill that depends on no named product. */
+  tools?: ToolRow[];
   /** The careers that use it, by title. The skill sits at its own level in each. */
   occupations: RelatedOccupationWithImportance[];
   /** The military careers whose path has it, by title. */
@@ -489,6 +522,9 @@ export interface SkillDetail extends Skill {
 }
 
 export type EntityType = 'companies' | 'factories' | 'occupations' | 'skills';
+
+/** A kind of record that has a page of its own: the four browsed in Explore, and a tool. */
+export type DetailType = EntityType | 'tools';
 
 interface FetchOptions {
   offset?: number;
@@ -565,6 +601,14 @@ export const skillsApi = {
     apiFetch<Taxonomy>('/skills/taxonomy'),
 };
 
+// Tools API
+export const toolsApi = {
+  /** One tool by its id or slug. */
+  get: (id: string) => apiFetch<ToolDetail>(`/tools/${encodeURIComponent(id)}`),
+  /** Tools by name or another name, the closest first. */
+  search: (search: string, limit = 12) => apiFetch<{ tools: ToolRow[] }>(`/tools${queryString({ search, limit })}`).then((answer) => answer.tools),
+};
+
 // Entity counts for tabs
 export interface EntityCounts {
   companies: number;
@@ -580,7 +624,7 @@ export const statsApi = {
 };
 
 // Search types
-export type SearchEntityType = 'companies' | 'factories' | 'occupations' | 'skills' | 'states' | 'jobs' | 'industries';
+export type SearchEntityType = 'companies' | 'factories' | 'occupations' | 'skills' | 'tools' | 'states' | 'jobs' | 'industries';
 
 export interface SearchResultItem {
   id: string;
@@ -609,6 +653,8 @@ export interface SearchResults {
     factories: { count: number; items: SearchResultItem[] };
     occupations: { count: number; items: SearchResultItem[] };
     skills: { count: number; items: SearchResultItem[] };
+    /** Tools, by name or another name. Absent from an answer that was asked for other kinds only. */
+    tools?: { count: number; items: SearchResultItem[] };
     states: { count: number; items: SearchResultItem[] };
     /** Open jobs. Absent from an answer that was asked for other kinds only. */
     jobs?: { count: number; items: SearchResultItem[] };

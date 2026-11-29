@@ -15,10 +15,16 @@ const ACTION: Record<string, string> = {
   'path edited': 'Path edited',
   'path approved': 'Path approved',
   'path returned to draft': 'Path returned to draft',
-  'make added': 'Make added',
-  'make renamed': 'Make renamed',
-  'make removed': 'Make removed',
-  'makes reordered': 'Makes reordered',
+  'tool added': 'Tool added',
+  'tool created': 'Tool added',
+  'tool renamed': 'Tool renamed',
+  'tool removed': 'Tool taken off',
+  'tools reordered': 'Tools reordered',
+  // Lines written before makes became tools (0103), in today's words.
+  'make added': 'Tool added',
+  'make renamed': 'Tool renamed',
+  'make removed': 'Tool taken off',
+  'makes reordered': 'Tools reordered',
   // A company's version of a career, written by an admin.
   'career version added': 'Career version added',
   'career version changed': 'Career version changed',
@@ -82,11 +88,13 @@ const FIELD: Record<string, string> = {
   // A skill's group and level; its domain reads under `domain` above.
   group: 'group',
   level: 'level',
-  // A skill's makes: one renamed, or all of them in a new order.
-  make: 'make',
+  // A skill's tools: one renamed, or all of them in a new order (`make` and `makeOrder` in lines from before 0103).
+  tool: 'tool',
+  toolOrder: 'order',
+  make: 'tool',
   makeOrder: 'order',
   pathStatus: 'path',
-  // A company's version of a career: the skills it adds and leaves out, and the makes it runs.
+  // A company's version of a career: the skills it adds and leaves out, and the tools it runs.
   adds: 'adds',
   leavesOut: 'leaves out',
   runs: 'runs',
@@ -100,7 +108,7 @@ const FIELD: Record<string, string> = {
   workforceYear: 'year of the people figure',
   workforceSource: 'source of the people figure',
   workforceNote: 'note on the people figure',
-  products: 'makes',
+  products: 'products',
   openedYear: 'opened',
   status: 'status',
   parent: 'part of',
@@ -123,7 +131,8 @@ const ATTACHED: Record<string, [string, string]> = {
   industries: ['industry', 'industries'],
   links: ['link on its ladder', 'links on its ladder'],
   people: ['person who marked it', 'people who marked it'],
-  makes: ['make', 'makes'],
+  tools: ['tool', 'tools'],
+  makes: ['tool', 'tools'],
   // Companies' versions of careers: a company's own, a career's, or the ones that add or leave out a skill.
   versions: ['version of a career', 'versions of careers'],
   memberships: ['company membership', 'company memberships'],
@@ -171,8 +180,9 @@ function detailWords(entry: AuditEntry): string | null {
   const detail = entry.detail;
   if (!detail) return null;
   const parts: string[] = [];
-  // A skill's make that was added or removed, by name.
-  if (typeof detail.make === 'string') parts.push(detail.make);
+  // A skill's tool that was added or taken off, by name (`make` in lines from before 0103).
+  if (typeof detail.tool === 'string') parts.push(detail.tool);
+  else if (typeof detail.make === 'string') parts.push(detail.make);
   const changes = detail.changes as Record<string, [unknown, unknown]> | undefined;
   if (changes && typeof changes === 'object') {
     for (const [field, pair] of Object.entries(changes)) {

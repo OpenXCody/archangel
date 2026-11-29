@@ -12,7 +12,7 @@ import { uuidParam } from '../middleware/validateUuid.js';
  *   GET    /api/companies/:company/careers                 its versions
  *   GET    /api/companies/:company/careers/:occupationId   one version as a path ready to draw
  *   POST   /api/companies/:company/careers                 { occupationId }: add one, with no changes yet
- *   PUT    /api/companies/:company/careers/:occupationId   { added?, leftOut?, makes? }: its changes
+ *   PUT    /api/companies/:company/careers/:occupationId   { added?, leftOut?, tools? }: its changes
  *   DELETE /api/companies/:company/careers/:occupationId
  *
  * Reads are public; `:company` is the company's id or, for a read, its slug.

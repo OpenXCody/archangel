@@ -446,16 +446,16 @@ req d PUT /me/skills/$KEPT '{"status":"held"}' > /dev/null
 UNDO=$(printf '%s' "$DONE" | sed '$d' | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const o=JSON.parse(s);console.log(JSON.stringify({at:o.at,added:o.added,raised:o.raised}))})")
 check "Undo after one was marked again by hand"     200 "$(req d POST /me/careers/$HT/held/undo "$UNDO")" "\"removed\":$((PATH_SIZE - 3)),\"lowered\":1"
 expect "leaves that one held"                       "held 4" "$(req d GET /me/skills | j "skills.find((s) => s.skillId === '$KEPT').status + ' ' + o.skills.length")"
-# A make marked on a skill the tap added is the person's own hand on it too: Undo leaves the skill, with its make.
-MADE=$(sql "SELECT o.id || ' ' || sm.skill_id || ' ' || sm.id FROM skill_makes sm INNER JOIN occupation_skills os ON os.skill_id = sm.skill_id INNER JOIN occupations o ON o.id = os.occupation_id WHERE o.service_company_id IS NOT NULL AND sm.skill_id NOT IN (SELECT us.skill_id FROM user_skills us INNER JOIN users u ON u.id = us.user_id WHERE u.email = 'door-$RUN@military.test') ORDER BY o.title, sm.name LIMIT 1")
-MAKE_CAREER=${MADE%% *}; MAKE=${MADE##* }; MAKE_SKILL=${MADE#* }; MAKE_SKILL=${MAKE_SKILL% *}
-DONE=$(req d POST /me/careers/$MAKE_CAREER/held)
+# A tool marked on a skill the tap added is the person's own hand on it too: Undo leaves the skill, with its tool.
+MADE=$(sql "SELECT o.id || ' ' || ts.skill_id || ' ' || ts.tool_id FROM tool_skills ts INNER JOIN tools t ON t.id = ts.tool_id INNER JOIN occupation_skills os ON os.skill_id = ts.skill_id INNER JOIN occupations o ON o.id = os.occupation_id WHERE o.service_company_id IS NOT NULL AND ts.skill_id NOT IN (SELECT us.skill_id FROM user_skills us INNER JOIN users u ON u.id = us.user_id WHERE u.email = 'door-$RUN@military.test') ORDER BY o.title, t.name LIMIT 1")
+TOOL_CAREER=${MADE%% *}; TOOL=${MADE##* }; TOOL_SKILL=${MADE#* }; TOOL_SKILL=${TOOL_SKILL% *}
+DONE=$(req d POST /me/careers/$TOOL_CAREER/held)
 ADDED=$(printf '%s' "$DONE" | j added.length)
-expect "the tap added the skill that has makes"     true "$(printf '%s' "$DONE" | j "added.includes('$MAKE_SKILL')")"
-check "a make is marked on it"                      200 "$(req d PUT /me/skills/$MAKE_SKILL/makes "{\"makes\":[\"$MAKE\"]}")"
+expect "the tap added the skill that has tools"     true "$(printf '%s' "$DONE" | j "added.includes('$TOOL_SKILL')")"
+check "a tool is marked on it"                      200 "$(req d PUT /me/skills/$TOOL_SKILL/tools "{\"tools\":[\"$TOOL\"]}")"
 UNDO=$(printf '%s' "$DONE" | sed '$d' | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const o=JSON.parse(s);console.log(JSON.stringify({at:o.at,added:o.added,raised:o.raised}))})")
-check "Undo after a make was marked"                200 "$(req d POST /me/careers/$MAKE_CAREER/held/undo "$UNDO")" "\"removed\":$((ADDED - 1)),"
-expect "leaves that skill held, with its make"      "held $MAKE" "$(req d GET /me/skills | j "skills.filter((s) => s.skillId === '$MAKE_SKILL').map((s) => s.status + ' ' + (s.makes || []).map((m) => m.id || m).join(','))[0]")"
+check "Undo after a tool was marked"                200 "$(req d POST /me/careers/$TOOL_CAREER/held/undo "$UNDO")" "\"removed\":$((ADDED - 1)),"
+expect "leaves that skill held, with its tool"      "held $TOOL" "$(req d GET /me/skills | j "skills.filter((s) => s.skillId === '$TOOL_SKILL').map((s) => s.status + ' ' + (s.tools || []).map((m) => m.id || m).join(','))[0]")"
 
 # --- The loader, on rows as production might hold them --------------------------------
 cat > "$D/employers.json" <<'JSON'

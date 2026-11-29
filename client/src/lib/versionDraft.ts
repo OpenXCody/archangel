@@ -15,8 +15,8 @@ export interface DraftSkill {
   domain: SkillPlace['domain'] | null;
   /** On the career's standard path. One that is not is the company's addition. */
   standard: boolean;
-  /** The skill's makes, in order. */
-  makes: { id: string; name: string }[];
+  /** The skill's tools, in order. */
+  tools: { id: string; name: string }[];
   /** Its place in path order; a skill just added has none until the save answers. */
   order: number | null;
 }
@@ -28,7 +28,10 @@ export interface VersionDraft {
   out: string[];
   /** Added skills that are on the path. One taken off again stays in `skills`, quiet, until the page is left. */
   added: string[];
-  /** The makes that are run. A skill that is left out keeps its own here, so putting it back brings them back. */
+  /**
+   * The tools that are run, each as `runKey(skill, tool)`. A skill that is left out keeps its own here, so putting
+   * it back brings them back.
+   */
   runs: string[];
 }
 
@@ -42,7 +45,7 @@ function draftSkill(skill: VersionSkill): DraftSkill {
     group: skill.group,
     domain: skill.domain,
     standard: !skill.added,
-    makes: skill.makes.map(({ id, name }) => ({ id, name })),
+    tools: skill.tools.map(({ id, name }) => ({ id, name })),
     order: skill.order,
   };
 }
@@ -53,7 +56,7 @@ export function draftFromVersion(version: Version): VersionDraft {
     skills: [...version.skills, ...version.leftOut].map(draftSkill).sort(byOrder),
     out: version.leftOut.map((skill) => skill.id),
     added: version.skills.filter((skill) => skill.added).map((skill) => skill.id),
-    runs: version.skills.flatMap((skill) => skill.makes.filter((make) => make.runs).map((make) => make.id)),
+    runs: version.skills.flatMap((skill) => skill.tools.filter((tool) => tool.runs).map((tool) => runKey(skill.id, tool.id))),
   };
 }
 
@@ -71,15 +74,18 @@ export function toggleSkill(draft: VersionDraft, skillId: string): VersionDraft 
   return skill.standard ? { ...draft, out: flip(draft.out, skillId) } : { ...draft, added: flip(draft.added, skillId) };
 }
 
-/** One tap on a make: run, or not. */
-export function toggleMake(draft: VersionDraft, makeId: string): VersionDraft {
-  return { ...draft, runs: flip(draft.runs, makeId) };
+/** What says a tool is run for a skill: a tool can serve several skills, and is run for each apart. */
+export const runKey = (skillId: string, toolId: string): string => `${skillId}:${toolId}`;
+
+/** One tap on a skill's tool: run, or not. */
+export function toggleTool(draft: VersionDraft, skillId: string, toolId: string): VersionDraft {
+  return { ...draft, runs: flip(draft.runs, runKey(skillId, toolId)) };
 }
 
 /**
  * A skill chosen from the search. One the standard has (left out) is put
  * back; one already shown is put on; a new one joins the path as an addition,
- * placed by its own level and group. Its makes arrive with the save's answer.
+ * placed by its own level and group. Its tools arrive with the save's answer.
  */
 export function addSkill(draft: VersionDraft, skill: Pick<Skill, 'id' | 'name'> & Partial<SkillPlace>): VersionDraft {
   const shown = draft.skills.find((each) => each.id === skill.id);
@@ -91,7 +97,7 @@ export function addSkill(draft: VersionDraft, skill: Pick<Skill, 'id' | 'name'> 
     group: skill.group ?? null,
     domain: skill.domain ?? null,
     standard: false,
-    makes: [],
+    tools: [],
     order: null,
   };
   return { ...draft, skills: [...draft.skills, added], added: [...draft.added, skill.id] };
@@ -99,7 +105,7 @@ export function addSkill(draft: VersionDraft, skill: Pick<Skill, 'id' | 'name'> 
 
 /**
  * The server's answer to a save, laid under the draft: what each skill is
- * (its makes, its place, whether the standard now has it) comes from the
+ * (its tools, its place, whether the standard now has it) comes from the
  * answer; what the person chose stays as they left it, taps made while the
  * save was on its way included. An addition taken off again in this visit
  * stays shown.
@@ -120,19 +126,24 @@ export function mergeSaved(draft: VersionDraft, saved: Version): VersionDraft {
   };
 }
 
-/** What a save sends: each list whole. Makes are sent only for skills on the path. */
+/** What a save sends: each list whole. Tools are sent only for skills on the path. */
 export function changesOf(draft: VersionDraft): Required<VersionChanges> {
   const on = draft.skills.filter((skill) => isOn(draft, skill));
-  const makes = new Set(on.flatMap((skill) => skill.makes.map((make) => make.id)));
+  const pairs = new Map(on.flatMap((skill) => skill.tools.map((tool) => [runKey(skill.id, tool.id), { skillId: skill.id, toolId: tool.id }] as const)));
   return {
     added: draft.added.filter((id) => draft.skills.some((skill) => skill.id === id && !skill.standard)),
     leftOut: draft.out.filter((id) => draft.skills.some((skill) => skill.id === id && skill.standard)),
-    makes: draft.runs.filter((id) => makes.has(id)),
+    tools: draft.runs.flatMap((key) => pairs.get(key) ?? []),
   };
 }
 
 /** Two saves that would send the same thing. */
 export function sameChanges(a: VersionChanges, b: VersionChanges): boolean {
-  const key = (changes: VersionChanges) => JSON.stringify([[...(changes.added ?? [])].sort(), [...(changes.leftOut ?? [])].sort(), [...(changes.makes ?? [])].sort()]);
+  const key = (changes: VersionChanges) =>
+    JSON.stringify([
+      [...(changes.added ?? [])].sort(),
+      [...(changes.leftOut ?? [])].sort(),
+      (changes.tools ?? []).map((pair) => runKey(pair.skillId, pair.toolId)).sort(),
+    ]);
   return key(a) === key(b);
 }

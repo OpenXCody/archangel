@@ -7,7 +7,7 @@
 // company runs is said by its own people, through the app (a unit check holds
 // every name here to the made-up list).
 //
-// Careers, skills and makes are named as the catalogue names them. A name the
+// Careers, skills and tools are named as the catalogue names them (tools as data/tools/tools.json does). A name the
 // database does not have is skipped and said so, since the standard paths change.
 
 export interface SampleVersion {
@@ -19,7 +19,7 @@ export interface SampleVersion {
   leavesOut: string[];
   /** Skills it adds to the path. */
   adds: string[];
-  /** Skill name to the makes it runs for that skill. */
+  /** Skill name to the tools it runs for that skill. */
   runs: Record<string, string[]>;
 }
 
@@ -30,8 +30,8 @@ export const SAMPLE_VERSIONS: SampleVersion[] = [
     leavesOut: ['Manual Lathe Operation', 'Thread Measurement'],
     adds: ['5-Axis Machining', 'CMM Operation'],
     runs: {
-      'CNC Control Operation': ['Haas', 'Okuma', 'Heidenhain'],
-      '5-Axis Machining': ['DMG Mori', 'Hermle'],
+      'CNC Control Operation': ['Haas CNC machines', 'Okuma machine tools', 'Heidenhain TNC control'],
+      '5-Axis Machining': ['DMG Mori machine tools', 'Hermle 5-axis machining centers'],
       'CAM Programming': ['NX CAM'],
       'CMM Operation': ['PC-DMIS'],
     },
@@ -41,21 +41,21 @@ export const SAMPLE_VERSIONS: SampleVersion[] = [
     career: 'CNC Machine Operator',
     leavesOut: ['CAM Programming'],
     adds: [],
-    runs: { 'CNC Control Operation': ['Haas', 'Okuma'] },
+    runs: { 'CNC Control Operation': ['Haas CNC machines', 'Okuma machine tools'] },
   },
   {
     company: 'Apex Manufacturing Corp',
     career: 'CNC Machinist',
     leavesOut: [],
     adds: ['Deburring and Hand Finishing'],
-    runs: { 'CNC Control Operation': ['Fanuc', 'Mazak'], 'Multi-Axis Turning': ['Mazak'] },
+    runs: { 'CNC Control Operation': ['Fanuc CNC', 'Mazak machine tools'], 'Multi-Axis Turning': ['Mazak machine tools'] },
   },
   {
     company: 'Apex Manufacturing Corp',
     career: 'Welder',
     leavesOut: ['Pipe Welding'],
     adds: ['Robotic Arc Welding'],
-    runs: { 'Robotic Arc Welding': ['Fanuc', 'Yaskawa Motoman'] },
+    runs: { 'Robotic Arc Welding': ['Fanuc robots', 'Yaskawa Motoman'] },
   },
   // A version with no changes: it says only that the company hires for the career.
   { company: 'Summit Semiconductor', career: 'Wafer Fab Operator', leavesOut: [], adds: [], runs: {} },
