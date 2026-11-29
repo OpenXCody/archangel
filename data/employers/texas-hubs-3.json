@@ -1,0 +1,967 @@
+{
+ "brief": "texas-hubs-3",
+ "retrieved": "2026-11-28",
+ "source": {
+  "name": "Employer and city pairs of the Texas postings scrape of 2026-11-28 that no factory of ours took (factory_match_method new_factory_candidate)",
+  "publisher": "Archangel research, placements of 2026-11-28",
+  "url": "https://echo.epa.gov/",
+  "licence": "Facts read from the postings themselves (Oracle, iCIMS, Ashby, Greenhouse and SuccessFactors pages and feeds; Workday boards were not read, their robots files disallowing them), the EPA's ECHO registry, company, economic development and press pages, and TDLR registrations. Points from the EPA registry, OpenStreetMap buildings and address points (through Nominatim) and the Census Bureau's geocoder; each plant's coordinatesFrom says which. No headcount is given: none was read from a filing."
+ },
+ "companies": [
+  {
+   "name": "AST SpaceMobile",
+   "alsoKnownAs": [],
+   "parent": null,
+   "domain": "ast-science.com",
+   "industry": null,
+   "description": null,
+   "headquarters": null,
+   "stateEmployees": null,
+   "sources": [],
+   "plants": [
+    {
+     "name": "AST SpaceMobile Midland (Site 1)",
+     "city": "Midland",
+     "state": "TX",
+     "address": "2901 Enterprise Ln",
+     "zip": "79706",
+     "latitude": 31.93124,
+     "longitude": -102.20813,
+     "subsector": "Computer and Electronic Product Manufacturing",
+     "naics": "334220",
+     "products": "BlueBird satellites: assembly, integration and test of the phased-array satellites",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://ast-science.com/space-manufacturing-facility-midland-texas/",
+      "https://satnews.com/2018/11/18/astscience-selects-midland-texas-for-the-firms-new-satellite-manufacturing-facility-and-hq/",
+      "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2021002856",
+      "https://boards-api.greenhouse.io/v1/boards/astspacemobile/jobs",
+      "https://texasedc.org/news/member-news/2026-07-22/midland-development-corporation-approves-incentive-to-support-ast-spacemobile-expansion"
+     ],
+     "hub": "rest",
+     "coordinatesFrom": "OpenStreetMap building way 405522830, tagged AST SpaceMobile, 2901 Enterprise Lane, Midland Spaceport Business Park (centroid of its outline, read through Nominatim); the Census geocoder has no match for the address",
+     "confidence": "high",
+     "note": "The company's original 85,000 sq ft satellite plant in the Midland Spaceport Business Park, its corporate headquarters (TDLR lists 'AST SCIENCE - MIDLAND' at 2901 Enterprise Lane). 147 of the board's postings name Midland; titles name Site 1 to Site 4. Postings for Site 2 belong to the factory already listed as AST SpaceMobile Odessa (Site 2), whose stored point (31.77101, -102.51055, the Census street-range point for 13600 W I-20) lies about 24 km from the EPA registry's point for Site 2 (110071516306: 31.887735, -102.262191, beside the airport); that point should be looked at."
+    }
+   ]
+  },
+  {
+   "name": "StandardAero",
+   "alsoKnownAs": [],
+   "parent": null,
+   "domain": "standardaero.com",
+   "industry": null,
+   "description": null,
+   "headquarters": null,
+   "stateEmployees": null,
+   "sources": [],
+   "plants": [
+    {
+     "name": "StandardAero DFW",
+     "city": "DFW Airport",
+     "state": "TX",
+     "address": "2988 W Walnut Hill Ln",
+     "zip": "75261",
+     "latitude": 32.86933,
+     "longitude": -97.01828,
+     "subsector": "Transportation Equipment Manufacturing",
+     "naics": "336412",
+     "products": "Aircraft engine overhaul and repair (CFM56, Rolls-Royce, Pratt & Whitney Canada and Honeywell TFE731 engines, bearings and parts)",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110070122913",
+      "https://echo.epa.gov/detailed-facility-report?fid=110071898204",
+      "https://cva.fa.us1.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3/job/10437"
+     ],
+     "hub": "dfw",
+     "coordinatesFrom": "EPA registry 110070122913, STANDARDAERO DFW FACILITY, 2988 W Walnut Hill Ln, DFW Airport (32.869334, -97.018284); its second record 110071898204 lies 160 m away",
+     "confidence": "medium",
+     "note": "Engine overhaul on the operator's own site, filed by the EPA registry under NAICS 336412 (aircraft engine and engine parts), which CLAUDE.md counts. The board names this site 'US-TX-Dallas' (22 postings, all at 2988 W Walnut Hill Lane, DFW Airport 75261), so Dallas, TX needs pointing at it in places.json."
+    }
+   ]
+  },
+  {
+   "name": "Howmet Aerospace",
+   "alsoKnownAs": [],
+   "parent": null,
+   "domain": "howmet.com",
+   "industry": null,
+   "description": null,
+   "headquarters": null,
+   "stateEmployees": null,
+   "sources": [],
+   "plants": [
+    {
+     "name": "Howmet Houston Operations",
+     "city": "Houston",
+     "state": "TX",
+     "address": "7600 South Santa Fe, Building C",
+     "zip": "77061",
+     "latitude": 29.64408,
+     "longitude": -95.30832,
+     "subsector": "Primary Metal Manufacturing",
+     "naics": "331491",
+     "products": "Titanium, stainless steel and other specialty metal extrusions, solid and hollow",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://www.howmet.com/united-states/",
+      "https://echo.epa.gov/detailed-facility-report?fid=110002133799",
+      "https://echo.epa.gov/detailed-facility-report?fid=110059244875",
+      "https://fa-exty-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/120147"
+     ],
+     "hub": "houston",
+     "coordinatesFrom": "EPA registry 110002133799, RTI EXTRUSIONS, 7600 South Santa Fe, Houston 77061 (29.64408, -95.30832): RTI International Metals, now Howmet Engineered Structures",
+     "confidence": "medium",
+     "note": "Howmet's page lists Houston Operations, Engineered Structures, at this address. The EPA point is shared by the complex: our data already holds a row of another company (CERDA INDUSTRIES, INC) at exactly this point, which is not this factory."
+    },
+    {
+     "name": "Howmet Del Rio Operations",
+     "city": "Del Rio",
+     "state": "TX",
+     "address": "2022 Cienegas Rd",
+     "zip": "78840",
+     "latitude": 29.35567,
+     "longitude": -100.92805,
+     "subsector": "Primary Metal Manufacturing",
+     "naics": "331529",
+     "products": "Wax patterns and metal finishing for investment castings (engine products), with warehousing",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://www.howmet.com/united-states/",
+      "https://echo.epa.gov/detailed-facility-report?fid=110070367633",
+      "https://fa-exty-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/120499"
+     ],
+     "hub": "rest",
+     "coordinatesFrom": "EPA registry 110070367633, HOWMET ALUMINUM CASTINGS, 2022 Cienegas Rd, Del Rio (29.355673, -100.928049)",
+     "confidence": "medium",
+     "note": "Howmet lists Del Rio Operations, Engine Products (wax support, metal finishing, warehousing), at 2022 Cienegas Rd, and a fastening warehouse at 532 Industrial Blvd. The four postings (wax operator, process engineering) give 121 Industrial Blvd, an address Howmet's page does not list; the plant is placed at the address Howmet names, and 121 Industrial Blvd is said here so a person can check it."
+    }
+   ]
+  },
+  {
+   "name": "Solar Turbines",
+   "alsoKnownAs": [],
+   "parent": "Caterpillar",
+   "domain": "solarturbines.com",
+   "industry": null,
+   "description": null,
+   "headquarters": null,
+   "stateEmployees": null,
+   "sources": [],
+   "plants": [
+    {
+     "name": "Solar Turbines Channelview",
+     "city": "Channelview",
+     "state": "TX",
+     "address": "16504 De Zavala Rd",
+     "zip": "77530",
+     "latitude": 29.76767,
+     "longitude": -95.1053,
+     "subsector": "Fabricated Metal Product Manufacturing",
+     "naics": "332312",
+     "products": "Structural steel and piping fabrication for gas turbine and compressor packages",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110057949083",
+      "https://echo.epa.gov/detailed-facility-report?fid=110005110209",
+      "https://app.energyhire.com/job-board/project-structural-welder-b-channelview-tx-059822b4-52d1-4b35-8bfd-a924034d243c",
+      "https://cat.wd5.myworkdayjobs.com/CaterpillarCareers/job/Channelview-Texas/Project-Structural-Welder-B---2nd-Shift_R0000406388-1"
+     ],
+     "hub": "houston",
+     "coordinatesFrom": "EPA registry 110057949083, SOLAR TURBINES, 16504 De Zavala Rd, Channelview (29.76767, -95.1053)",
+     "confidence": "medium",
+     "note": "The posting is Caterpillar's (Project Structural Welder B); the welding and fitting jobs at Channelview are Solar Turbines', a Caterpillar company, and the EPA registry files the site under SIC 3441 / NAICS 332312. Our data holds a row HARTREE CHANNELVIEW - SUITE B about 9 m from the point, a different company. The Caterpillar board's Channelview postings need pointing at this factory (it is filed under Solar Turbines, whose parent is Caterpillar)."
+    }
+   ]
+  },
+  {
+   "name": "NOV",
+   "alsoKnownAs": [],
+   "parent": null,
+   "domain": "nov.com",
+   "industry": null,
+   "description": null,
+   "headquarters": null,
+   "stateEmployees": null,
+   "sources": [],
+   "plants": [
+    {
+     "name": "NOV Fiber Glass Systems Andrews",
+     "city": "Andrews",
+     "state": "TX",
+     "address": "1701 N US Highway 385",
+     "zip": "79714",
+     "latitude": 32.3428,
+     "longitude": -102.5541,
+     "subsector": "Plastics and Rubber Products Manufacturing",
+     "naics": "326199",
+     "products": "Fiberglass tanks and wastewater products",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110070371490",
+      "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/44291",
+      "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/44143"
+     ],
+     "hub": "rest",
+     "coordinatesFrom": "EPA registry 110070371490, ANDREWS PLANT, 1701 N US Highway 385, Andrews (32.342802, -102.554104), SIC 3089 / NAICS 326199",
+     "confidence": "high",
+     "note": "The posting: 'Fiber Glass Systems L.P.'s Andrews, Texas tank manufacturing facility'. Our nearest row, Kirby Texas Andrews, is 360 m away and another company's."
+    },
+    {
+     "name": "NOV Fiber Glass Systems Giddings",
+     "city": "Giddings",
+     "state": "TX",
+     "address": "5528 E Highway 290",
+     "zip": "78942",
+     "latitude": 30.17126,
+     "longitude": -96.86873,
+     "subsector": "Plastics and Rubber Products Manufacturing",
+     "naics": "326199",
+     "products": "Fiberglass tanks (LF Manufacturing)",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110070377694",
+      "https://nov.com/products-and-services/brands/lf-manufacturing",
+      "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/44294"
+     ],
+     "hub": "austin-ring",
+     "coordinatesFrom": "EPA registry 110070377694, L F MANUFACTURING, 5528 E Highway 290, Giddings (30.17126, -96.86873); the Census geocoder puts the address 160 m away",
+     "confidence": "high",
+     "note": "The posting: 'Fiber Glass Systems L.P.'s Giddings, Texas tank manufacturing facility', at 5528 E Highway 290, the address the EPA registry gives LF Manufacturing, an NOV brand."
+    },
+    {
+     "name": "NOV XL Systems Beaumont",
+     "city": "Beaumont",
+     "state": "TX",
+     "address": "5555 Gorman Rd",
+     "zip": "77705",
+     "latitude": 30.02976,
+     "longitude": -94.09258,
+     "subsector": "Fabricated Metal Product Manufacturing",
+     "naics": "332996",
+     "products": "Large-bore conductor and casing pipe with weld-on connectors",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110001146046",
+      "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/42396"
+     ],
+     "hub": "houston",
+     "coordinatesFrom": "EPA registry 110001146046, NOV XL SYSTEMS BEAUMONT, 5780 Hagner Rd (30.02976, -94.09258); the posting's 5555 Gorman Rd is the same site from the next street, and the Census geocoder puts it 570 m away",
+     "confidence": "medium",
+     "note": "The posting (52k forklift operator) moves pipe 'between manufacturing and production shops' and follows 'NOV XL Systems' quality rules. Our nearest row, Flowserve Beaumont, is 700 m away and another company's."
+    }
+   ]
+  },
+  {
+   "name": "Novolex",
+   "alsoKnownAs": [],
+   "parent": null,
+   "domain": "novolex.com",
+   "industry": null,
+   "description": null,
+   "headquarters": null,
+   "stateEmployees": null,
+   "sources": [],
+   "plants": [
+    {
+     "name": "Novolex Carrollton",
+     "city": "Carrollton",
+     "state": "TX",
+     "address": "1440 LeMay Dr",
+     "zip": "75007",
+     "latitude": 32.98912,
+     "longitude": -96.92261,
+     "subsector": "Plastics and Rubber Products Manufacturing",
+     "naics": "326111",
+     "products": "Plastic bags (Hilex Poly)",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110070244733",
+      "https://careers-novolex.icims.com/jobs/36780/bag-machine-operator/job"
+     ],
+     "hub": "dfw",
+     "coordinatesFrom": "EPA registry 110070244733, HILEX POLY CARROLLTON, 1440 Lemay Dr (32.98912, -96.922612), SIC 2673",
+     "confidence": "high",
+     "note": "Six postings (bag machine operator, electrician, reclaim operator, maintenance)."
+    },
+    {
+     "name": "Novolex Brownsville",
+     "city": "Brownsville",
+     "state": "TX",
+     "address": "3401 David Shor Rd",
+     "zip": "78521",
+     "latitude": 25.95092,
+     "longitude": -97.40316,
+     "subsector": "Paper Manufacturing",
+     "naics": "322220",
+     "products": "Paper bags (Duro)",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110070363499",
+      "https://careers-novolex.icims.com/jobs/36787/bag-machine-operator---2nd-shift/job"
+     ],
+     "hub": "sanantonio",
+     "coordinatesFrom": "EPA registry 110070363499, DURO HILEX POLY, 3401 David Shor Rd (25.95092, -97.40316), SIC 2674",
+     "confidence": "high",
+     "note": "The board writes the address 3401 David Shor Dr, 78520; the EPA registry and the Census geocoder write David Shor Rd, 78521."
+    },
+    {
+     "name": "Novolex Brookshire",
+     "city": "Brookshire",
+     "state": "TX",
+     "address": "35270 Cooper Rd",
+     "zip": "77423",
+     "latitude": 29.78365,
+     "longitude": -95.97191,
+     "subsector": "Paper Manufacturing",
+     "naics": "322220",
+     "products": "Paper bags (Duro)",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110071345657",
+      "https://careers-novolex.icims.com/jobs/36712/bag-machine-operator---2nd-shift/job"
+     ],
+     "hub": "houston",
+     "coordinatesFrom": "EPA registry 110071345657, DURO HILEX POLY, 35270 Cooper Rd (29.783652, -95.97191), SIC 2674",
+     "confidence": "high",
+     "note": "Our nearest row, Grundfos Brookshire, is 420 m away and another company's."
+    },
+    {
+     "name": "Novolex Farmers Branch",
+     "city": "Farmers Branch",
+     "state": "TX",
+     "address": "4555 Langland Rd",
+     "zip": "75244",
+     "latitude": 32.94496,
+     "longitude": -96.83121,
+     "subsector": "Plastics and Rubber Products Manufacturing",
+     "naics": "326111",
+     "products": "Plastic bags and packaging (Hilex Poly)",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110070356147",
+      "https://careers-novolex.icims.com/jobs/36240/operator-assistant/job"
+     ],
+     "hub": "dfw",
+     "coordinatesFrom": "EPA registry 110070356147, HILEX POLY FARMERS BRANCH, 4555 Langland Rd (32.944957, -96.83121), SIC 2671 2673",
+     "confidence": "medium",
+     "note": "Our nearest row, Camtech Precision Manufacturing, is 250 m away and another company's."
+    },
+    {
+     "name": "Novolex Dallas",
+     "city": "Dallas",
+     "state": "TX",
+     "address": "12118 Corporate Dr",
+     "zip": "75228",
+     "latitude": 32.8603,
+     "longitude": -96.66138,
+     "subsector": "Plastics and Rubber Products Manufacturing",
+     "naics": "326112",
+     "products": "Food packaging film and bags",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110071158306",
+      "https://careers-novolex.icims.com/jobs/34828/quality-manager/job"
+     ],
+     "hub": "dfw",
+     "coordinatesFrom": "EPA registry 110071158306, HILEX POLY GARLAND, 12118 Corporate Dr, Dallas (32.8603, -96.661384), SIC 2671; an OpenStreetMap address point for 12118 Corporate Drive lies 50 m away",
+     "confidence": "medium",
+     "note": "The quality manager's posting (12118 Corporate Drive) speaks of food safety, GMP and the plant staff. Our data holds a row HOOVER SYSTEMS INC 60 m away, with no address, another company's; a person may want to see whether it is an older tenant of the same building. The Dallas pair's other posting (Regional Industrial Engineer) gives no address."
+    },
+    {
+     "name": "Novolex Lancaster",
+     "city": "Lancaster",
+     "state": "TX",
+     "address": "2155 W Longhorn Dr",
+     "zip": "75134",
+     "latitude": 32.61462,
+     "longitude": -96.81609,
+     "subsector": "Plastics and Rubber Products Manufacturing",
+     "naics": "326199",
+     "products": "Injection-molded and printed plastic tableware (Waddington North America)",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://careers-novolex.icims.com/jobs/36852/maintenance-tech---mechanical-iii/job",
+      "https://careers-novolex.icims.com/jobs/32707/injection-molding-technician/job"
+     ],
+     "hub": "dfw",
+     "coordinatesFrom": "OpenStreetMap address point, 2155 West Longhorn Drive, Lancaster 75134 (read through Nominatim); the Census geocoder puts the address 140 m south. No EPA record found",
+     "confidence": "medium",
+     "note": "Postings at 2155 W Longhorn Dr: mold changes, injection molding technicians, print operators, a plant that runs 24/5 or 24/7; one names Waddington North America, a Novolex company. The Census point falls 7 m from our row TEXAS NAMEPLATE COMPANY, another company with no address: not this factory."
+    }
+   ]
+  },
+  {
+   "name": "Commercial Metals",
+   "alsoKnownAs": [],
+   "parent": null,
+   "domain": "cmc.com",
+   "industry": null,
+   "description": null,
+   "headquarters": null,
+   "stateEmployees": null,
+   "sources": [],
+   "plants": [
+    {
+     "name": "CMC Rebar Laredo",
+     "city": "Laredo",
+     "state": "TX",
+     "address": "321 Wildcat Dr",
+     "zip": "78043",
+     "latitude": 27.49684,
+     "longitude": -99.45293,
+     "subsector": "Fabricated Metal Product Manufacturing",
+     "naics": "332312",
+     "products": "Fabricated reinforcing bar",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110070367310",
+      "https://jobs.cmc.com/job/Laredo-Operations-Manager-TX-78043/1451967200/"
+     ],
+     "hub": "rest",
+     "coordinatesFrom": "EPA registry 110070367310, CMC REBAR, 321 Wildcat, Laredo (27.496841, -99.452932), SIC 3449; an OpenStreetMap address point for 321 Wildcat Drive lies 50 m away",
+     "confidence": "medium",
+     "note": "The posting (operations manager, 78043) gives no street; CMC Rebar at 321 Wildcat is the company's one fabrication site in that ZIP code in the EPA registry (its other Laredo record, 11204 McPherson Rd Ste 109, is an office suite)."
+    },
+    {
+     "name": "Edsco Fasteners Denton",
+     "city": "Denton",
+     "state": "TX",
+     "address": "2200 Worthington Dr",
+     "zip": "76207",
+     "latitude": 33.23631,
+     "longitude": -97.18022,
+     "subsector": "Fabricated Metal Product Manufacturing",
+     "naics": "332312",
+     "products": "Anchor bolts and fabricated rebar products",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://echo.epa.gov/detailed-facility-report?fid=110034591779",
+      "https://jobs.cmc.com/job/Denton-Production-Operator-TX-76207/1452371800/",
+      "https://jobs.cmc.com/job/Denton-Welder-TX-76207/1435484900/"
+     ],
+     "hub": "dfw",
+     "coordinatesFrom": "OpenStreetMap building, 2200 Worthington Drive, Denton 76207 (read through Nominatim); the EPA registry point (110034591779) lies 110 m away",
+     "confidence": "medium",
+     "note": "The Denton postings (production operator, welder, 76207) run 'rebar fabrication equipment, such as shears, benders, cranes, forklift, threaders, forging, welders'. Edsco Fasteners, a CMC company, is the one CMC site in 76207 in the EPA registry (SIC 3449 3452). Named for the site; the loader files it under Commercial Metals."
+    }
+   ]
+  },
+  {
+   "name": "Hyliion",
+   "alsoKnownAs": [],
+   "parent": null,
+   "domain": "hyliion.com",
+   "industry": null,
+   "description": "Hyliion develops KARNO, a fuel-flexible linear generator for distributed power.",
+   "headquarters": {
+    "city": "Cedar Park",
+    "state": "TX",
+    "country": "United States"
+   },
+   "stateEmployees": null,
+   "sources": [],
+   "plants": [
+    {
+     "name": "Hyliion Cedar Park",
+     "city": "Cedar Park",
+     "state": "TX",
+     "address": "1202 BMC Dr, Suite 100",
+     "zip": "78613",
+     "latitude": 30.50261,
+     "longitude": -97.79976,
+     "subsector": "Electrical Equipment, Appliance, and Component Manufacturing",
+     "naics": "335312",
+     "products": "KARNO linear generators and their additive-manufactured parts",
+     "employees": null,
+     "employeesYear": null,
+     "employeesSource": null,
+     "employeesNote": null,
+     "opened": null,
+     "status": "operating",
+     "sources": [
+      "https://www.hyliion.com/news/hyliion-launches-production-of-first-karno-additive-components-at-austin-headquarters/",
+      "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2021018506",
+      "https://job-boards.greenhouse.io/hyliion/jobs/6222519004",
+      "https://job-boards.greenhouse.io/hyliion/jobs/6220909004"
+     ],
+     "hub": "austin-core",
+     "coordinatesFrom": "OpenStreetMap building tagged HYLIION, 1202 BMC Drive, Cedar Park (read through Nominatim); the Census geocoder puts the address 160 m away",
+     "confidence": "medium",
+     "note": "Hyliion's headquarters (moved from Pennsylvania in 2018), where it began making KARNO's additive parts in June 2024 ('manufacturing of additive parts for the KARNO generator at its headquarters'); a manufacturing engineer's posting speaks of 'cross-site process transfer between the Milford, OH and Cedar Park, TX facilities'. Its board names the place Austin, so Austin, TX needs pointing at it for Hyliion in places.json. Held at medium: the company does not say how much of the generator is built here rather than in Ohio."
+    }
+   ]
+  }
+ ],
+ "unplaced": [
+  {
+   "hub": "austin-core",
+   "company": "Blue Origin",
+   "plant": "Blue Origin Hutto",
+   "city": "Hutto",
+   "why": "Announced, not built: Constellation Park, a planned 1.3 million sq ft satellite campus (TeraWave and Quartz hardware, solar arrays, avionics) announced on Oct 8, 2026, on the 118-acre Hutto Crossing industrial park along SH 79 between Innovation Blvd and Alliance Blvd. No building stands yet to place, and no opening date is given; the seven postings include a construction superintendent. It waits for a building and a status of under construction.",
+   "sources": [
+    "https://www.fox7austin.com/news/blue-origin-constellation-park-hutto-texas",
+    "https://constructionreviewonline.com/555m-blue-origin-constellation-park-satellite-manufacturing-campus-confirmed-in-hutto-texas/",
+    "https://newspaceeconomy.ca/2026/10/12/blue-origin-is-building-a-massivefacturing-plant-in-texas/"
+   ]
+  },
+  {
+   "hub": "rest",
+   "company": "Hadrian",
+   "plant": "Hadrian Texarkana",
+   "city": "Texarkana",
+   "why": "Under construction on an Army site: the Army awarded Hadrian Automation a contract ($39.2M initial, $80M in all, to March 16, 2027) to build a manufacturing facility at Red River Army Depot, part of a Manufacturing Center of Excellence for weapon-system and small-drone components. A contractor's facility inside a military depot is not a factory of its own under CLAUDE.md unless the owner decides otherwise, and it is not finished. Hadrian is not a company in our data.",
+   "sources": [
+    "https://txktoday.com/around-town/army-awards-80-million-advanced-manufacturing-contract-for-texarkana-facility/",
+    "https://www.defensedaily.com/army-enlists-advanced-manufacturing-startup-hadrian-to-bring-automation-to-red-river-depot/army",
+    "https://jobs.ashbyhq.com/hadrian-automation/7ef244e7-29ca-440c-8a51-531154cefa48"
+   ]
+  },
+  {
+   "hub": "rest",
+   "company": "Hadrian",
+   "plant": "Hadrian New Boston",
+   "city": "New Boston",
+   "why": "Three postings give 100 Armory Rd., New Boston 75570 (Ashby's address for the postings Texarkana also lists): no record of that address was found, and it is taken to be the same Red River Army Depot project (the depot lies between Texarkana and New Boston). Held with Texarkana.",
+   "sources": [
+    "https://api.ashbyhq.com/posting-api/job-board/hadrian-automation"
+   ]
+  },
+  {
+   "hub": "dfw",
+   "company": "Pella",
+   "plant": "Pella Fort Worth",
+   "city": "Fort Worth",
+   "why": "Not confirmed as a factory. Two postings for production assembly ('assembly of various window and door products') in Fort Worth, and the EPA registry lists PELLA at 4949 Amon Carter Blvd, Fort Worth 76155 (110071878585, SIC 3089 / NAICS 326199, 32.8355, -97.0491); but OpenStreetMap tags the building at that address Airbase Services, and Pella's own pages list in the area only showrooms and a Grapevine operations center. The postings give no street. Ready to load at the EPA point if the owner takes the registry and the postings as enough.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110071878585",
+    "https://ebgj.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/Pella-Careers/job/253895",
+    "https://www.pella.com/locations/tx/grapevine-operations-center/"
+   ]
+  },
+  {
+   "hub": "sanantonio",
+   "company": "NOV",
+   "plant": "NOV Pleasanton",
+   "city": "Pleasanton",
+   "why": "Placed only roughly and its product unknown: the posting runs injection molding machines at 4690 County Road 430, where TDLR registered an 'NOV Industrial Facility' (three metal buildings, 2015) at CR 430 and CR 429. The Census street-range point and the board's own point lie 8 km apart, and no EPA record was found, so no point is kept.",
+   "sources": [
+    "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/45089",
+    "https://www.tdlr.texas.gov/TABS/Search/Print/EABPRJB5814191"
+   ]
+  },
+  {
+   "hub": "rest",
+   "company": "NOV",
+   "plant": "NOV Kilgore",
+   "city": "Kilgore",
+   "why": "Perhaps already listed: the posting is for 'a high-volume threading facility' (Mazak CNC lathes) at 2511 Woodbine Dr, Kilgore 75662, a factory; but our data holds TUBOSCOPE VETCO INTERNATIONAL INC at Kilgore (32.3676, -94.8805), an NOV business, 900 m from the Census street-range point for the address (32.36554, -94.88944). A person should say whether that row is this site (then point the place at it) before a new one is added.",
+   "sources": [
+    "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/45430"
+   ]
+  },
+  {
+   "hub": "rest",
+   "company": "AST SpaceMobile",
+   "plant": "AST SpaceMobile Midland (Sites 3 and 4)",
+   "city": "Midland",
+   "why": "Sites 3 and 4: the EPA registry has AST SPACEMOBILE SITE 3, 2908 Enterprise Ln, Midland (110072254338, 31.931914, -102.208535) and SITE 4, 8620 E Highway 191, filed under Odessa (110070376340, 31.923885, -102.287395), and posting titles name both; but the Site 3 point lies 80 m from Site 1's building and Site 4's record gives a post box, so neither is placed on a building of its own yet.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110072254338",
+    "https://echo.epa.gov/detailed-facility-report?fid=110070376340"
+   ]
+  }
+ ],
+ "alreadyListed": [
+  {
+   "company": "Shield AI",
+   "city": "Dallas",
+   "listedAs": "Shield AI Frisco (company Shield AI), 16240 Gateway Path, Frisco",
+   "why": "All 175 of the board's Texas postings say Dallas; their texts place V-BAT engineering and production at 'our Frisco, TX headquarters' ('Group 3 UAV manufacturing in Frisco, TX (V-BAT)'). Point Dallas, TX at Shield AI Frisco in places.json.",
+   "sources": [
+    "https://api.ashbyhq.com/posting-api/job-board/shield"
+   ]
+  },
+  {
+   "company": "Coherent",
+   "city": "Dallas",
+   "listedAs": "MARLOW INDUSTRIES INC, Dallas (company Ii Vi), 32.8912, -96.70339",
+   "why": "The postings (ingot manufacturing operator, manufacturing engineer) are at 10451 Vista Park Rd, Dallas 75238: Marlow Industries' thermoelectric plant (EPA 110000457700, NAICS 334413). Our row is filed under the company Ii Vi, Coherent's former name: merge Ii Vi into Coherent (or name it as another name of Coherent) and the place follows.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110000457700",
+    "https://hcwp.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/2015734"
+   ]
+  },
+  {
+   "company": "Hormel Foods",
+   "city": "Henderson",
+   "listedAs": "Henderson Plant (company Sadler's Smokehouse), 32.16222, -94.82722",
+   "why": "The postings (FSQ auditor-Sadler's, grinder operator, HPP operator) are at 1206 N Frisco St, Henderson: Sadler's Smokehouse (EPA 110000502199, NAICS 311612), a Hormel company. Sadler's Smokehouse has no parent in our data: set Hormel Foods as its parent, and point Henderson, TX for Hormel at that row.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110000502199",
+    "https://ekkh.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2002/job/36543"
+   ]
+  },
+  {
+   "company": "NOV",
+   "city": "San Antonio",
+   "listedAs": "FIBER GLASS SYSTEMS, San Antonio (company Fiber Glass Systems), 29.40469, -98.57531",
+   "why": "The eight postings (machine operators on fiberglass pipe winding, controls, quality) are at 2425 SW 36th St, the Fiber Glass Systems pipe plant (EPA 110005169995, NAICS 326122). Fiber Glass Systems is NOV's and our NOV already holds its Belton and Burkburnett plants: merge the company Fiber Glass Systems into NOV (its Big Spring row too), or point the place.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110005169995",
+    "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/43695"
+   ]
+  },
+  {
+   "company": "Reynolds Consumer Products",
+   "city": "Carrollton",
+   "listedAs": "Presto Products Carrollton (company Presto Products, parent Reynolds Consumer Products), 2625 E. Beltline",
+   "why": "Both postings are 'at our Manufacturing Facility in Carrollton, TX', 2625 E. Beltline Road: the row we hold under Presto Products. Point the place at it.",
+   "sources": [
+    "https://alljobs-reynoldsconsumerproducts.icims.com/jobs/4328/quality-manager/job"
+   ]
+  },
+  {
+   "company": "Novolex",
+   "city": "Roanoke",
+   "listedAs": "Heritage Bag Roanoke (company Heritage Bag, parent Novolex), 501 Gateway Pkwy",
+   "why": "The four postings (packer, maintenance, picker) are at 501 Gateway Parkway, where our row stands (0 m). Point the place at it.",
+   "sources": [
+    "https://careers-novolex.icims.com/jobs/39387/packer/job"
+   ]
+  },
+  {
+   "company": "Emerson",
+   "city": "Brenham",
+   "listedAs": "P I COMPONENTS, Brenham (company P I Components), 30.16066, -96.42294",
+   "why": "The nine postings (CNC machinists, welders, assemblers) are at 1951 Highway 290 West, Brenham: Pressure Instrumentation Components, Emerson's since 1995, which makes diaphragm seals for pressure instruments. Our row stands 140 m from the Census point for the address. Merge P I Components into Emerson or point the place.",
+   "sources": [
+    "https://kwhi.com/?p=158837",
+    "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26013825"
+   ]
+  }
+ ],
+ "notFactories": [
+  {
+   "company": "AST SpaceMobile",
+   "city": "Dallas",
+   "why": "Four process engineers for network service assurance, delivery and enablement: an operations office for the satellite network, no production.",
+   "sources": [
+    "https://ast-science.com/company/careers/?gh_jid=4757132005"
+   ]
+  },
+  {
+   "company": "Anduril",
+   "city": "Dallas",
+   "why": "Two flight test engineers (Advanced Effects, missiles) on the flight test team that runs test ranges: no production site in Dallas is named.",
+   "sources": [
+    "https://boards.greenhouse.io/andurilindustries/jobs/5308954007"
+   ]
+  },
+  {
+   "company": "Anduril",
+   "city": "Fort Stockton",
+   "why": "Flight test operators at a test site (demonstrations, product installations at test sites): a test range.",
+   "sources": [
+    "https://boards.greenhouse.io/andurilindustries/jobs/5302698007"
+   ]
+  },
+  {
+   "company": "Baker Hughes",
+   "city": "Hempstead",
+   "why": "35372 Betka Rd is Baker Hughes Pine Island (EPA 110070366078, SIC 1389; 110005077013, NAICS 213112): an oilfield services base (wireline and perforating; Technician Ballistics).",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110005077013"
+   ]
+  },
+  {
+   "company": "Baker Hughes",
+   "city": "Victoria",
+   "why": "4206 North Main Street: an artificial-lift (ESP) service and repair shop (ARMO Tech - Electro Mech); the EPA registry files Baker Hughes Victoria sites under 213112.",
+   "sources": [
+    "https://bakerhughes.wd5.myworkdayjobs.com/BakerHughes/job/US-TX-VICTORIA-4206-NORTH-MAIN-STREET/ARMO-Tech---Electro-Mech_R169708"
+   ]
+  },
+  {
+   "company": "Commercial Metals",
+   "city": "Baton Rouge",
+   "why": "Baton Rouge is in Louisiana (the posting itself says 70809): read as TX by mistake; not a Texas place.",
+   "sources": [
+    "https://jobs.cmc.com/job/Baton-Rouge-Fabrication-Supervisor-TX-70809/1453048100/"
+   ]
+  },
+  {
+   "company": "Commercial Metals",
+   "city": "Midland",
+   "why": "Equipment operator at a CMC Recycling scrap yard (EPA: COMMERCIAL METALS, 1605 Garden City Hwy): a recycler, SIC 5093.",
+   "sources": [
+    "https://jobs.cmc.com/job/Midland-Equipment-Operator-TX-79701/1451561300/"
+   ]
+  },
+  {
+   "company": "Commercial Metals",
+   "city": "Odessa",
+   "why": "Equipment operators at CMC Recycling Odessa, 3501 W 2nd St (EPA 110011698813, SIC 5093): a scrap yard.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110011698813"
+   ]
+  },
+  {
+   "company": "Commercial Metals",
+   "city": "Pharr",
+   "why": "Warehouse manager at CMC Construction Services Pharr, 5301 N Cage Blvd (EPA 110070199029): a construction supply branch.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110070199029"
+   ]
+  },
+  {
+   "company": "Emerson",
+   "city": "Austin",
+   "why": "11500 North Mopac Expressway: NI's (Emerson Test & Measurement) headquarters and R&D; the postings are a business manager, R&D mechanical engineers and a quality intern.",
+   "sources": [
+    "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26005720"
+   ]
+  },
+  {
+   "company": "Emerson",
+   "city": "Round Rock",
+   "why": "1100 W Louis Henna Blvd, Building 1: Emerson Automation Solutions offices (quality engineer for hardware, software and project delivery; a customer-experience intern).",
+   "sources": [
+    "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26008804"
+   ]
+  },
+  {
+   "company": "Emerson",
+   "city": "Pasadena",
+   "why": "5404 Spencer Hwy: a control-valve service center (EPA 110005156749, INSTRUMENT & VALVE SERVICE, NAICS 811310 repair): teardown, repair and calibration of all brands of valves, with machining of replacement parts. Filed under repair, not manufacturing; Emerson's own 2016 note on 'expanding manufacturing capabilities in Pasadena' may make the owner want a second look.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110005156749",
+    "https://www.emerson.com/en-ca/news/automation/1607-pasadena"
+   ]
+  },
+  {
+   "company": "GlobalFoundries",
+   "city": "Richardson",
+   "why": "Design-for-test and product-development test engineers (graduates and interns): a design center; GlobalFoundries makes no wafers in Texas.",
+   "sources": [
+    "https://globalfoundries.wd1.myworkdayjobs.com/External/job/USA---Texas---Richardson/Sr-Engineer-Design_JR-2604155"
+   ]
+  },
+  {
+   "company": "Hadrian",
+   "city": "Dallas",
+   "why": "Manufacturing engineers for factory development, with no address (Ashby gives Dallas only): planning staff, no site.",
+   "sources": [
+    "https://jobs.ashbyhq.com/hadrian-automation/240a31c7-ae3b-40e9-a5dd-685c6a4aabca"
+   ]
+  },
+  {
+   "company": "Honeywell",
+   "city": "Houston",
+   "why": "One heat-exchanger design engineer with no work address on the posting.",
+   "sources": [
+    "https://ibqbjb.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/Honeywell/job/160995"
+   ]
+  },
+  {
+   "company": "NOV",
+   "city": "China Grove",
+   "why": "7640 US Hwy 87 E: drill bit repair and pipe inspection (cleaning, measuring and inspecting threads): repair and inspection services.",
+   "sources": [
+    "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/45843",
+    "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/42629"
+   ]
+  },
+  {
+   "company": "NOV",
+   "city": "Corpus Christi",
+   "why": "426 Flato Rd: Brandt solids control (EPA 110005166596, NAICS 213112): operators run centrifuges and shakers at wells.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110005166596"
+   ]
+  },
+  {
+   "company": "NOV",
+   "city": "Jourdanton",
+   "why": "2491 S State Highway 16: the Fortress Downhole Tools setting-tool recycling program: refurbishment, a service.",
+   "sources": [
+    "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/44497"
+   ]
+  },
+  {
+   "company": "NOV",
+   "city": "Robstown",
+   "why": "3267 County Road 48: NOV Downhole Robstown (EPA 110070435145, NAICS 213112): a downhole tool service base.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110070435145"
+   ]
+  },
+  {
+   "company": "Northrop Grumman",
+   "city": "San Antonio",
+   "why": "Aircraft mechanics, structures mechanics and avionics technicians, and an aircraft maintenance manager: aircraft maintenance for a customer; Northrop Grumman's own San Antonio site at Port San Antonio is a cyber integration lab and offices. A maintenance crew, not a factory.",
+   "sources": [
+    "https://www.portsanantonio.us/ng",
+    "https://ngc.wd1.myworkdayjobs.com/Northrop_Grumman_External_Site/job/United-States-Texas-San-Antonio/Aircraft-Mechanic-3_R10258620"
+   ]
+  },
+  {
+   "company": "Samsung Austin Semiconductor",
+   "city": "Plano",
+   "why": "6625 Excellence Way, Plano (the scrape read the street as the city): Samsung Electronics America's offices; a claims and inspection manager.",
+   "sources": [
+    "https://sec.wd3.myworkdayjobs.com/Samsung_Careers/job/6625-Excellence-Way-Plano-TX-USA/Manager----Risk-Management_R119417"
+   ]
+  },
+  {
+   "company": "SpaceX",
+   "city": "College Station",
+   "why": "Construction superintendents and a fiber supervisor on datacenter and campus construction projects: a construction site.",
+   "sources": [
+    "https://boards.greenhouse.io/spacex/jobs/8769143002",
+    "https://boards.greenhouse.io/spacex/jobs/8932644002"
+   ]
+  },
+  {
+   "company": "StandardAero",
+   "city": "Houston",
+   "why": "17250 Chanute Road at Bush Intercontinental: a business aviation MRO (airframe and corporate A&P mechanics), filed by the EPA registry under NAICS 488119 (airport operations), not a manufacturing code.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110002343660",
+    "https://cva.fa.us1.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3/job/10271"
+   ]
+  },
+  {
+   "company": "Steel Dynamics",
+   "city": "Dayton",
+   "why": "OmniSource Dayton, 401 Riverbend Way: an auto shredder and scrap yard (EPA 110072254587, SIC 5093 / NAICS 423930): a recycler.",
+   "sources": [
+    "https://echo.epa.gov/detailed-facility-report?fid=110072254587",
+    "https://careers-steeldynamics.icims.com/jobs/7817/shredder-maintenance-technician/job"
+   ]
+  },
+  {
+   "company": "Steel Dynamics",
+   "city": "Cleburne",
+   "why": "OmniSource yard, 2012 Weatherford Hwy (yard supervisor): a scrap yard.",
+   "sources": [
+    "https://careers-steeldynamics.icims.com/jobs/7863/yard-supervisor/job"
+   ]
+  },
+  {
+   "company": "Stryker",
+   "city": "Houston",
+   "why": "Field operations team lead: field service, no site.",
+   "sources": [
+    "https://stryker.wd1.myworkdayjobs.com/StrykerCareers/job/Houston-Texas/Field-Operations-Team-Lead---1st-Shift_R576440"
+   ]
+  },
+  {
+   "company": "Stryker",
+   "city": "San Antonio",
+   "why": "Field operations team lead: field service, no site.",
+   "sources": [
+    "https://stryker.wd1.myworkdayjobs.com/StrykerCareers/job/San-Antonio-Texas/Field-Operations-Team-Lead---1st-Shift_R577268"
+   ]
+  },
+  {
+   "company": "Xylem",
+   "city": "Conroe",
+   "why": "Process operators at Evoqua's (Xylem's) Conroe resin regeneration and carbon reactivation plant: it regenerates customers' exchange tanks and spent carbon, a service, not a product made.",
+   "sources": [
+    "https://careers.evoqua.com/job/conroe-Elite-Process-Operator-TX-77301/1151478500/"
+   ]
+  },
+  {
+   "company": "Infinitum Electric",
+   "city": "Austin",
+   "why": "Headquarters, engineering and test: the postings say 'headquartered in Austin, TX, and have a state-of-the-art manufacturing facility in Saltillo, Mexico', and the quality manager oversees U.S. operations and the ACME manufacturing partner. Its Round Rock building (106 E Old Settlers Blvd, from 2022) was not shown to build motors now.",
+   "sources": [
+    "https://job-boards.greenhouse.io/infinitumelectric/jobs/5039172007",
+    "https://goinfinitum.com/central-texas-electric-motor-company-looks-to-grow-in-austin-mexico-after-185m-funding/"
+   ]
+  }
+ ],
+ "notes": "WHAT THIS FILE IS. The 59 employer and city pairs whose postings found no factory of ours, decided one by one: 17 are factories not in our data (17 plants here; the AST SpaceMobile Midland pair as its Site 1), 7 are factories we already list under another name or town (alreadyListed: places to point in Admin Tools, or companies to merge), 6 wait in unplaced, and 29 are not factories (notFactories). Companies are named as our data names them (AST SpaceMobile, StandardAero, Howmet Aerospace, Solar Turbines, NOV, Novolex, Commercial Metals), so the loader finds them; Hyliion is new. No headcount is written: none was read from an OSHA filing for these sites."
+}

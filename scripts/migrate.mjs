@@ -81,7 +81,9 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   '0098_careers_catalogue_5.sql', '0099_career_lists_6.sql', '0100_career_paths_5.sql',
   // Agent accounts: an account of the kind 'agent', signed in by a token an admin makes, which writes nothing but
   // proposals for an admin to approve or reject.
-  '0101_agents.sql'];
+  '0101_agents.sql',
+  // Texas factories found through job postings at sites we lacked, placed (data/employers/texas-hubs-3.json).
+  '0102_texas_hubs_3.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
