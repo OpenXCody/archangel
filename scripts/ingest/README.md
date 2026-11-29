@@ -211,11 +211,11 @@ data/employers/boards.json          one line per employer: company, system, boar
         │
 scripts/ingest/postings/systems/<system>.mjs   an adapter per hiring system: a board becomes postings
         │      scripts/ingest/postings/fetch.mjs   the one way anything is asked of an employer's site
-scripts/ingest/postings/read/                  the reading of a posting (career, level, places, skills, makes, requirements, pay)
+scripts/ingest/postings/read/                  the reading of a posting (career, level, places, skills, tools, requirements, pay)
         │
 scripts/ingest/postings/jobs.mjs    stage ──► intake_records   a kept posting: its id, a hash, what was read from it
                                     resolve ► posting_places    the places that wait for a plant (posting_decide)
-                                    apply ──► jobs, job_skills, job_makes, external_references   (posting_apply)
+                                    apply ──► jobs, job_skills, job_tools, external_references   (posting_apply)
                                               intake_changes, load_log
 ```
 
@@ -297,8 +297,8 @@ Tools calls the same functions.
   `level_rank`,
   `requirements` (one `jsonb` in the reader's words: `yearsMin`, `yearsMax`,
   `education`, `certifications`, `clearance`, `citizenship`, only the keys
-  that were said), `last_seen_at`; its skills in `job_skills`, its makes in
-  `job_makes`. A shift is stored as it is shown ("Swing shift"). It expires 14
+  that were said), `last_seen_at`; its skills in `job_skills`, its tools in
+  `job_tools`, each beside its skill. A shift is stored as it is shown ("Swing shift"). It expires 14
   days after the last complete listing that included it (see "A listing read
   to its end"), so jobs leave the lists by themselves if runs stop. The API
   refuses to edit or delete one (409), and it is not among the jobs a member
@@ -734,7 +734,7 @@ it; a level that changes changes `level_word` and
 another career than before moves the job to that career, and the name
 follows. What was collected is all kept on the job for the day the postings
 are consolidated into standards: `posted_as`, `level_word` and `level_rank`,
-`requirements`, `job_skills` and `job_makes`. Only a write that names
+`requirements`, `job_skills` and `job_tools`. Only a write that names
 `posted_as` changes it (the trigger `jobs_title_is_career`, migration 0088):
 a title written over a job from a careers site is set aside for the job's
 name and the posted title stays, and a write that would empty or blank it
@@ -1402,11 +1402,11 @@ An employer's job posting is read by rules over the curated vocabulary in `data/
 
 ```js
 import { loadVocabulary, readPosting } from './postings/read/index.mjs';
-const vocab = loadVocabulary(root);               // once per run: careers, their names and paths, skills, makes
+const vocab = loadVocabulary(root);               // once per run: careers, their names and paths, skills, tools
 const reading = readPosting({ employer, title, location, department, text, country }, vocab);   // text: HTML or plain; country only where the feed has one
 // { career: { title, how: 'title' | 'other name' | 'close', matched } | null,
 //   level: { word, rank: 1..4 } | null, places: [{ city, state }],
-//   skills: [{ name, on }], makes: [{ skill, make, on }],
+//   skills: [{ name, on }], tools: [{ skill, tool, on }],
 //   requirements: { yearsMin, yearsMax, education, certifications, clearance, citizenship, shift, employmentType },
 //   pay: { min, max, period: 'hour' | 'year' } | null, unknown: [{ phrase }] }
 ```
@@ -1426,13 +1426,13 @@ const reading = readPosting({ employer, title, location, department, text, count
 - **The text can refuse.** Another name made only of words any job could carry ("manufacturing specialist", "design engineer", "mechanic") needs two skills of the career's path in the text (three for an engineer); a former title needs one; an engineer's title with words around it needs one. A skill most careers share counts half. In a software department, or under a text full of software's words, two path skills are needed whatever the title.
 - **Two careers.** Where the same words spell two careers ("Test Automation Engineer", "Assembler / Machine Operator", "Reliability Engineer" beside "Product Reliability Engineer"), the one whose path's skills the text names is taken, with at least two more than the other; where it is even the answer is null.
 
-**Skills and makes** (`text.mjs`, `vocabulary.mjs`, `skills.mjs`).
+**Skills and tools** (`text.mjs`, `vocabulary.mjs`, `skills.mjs`).
 - The text becomes lines, each knowing its part of the posting (duties, required, preferred, about, benefits, legal, physical); an unbroken paragraph is cut at its inline headings. Only lines that ask for something are read.
 - A skill is found by its name or another name; by its name without its tail ("Torque Wrench Use" as "torque wrenches", "CNC Milling" as "CNC mills"); by a code ("GD&T", "5S"); and, only on the matched career's path or with a second tool of the same skill, by a tool. Words are compared whole, with plurals and -ing set aside, and written together or apart ("lock-out / tag out"). No term runs across a comma.
-- Another name that is its skill's name with a telling word left out names a subject wider than the skill ("Injection Molding" for Injection Molding Machine Operation, "Electrical Design" for Electrical Controls Design, "Brazing" for Torch Brazing, "Machine Safety", "Compressed Air"; and one word in -ing the name does not have, "Indicating"). It is right for a person's search and too little in a posting, so it is the skill only with a neighbour: the skill on the career's path, another skill of its group named in the posting, or a tool or a make of it. A name that leaves out only the doing ("3D CAD" for 3D CAD Modeling) or one side of an "and" ("Scripting" for Data Analysis and Scripting) is the skill. The rule reads the catalogue's own names; it holds no list.
+- Another name that is its skill's name with a telling word left out names a subject wider than the skill ("Injection Molding" for Injection Molding Machine Operation, "Electrical Design" for Electrical Controls Design, "Brazing" for Torch Brazing, "Machine Safety", "Compressed Air"; and one word in -ing the name does not have, "Indicating"). It is right for a person's search and too little in a posting, so it is the skill only with a neighbour: the skill on the career's path, another skill of its group named in the posting, or a tool of it, or a named tool of it. A name that leaves out only the doing ("3D CAD" for 3D CAD Modeling) or one side of an "and" ("Scripting" for Data Analysis and Scripting) is the skill. The rule reads the catalogue's own names; it holds no list.
 - A short code needs a neighbour: two letters ("UT", "PT") a word of the same kind in the same line; three letters the skill's long form, its place on the career's path, another skill of its category, or a posting that names two other skills of the catalogue; the codes that are also something else ("SPI", "CIP", "DOE") another skill of their own group.
 - A term several skills share ("PLC", "CAD", "FMEA") goes to the one the posting also names, else the one on the path, else the first of one group, else nowhere.
-- A make is written as its maker writes it and is not the employer's own name. It goes to its skill the posting names (the same line first), else to its one skill on the career's path, else nowhere; an everyday word or a few capitals ("Star", "NI") only beside its skill.
+- A named tool (`data/tools/tools.json`) is read by its name and its other names, for each of its skills, and by the name of each make it was made from (`from`), for that make's skill only: "Siemens" beside a CNC control is Sinumerik, beside a PLC Siemens SIMATIC PLCs. It is written as its maker writes it and is not the employer's own name. It goes to its skill the posting names (the same line first), else to its one skill on the career's path, else nowhere; an everyday word or a few capitals ("Siemens", "NI") only beside its skill; and a plain English word ("Then", "Star", "Flow", "Brown", "Vega", "Atom") only on its skill's own line and never as the first word of a sentence. A reading says `tools: [{ skill, tool, on }]`, the tool by its name; migration 0103 restated the readings staged before it from makes to tools.
 - `unknown` holds up to eight codes and names per posting that nothing matched, from requirement lines: the catalogue's next pass.
 
 **Facts** (`facts.mjs`). Places from the location field in each feed's form ("Bastrop, TX", "US-TX-Austin", "United States-Utah-Salt Lake City", "City, Region, CC, postcode", a Workday site written "Auburn AL USA" or "Saint George UT US 1"); a part that only says there are more places ("Dallas, Multiple Locations, TX") is not the city; in every form, what stands where the town would and is none is no place: a building or a site of the employer's ("Fab 6", "Site", the word plant with whatever follows it: "Plant", "Plant 3", "Plant A", "Plant Fremont"), a way of working or a kind of site ("Hybrid", "Onsite", "Off-site", "Client Site", "Nationwide", "Telework", "Home Office", "HQ", "Factory", "Warehouse"), the country ("United States TX USA"), and a state's name, which is a town's only beside another state's two letters ("Delaware, OH", "US-OH-Delaware", "Indiana PA USA"); Plant City, Florida, the one town that begins with the word, is a town; a line of states' names alone ("Texas, Oklahoma", "Indiana, Ohio, Michigan", "USA - Texas - Oklahoma") is no place, and neither is Workday's "City, State, Country" with a state's name for the city ("Wyoming, Michigan, United States of America" is written as "Texas, Oklahoma, United States" is, and nothing in the line tells the town from the state: a board that names a site so has it written out on its line's `sites`), but for the two cities named as a state beside their own ("New York, New York", "Washington, District of Columbia"; the District in any spelling, "D.C." or "DC 20001", is DC); this costs every town named for a state written beside a state's full name: our data has factories in a town called Washington in twelve states, and "Washington, Missouri, United States" or "Washington, Pennsylvania, United States of America" is no place, so a board with such a site has it written out on its line's `sites` once a run lists it among the places named and not read; a city between two states is the first one's ("Arizona, Phoenix, Nevada" is Phoenix, Arizona), each state settled in the order it is written; a ZIP code after a state's letters is left off ("Dallas, TX 75201"); a Workday site whose town carries the employer's word for its business ("W Chester AEROSPACE OH US") is read as a town so named, which no factory is in, and waits for a person; a town alone ("Evendale") is no place, since it says no state (the registry's `sites` write such a site out before the reader sees it); the text only when the field is empty; remote and abroad are no place. A posting that carries a `country` other than the United States has no place whatever its location looks like ("Amsterdam, NH" is North Holland): an adapter passes the feed's country where it has one, and leaves it out where it has none. Years: the first requirement stated, a range as min and max. Education: the least that qualifies. Certificates by name (NADCAP is a company's, not a person's). Clearance by the level named. A U.S. citizen where citizenship is required; a U.S. person where the export rules are cited. Pay as dollars and a period; where a band is given per level the title's level picks it, and with no level the span.
@@ -1442,7 +1442,7 @@ const reading = readPosting({ employer, title, location, department, text, count
 **The vocabulary pass** (migrations 0056 to 0058). What the reader misses is mostly a name `data/` does not have, so a pass over the vocabulary is how recall rises: names from the postings' own titles and the words nothing matched (`unknown`), each added to the file that owns it, checked on all the saved postings (every posting a name newly keeps is read; a name that brings in a wrong one is dropped), and loaded by that file's builder as a new generated migration.
 - Careers' other names, `data/careers/aliases.json`, `scripts/build-career-lists-sql.mjs`: a career's `aliases` are added; a career's `not` are names taken back from it, deleted from that career only. Each name added, removed or not added (it belongs to another career) is a line in `load_log` (load `career-lists`).
 - Skills' other names, `data/skills/catalogue.json`, `scripts/build-skills-sql.mjs`: the migration restates the whole catalogue, so on a database that holds it already it adds the new names and nothing else. It says in `load_log` (load `skills-catalogue`) each name added, and with `look = true` anything a restated catalogue put back: a name stored for another skill, a skill it renamed, merged or removed, a description or tools line corrected by hand since.
-- Makes, `data/skills/makes.json`, `scripts/build-makes-sql.mjs`: a make is added to its skill; one already stored keeps its id and the marks people put on it. `load_log` (load `skill-makes`) has each make added and, with `look = true`, a spelling or an order the file put back.
+- Makes, `data/skills/makes.json`, `scripts/build-makes-sql.mjs`: a make is added to its skill; one already stored keeps its id and the marks people put on it. `load_log` (load `skill-makes`) has each make added and, with `look = true`, a spelling or an order the file put back. Since 0103 the makes are tools (`data/tools/tools.json`, `scripts/build-tools-sql.mjs`, load `tools`), and a name the reader should know is a tool's other name.
 The catalogue's former skill names (`was`) are stored as other names and the reader does not read them: read whole they raise what is found and lower what is right (many are the short names of finer skills folded into broader ones). Promoting the good ones to `aliases` is the next pass.
 
-**Known limits.** A title a career has no name for is refused: the list of names to add is the way to raise what is kept. A make has one name: "Jama" for Jama Connect, "Unigraphics" for NX and "Rockwell" for Allen-Bradley are not read. A shortened name with no neighbour is not read even where it is right ("pressure testing" for Proof Pressure and Leak Testing).
+**Known limits.** A title a career has no name for is refused: the list of names to add is the way to raise what is kept. A tool is read only by the names `tools.json` gives it: one it lacks ("Jama" for Jama Connect) is not read until it is added there as another name. A shortened name with no neighbour is not read even where it is right ("pressure testing" for Proof Pressure and Leak Testing).

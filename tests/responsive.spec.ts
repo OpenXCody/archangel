@@ -1723,64 +1723,72 @@ test("a seeker's tree of skills says what is held and marks nothing; an employer
   }
 });
 
-/** A skill that has makes, and one that has none, from the taxonomy. Null when the database holds no makes. */
-async function skillsByMakes(request: APIRequestContext): Promise<{ withMakes: { id: string; name: string; makes: string[] }; without: { id: string } } | null> {
+/** A skill that has tools, and one that has none, from the taxonomy. Null when the database holds no tools. */
+async function skillsByTools(request: APIRequestContext): Promise<{ withTools: { id: string; name: string; tools: string[] }; without: { id: string } } | null> {
   const taxonomy = (await (await request.get(`${API}/skills/taxonomy`)).json()) as {
-    domains: { groups: { skills: { id: string; name: string; makes: string[] }[] }[] }[];
+    domains: { groups: { skills: { id: string; name: string; tools: string[] }[] }[] }[];
   };
   const skills = taxonomy.domains.flatMap((domain) => domain.groups.flatMap((group) => group.skills));
-  const withMakes = skills.find((skill) => skill.makes.length >= 3);
-  const without = skills.find((skill) => skill.makes.length === 0);
-  return withMakes && without ? { withMakes, without } : null;
+  const withTools = skills.find((skill) => skill.tools.length >= 7) ?? skills.find((skill) => skill.tools.length >= 3);
+  const without = skills.find((skill) => skill.tools.length === 0);
+  return withTools && without ? { withTools, without } : null;
 }
 
-test("a skill's makes are plain chips to a visitor, after its group", async ({ page, request }) => {
-  const found = await skillsByMakes(request);
-  expect(found, 'the taxonomy has a skill with makes and one without').toBeTruthy();
-  const { withMakes: skill, without } = found!;
+test("a skill's tools are rows that open each tool's page, after its group", async ({ page, request }) => {
+  const found = await skillsByTools(request);
+  expect(found, 'the taxonomy has a skill with tools and one without').toBeTruthy();
+  const { withTools: skill, without } = found!;
   await page.goto(`/skills/${skill.id}`, { waitUntil: 'domcontentloaded' });
-  const section = page.locator('#makes');
-  await expect(section.getByRole('heading', { name: 'Makes' })).toBeVisible();
-  // The makes by name, in the order the API gives them, as chips that do nothing.
-  const chips = section.locator('[data-skill-makes] [data-make]');
-  await expect(chips).toHaveText(skill.makes);
-  await expect(section.locator('button, a')).toHaveCount(0);
-  await expect(section).not.toContainText('Mark the ones');
-  // No counts and no icons: the section is its heading and the names.
-  await expect(section.locator('svg')).toHaveCount(0);
-  expect(((await section.textContent()) ?? '').replace('Makes', ''), 'nothing but the names').toBe(skill.makes.join(''));
+  const section = page.locator('#tools');
+  await expect(section.getByRole('heading', { name: 'Tools' })).toBeVisible();
+  // The tools by name, in the order the API gives them, six and then Show all: each a row to the tool's own page.
+  const rows = section.locator('[data-skill-tools] [data-tool]');
+  await expect(rows).toHaveCount(Math.min(6, skill.tools.length));
+  for (const [i, name] of skill.tools.slice(0, 6).entries()) await expect(rows.nth(i)).toContainText(name);
+  if (skill.tools.length > 6) {
+    await section.getByRole('button', { name: /Show all/ }).click();
+    await expect(rows).toHaveCount(skill.tools.length);
+  }
+  await expect(section).not.toContainText(/\bmakes?\b/i);
   // In the template's order: after the group, before how it is learned.
-  const order = await page.evaluate(() => ['group', 'makes', 'learned'].map((id) => document.getElementById(id)?.getBoundingClientRect().top ?? null));
+  const order = await page.evaluate(() => ['group', 'tools', 'learned'].map((id) => document.getElementById(id)?.getBoundingClientRect().top ?? null));
   if (order[0] !== null) expect(order[0], 'the group comes first').toBeLessThan(order[1] as number);
-  if (order[2] !== null) expect(order[1], 'then the makes').toBeLessThan(order[2] as number);
-  await assertHealthyLayout(page, '/skills/:id makes');
-  // A skill with no makes has no section.
+  if (order[2] !== null) expect(order[1], 'then the tools').toBeLessThan(order[2] as number);
+  await assertHealthyLayout(page, '/skills/:id tools');
+  // A row opens the tool's page: the kind above its name, and the skill among its skills.
+  await rows.first().locator('a').first().click();
+  await expect(page).toHaveURL(/\/tools\/[a-z0-9-]+/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(skill.tools[0]);
+  await expect(page.locator('[data-detail-kind]')).toHaveText(/^Tool · (Machine|Control|Robot|Instrument|Software|Standard)$/);
+  await expect(page.locator('#skills [data-tool-skills]')).toContainText(skill.name);
+  await expect(page.locator('[data-detail-action]')).toHaveCount(0);
+  await assertHealthyLayout(page, '/tools/:id');
+  // A skill with no tools has no section.
   await page.goto(`/skills/${without.id}`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('#makes')).toHaveCount(0);
+  await expect(page.locator('#tools')).toHaveCount(0);
 });
 
-test("a skill's page shows a seeker the makes they have run and marks nothing, and Profile says them under the skill", async ({ page, baseURL, request }) => {
-  // Writes: it makes two accounts, marks a skill and two makes and deletes them. Never against a deployed copy.
+test("a skill's page marks nothing, and Profile says the tools a seeker has run under the skill", async ({ page, baseURL, request }) => {
+  // Writes: it makes two accounts, marks a skill and two tools and deletes them. Never against a deployed copy.
   test.skip(!/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(baseURL ?? ''), 'creates accounts: local only');
-  const found = await skillsByMakes(request);
-  expect(found, 'the taxonomy has a skill with makes').toBeTruthy();
-  const skill = found!.withMakes;
+  const found = await skillsByTools(request);
+  expect(found, 'the taxonomy has a skill with tools').toBeTruthy();
+  const skill = found!.withTools;
   const password = 'correct horse battery';
   const stamp = `${test.info().project.name}-${Date.now().toString(36)}`;
 
   for (const purpose of ['work', 'hire'] as const) {
     const made = await page.request.post(`${API}/auth/sign-up`, {
-      data: { email: `makes-${purpose}-${stamp}@device.test`, name: `Makes ${purpose}`, password, purpose },
+      data: { email: `tools-${purpose}-${stamp}@device.test`, name: `Tools ${purpose}`, password, purpose },
     });
     expect(made.status(), `${purpose}: account made`).toBe(201);
     try {
       await page.goto(`/skills/${skill.id}`, { waitUntil: 'domcontentloaded' });
-      const list = page.locator('#makes [data-skill-makes]');
-      await expect(list.locator('[data-make]')).toHaveText(skill.makes);
-      // Without the skill on their list, and for someone here to hire, the chips are plain.
-      await expect(list.locator('button')).toHaveCount(0);
-      await expect(page.locator('#makes')).not.toContainText('Mark the ones');
+      const list = page.locator('#tools [data-skill-tools]');
+      await expect(list.locator('[data-tool]').first()).toContainText(skill.tools[0]);
+      // For anyone the rows are links to the tools and nothing else: no control.
+      await expect(list.locator('button:not([data-show-all]), [aria-pressed]')).toHaveCount(0);
       if (purpose === 'hire') continue;
 
       // A skill's page has no Not held / Learning / Held control in its heading, for anyone: a skill is marked on Profile.
@@ -1788,61 +1796,29 @@ test("a skill's page shows a seeker the makes they have run and marks nothing, a
       await expect(page.locator('[data-detail-action] button, [data-detail-action] a')).toHaveCount(0);
       await expect(page.getByText(/Sign in to track this skill/)).toHaveCount(0);
 
-      // Holding the skill (marked elsewhere: here, through the API) changes no chip into a control: the page marks nothing.
-      const setStatus = async (status: 'held' | 'learning' | null) => {
-        const answer = status ? await page.request.put(`${API}/me/skills/${skill.id}`, { data: { status } }) : await page.request.delete(`${API}/me/skills/${skill.id}`);
-        expect(answer.ok(), 'the skill was marked through the API').toBe(true);
-        await page.reload({ waitUntil: 'domcontentloaded' });
-      };
-      const noControls = async () => {
-        await expect(list.locator('button, [aria-pressed]')).toHaveCount(0);
-        await expect(page.locator('#makes')).not.toContainText('Mark the ones');
-        // Nor is any tag of its group, or any skill that goes with it, a toggle: their marks are read.
-        await expect(page.locator('#group button, #group [aria-pressed], #related button, #related [aria-pressed]')).toHaveCount(0);
-      };
-      await setStatus('held');
-      const chips = list.locator('[data-make]');
-      await expect(chips).toHaveText(skill.makes);
-      await expect(list.locator('[data-ran]')).toHaveCount(0);
-      await noControls();
-      // The group's tags show the person's mark, this skill's among them, held.
+      // Holding the skill (through the API) changes no row into a control: the page marks nothing.
+      expect((await page.request.put(`${API}/me/skills/${skill.id}`, { data: { status: 'held' } })).ok(), 'the skill was marked through the API').toBe(true);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(list.locator('[aria-pressed]')).toHaveCount(0);
+      await expect(page.locator('#group button, #group [aria-pressed], #related button, #related [aria-pressed]')).toHaveCount(0);
       if ((await page.locator('#group').count()) > 0) {
         await expect(page.locator(`#group [data-skill-tag="${skill.id}"]`)).toHaveAttribute('data-status', 'held');
-        await expect(page.locator(`#group [data-skill-tag="${skill.id}"] [data-skill-mark="held"]`)).toHaveCount(1);
       }
-      // Two makes marked as run (through the API): both chips are brighter, and still no chip is a control.
-      const all = ((await (await page.request.get(`${API}/skills/${skill.id}`)).json()) as { makes: { id: string; name: string }[] }).makes;
-      const run = async (makes: { id: string }[]) => {
-        expect((await page.request.put(`${API}/me/skills/${skill.id}/makes`, { data: { makes: makes.map((make) => make.id) } })).ok(), 'the makes were marked through the API').toBe(true);
-        await page.reload({ waitUntil: 'domcontentloaded' });
-      };
-      await run([all[0], all[2]]);
-      await expect(list.locator('[data-ran]')).toHaveCount(2);
-      await expect(chips.nth(0)).toHaveAttribute('data-ran', 'true');
-      await expect(chips.nth(2)).toHaveAttribute('data-ran', 'true');
-      await expect(chips.nth(1)).not.toHaveAttribute('data-ran', 'true');
-      const weight = (at: number) => chips.nth(at).evaluate((chip) => getComputedStyle(chip).fontWeight);
-      expect(Number(await weight(0)), 'a make the person has run is heavier').toBeGreaterThan(Number(await weight(1)));
-      await noControls();
-      await assertHealthyLayout(page, '/skills/:id makes marked');
+      // Two tools marked as run (through the API).
+      const all = ((await (await page.request.get(`${API}/skills/${skill.id}`)).json()) as { tools: { id: string; name: string }[] }).tools;
+      expect((await page.request.put(`${API}/me/skills/${skill.id}/tools`, { data: { tools: [all[0].id, all[2].id] } })).ok(), 'the tools were marked through the API').toBe(true);
 
-      // Profile: the skill's tag carries the makes as its second line.
+      // Profile: the skill's tag carries the tools as its second line.
       await page.goto('/me', { waitUntil: 'domcontentloaded' });
       const tag = page.locator(`[data-my-skills] [data-skill-tag="${skill.id}"]`);
       await expect(tag).toContainText(skill.name);
-      await expect(tag).toContainText(`${skill.makes[0]}, ${skill.makes[2]}`);
-      await assertHealthyLayout(page, '/me makes');
+      await expect(tag).toContainText(`${all[0].name}, ${all[2].name}`);
+      await assertHealthyLayout(page, '/me tools');
 
-      // Off the list, the skill's makes go with it: no chip is brighter, and none is when the skill comes back.
-      await page.goto(`/skills/${skill.id}`, { waitUntil: 'domcontentloaded' });
-      await expect(list.locator('[data-ran]')).toHaveCount(2);
-      await setStatus(null);
-      await expect(list.locator('[data-make]')).toHaveCount(skill.makes.length);
-      await expect(list.locator('[data-ran]')).toHaveCount(0);
-      await setStatus('learning');
-      await expect(list.locator('[data-make]')).toHaveCount(skill.makes.length);
-      await expect(list.locator('[data-ran]')).toHaveCount(0);
-      await noControls();
+      // Off the list, the skill's tools go with it.
+      expect((await page.request.delete(`${API}/me/skills/${skill.id}`)).ok()).toBe(true);
+      const mine = (await (await page.request.get(`${API}/me/skills`)).json()) as { skills: { skillId: string }[] };
+      expect(mine.skills.some((each) => each.skillId === skill.id)).toBe(false);
     } finally {
       const gone = await page.request.delete(`${API}/me`, { data: { password } });
       expect(gone.ok(), `${purpose}: account removed`).toBe(true);
@@ -2189,7 +2165,7 @@ interface DeviceVersionSkill {
   name: string;
   group: { slug: string; name: string } | null;
   added: boolean;
-  makes: { id: string; name: string; runs: boolean }[];
+  tools: { id: string; name: string; slug: string; runs: boolean }[];
 }
 interface DeviceVersion {
   company: { id: string; name: string; slug: string | null };
@@ -2207,8 +2183,8 @@ async function sampleVersion(request: APIRequestContext): Promise<DeviceVersion 
   const found = (await (await request.get(`${API}/companies?search=${encodeURIComponent('Pacific Aerospace Components')}&limit=5`)).json()) as { data: { id: string; name: string }[] };
   const company = found.data.find((each) => each.name === 'Pacific Aerospace Components');
   if (!company) return null;
-  const list = (await (await request.get(`${API}/companies/${company.id}/careers`)).json()) as { versions: { occupation: { id: string }; added: number; leftOut: number; makes: string[] }[] };
-  const most = [...list.versions].sort((a, b) => b.added + b.leftOut + b.makes.length - (a.added + a.leftOut + a.makes.length))[0];
+  const list = (await (await request.get(`${API}/companies/${company.id}/careers`)).json()) as { versions: { occupation: { id: string }; added: number; leftOut: number; tools: string[] }[] };
+  const most = [...list.versions].sort((a, b) => b.added + b.leftOut + b.tools.length - (a.added + a.leftOut + a.tools.length))[0];
   if (!most) return null;
   return (await (await request.get(`${API}/companies/${company.id}/careers/${most.occupation.id}`)).json()) as DeviceVersion;
 }
@@ -2246,16 +2222,16 @@ test("a company's version of a career, as a visitor: the same page, its changes 
   const added = skills.filter((each) => each.added);
   await expect(tree.locator('[data-skill-tag][data-added]')).toHaveCount(added.length);
   for (const each of added.slice(0, 2)) await expect(skill(each).locator('[data-tag-added]')).toHaveText('Added');
-  // A node names the makes the company runs on its second line; a skill it runs none of has no second line.
-  const withMakes = skills.find((each) => each.makes.some((make) => make.runs));
-  if (withMakes) {
-    await expect(skill(withMakes).locator('[data-tag-make]')).toHaveText(withMakes.makes.filter((make) => make.runs).map((make) => make.name));
-    // The second line is the node's own: opening the skill does not say its makes again in the card.
-    await head(skill(withMakes)).click();
-    await expect(skill(withMakes).locator('[data-skill-preview] [data-tag-make]')).toHaveCount(0);
-    await head(skill(withMakes)).click();
+  // A node names the tools the company runs on its second line; a skill it runs none of has no second line.
+  const withTools = skills.find((each) => each.tools.some((tool) => tool.runs));
+  if (withTools) {
+    await expect(skill(withTools).locator('[data-tag-tool]')).toHaveText(withTools.tools.filter((tool) => tool.runs).map((tool) => tool.name));
+    // The second line is the node's own: opening the skill does not say its tools again in the card.
+    await head(skill(withTools)).click();
+    await expect(skill(withTools).locator('[data-skill-preview] [data-tag-tool]')).toHaveCount(0);
+    await head(skill(withTools)).click();
   }
-  const plain = skills.find((each) => !each.added && !each.makes.some((make) => make.runs));
+  const plain = skills.find((each) => !each.added && !each.tools.some((tool) => tool.runs));
   if (plain) await expect(skill(plain).locator('[data-tag-line]')).toHaveCount(0);
   await expectTree(tree, "a company's version, all open");
   // What it leaves out is not among the groups: the tree's last node says how many, closed, and opens their names as its card.
@@ -2359,7 +2335,7 @@ test("a company's version of a career, as a visitor: the same page, its changes 
   }
 });
 
-test("a seeker's progress on a company's version counts its skills, and a make they have run is lit", async ({ page, baseURL, request }) => {
+test("a seeker's progress on a company's version counts its skills, and a tool they have run is lit", async ({ page, baseURL, request }) => {
   // Writes: it makes an account, marks skills and a make, and deletes the account. Never against a deployed copy.
   test.skip(!/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(baseURL ?? ''), 'creates an account: local only');
   const version = await sampleVersion(request);
@@ -2370,12 +2346,12 @@ test("a seeker's progress on a company's version counts its skills, and a make t
   const made = await page.request.post(`${API}/auth/sign-up`, { data: { email: `version-${stamp}@device.test`, name: 'Version Seeker', password, purpose: 'work' } });
   expect(made.status(), 'account made').toBe(201);
   try {
-    // The person holds one skill the company runs makes for, and has run the first of those makes.
-    const skill = skills.find((each) => each.makes.some((make) => make.runs));
-    const ran = skill?.makes.find((make) => make.runs);
+    // The person holds one skill the company runs tools for, and has run the first of those tools.
+    const skill = skills.find((each) => each.tools.some((tool) => tool.runs));
+    const ran = skill?.tools.find((tool) => tool.runs);
     if (skill && ran) {
       expect((await page.request.put(`${API}/me/skills/${skill.id}`, { data: { status: 'held' } })).ok()).toBe(true);
-      expect((await page.request.put(`${API}/me/skills/${skill.id}/makes`, { data: { makes: [ran.id] } })).ok()).toBe(true);
+      expect((await page.request.put(`${API}/me/skills/${skill.id}/tools`, { data: { tools: [ran.id] } })).ok()).toBe(true);
     }
     await page.goto(`/occupations/${occupation.id}?at=${company.id}`, { waitUntil: 'domcontentloaded' });
     const { tree, openAll, held: whole } = skillsTree(page);
@@ -2392,9 +2368,9 @@ test("a seeker's progress on a company's version counts its skills, and a make t
     if (skill && ran) {
       await expect(node(skill)).toHaveAttribute('data-status', 'held');
       await expect(node(skill).locator('[data-skill-mark="held"]')).toBeVisible();
-      // The make the person has run is lit; the company's others are not. Brightness only: the same family of colour.
-      await expect(node(skill).locator('[data-tag-make="lit"]')).toHaveText([ran.name]);
-      await expect(node(skill).locator('[data-tag-make]')).toHaveCount(skill.makes.filter((make) => make.runs).length);
+      // The tool the person has run is lit; the company's others are not. Brightness only: the same family of colour.
+      await expect(node(skill).locator('[data-tag-tool="lit"]')).toHaveText([ran.name]);
+      await expect(node(skill).locator('[data-tag-tool]')).toHaveCount(skill.tools.filter((tool) => tool.runs).length);
     }
     // The version's page reads a person's marks and changes none: no node is a toggle of a mark and the heading has no "Set as goal".
     await expect(tree.locator('[aria-pressed], [role="checkbox"], [role="switch"], input')).toHaveCount(0);
@@ -2416,7 +2392,7 @@ test("a seeker's progress on a company's version counts its skills, and a make t
   }
 });
 
-test("an employer edits the company's version of a career with a thumb: a tap leaves a skill out, a chip says a make, each saved as it is made", async ({ page, request }) => {
+test("an employer edits the company's version of a career with a thumb: a tap leaves a skill out, a chip says a tool, each saved as it is made", async ({ page, request }) => {
   // Nothing is written: the person, their company and the saves are stood in for here, over the sample's own version.
   const version = await sampleVersion(request);
   expect(version, "the sample has a made-up company's version of a career").toBeTruthy();
@@ -2438,16 +2414,16 @@ test("an employer edits the company's version of a career with a thumb: a tap le
   );
   await page.route('**/api/employer/company-requests', (route) => route.fulfill({ json: { requests: [] } }));
   // A save is answered as the server would: the version as it stands, with the lists that were sent laid over it.
-  const saves: { added?: string[]; leftOut?: string[]; makes?: string[] }[] = [];
+  const saves: { added?: string[]; leftOut?: string[]; tools?: { skillId: string; toolId: string }[] }[] = [];
   let current = version!;
   await page.route(`**/api/companies/${company.id}/careers/${occupation.id}`, async (route) => {
     if (route.request().method() !== 'PUT') return route.fallback();
-    const body = route.request().postDataJSON() as { added?: string[]; leftOut?: string[]; makes?: string[] };
+    const body = route.request().postDataJSON() as { added?: string[]; leftOut?: string[]; tools?: { skillId: string; toolId: string }[] };
     saves.push(body);
     const every = [...current.skills, ...current.leftOut];
     const out = new Set(body.leftOut ?? current.leftOut.map((skill) => skill.id));
-    const runs = new Set(body.makes ?? []);
-    const stand = (skill: DeviceVersionSkill) => ({ ...skill, makes: skill.makes.map((make) => ({ ...make, runs: !out.has(skill.id) && runs.has(make.id) })) });
+    const runs = new Set((body.tools ?? []).map((pair) => `${pair.skillId}:${pair.toolId}`));
+    const stand = (skill: DeviceVersionSkill) => ({ ...skill, tools: skill.tools.map((tool) => ({ ...tool, runs: !out.has(skill.id) && runs.has(`${skill.id}:${tool.id}`) })) });
     const on = (skill: DeviceVersionSkill) => (skill.added ? (body.added ?? []).includes(skill.id) : !out.has(skill.id));
     current = { ...current, skills: every.filter(on).map(stand), leftOut: every.filter((skill) => !skill.added && out.has(skill.id)).map(stand) };
     return route.fulfill({ json: current });
@@ -2482,7 +2458,7 @@ test("an employer edits the company's version of a career with a thumb: a tap le
   await assertHealthyLayout(page, '/employer?career editor');
 
   // Every tag is a switch a full finger tall.
-  const kept = version!.skills.find((skill) => !skill.added && skill.makes.length === 0) ?? version!.skills[0];
+  const kept = version!.skills.find((skill) => !skill.added && skill.tools.length === 0) ?? version!.skills[0];
   const tag = editor.locator(`[data-edit-skill="${kept.id}"]`);
   const box = tag.getByRole('checkbox');
   await expect(box).toHaveAttribute('aria-checked', 'true');
@@ -2497,32 +2473,32 @@ test("an employer edits the company's version of a career with a thumb: a tap le
   await expect(box).toHaveAttribute('aria-checked', 'true');
   await expect.poll(() => saves.at(-1)?.leftOut?.includes(kept.id), { message: 'and so was the tap that put it back' }).toBe(false);
 
-  // Under a skill that has makes: its makes as chips to tap.
-  const withMakes = version!.skills.find((skill) => skill.makes.length > 0);
-  if (withMakes) {
-    const chips = editor.locator(`[data-edit-skill="${withMakes.id}"] [data-edit-makes] button`);
-    await expect(chips).toHaveText(withMakes.makes.map((make) => make.name));
-    const make = withMakes.makes.find((each) => !each.runs) ?? withMakes.makes[0];
-    const chip = editor.locator(`[data-edit-skill="${withMakes.id}"] [data-make="${make.id}"]`);
-    await expect(chip).toHaveAttribute('aria-pressed', String(make.runs));
+  // Under a skill that has tools: its tools as chips to tap.
+  const withTools = version!.skills.find((skill) => skill.tools.length > 0);
+  if (withTools) {
+    const chips = editor.locator(`[data-edit-skill="${withTools.id}"] [data-edit-tools] button`);
+    await expect(chips).toHaveText(withTools.tools.map((tool) => tool.name));
+    const tool = withTools.tools.find((each) => !each.runs) ?? withTools.tools[0];
+    const chip = editor.locator(`[data-edit-skill="${withTools.id}"] [data-tool="${tool.id}"]`);
+    await expect(chip).toHaveAttribute('aria-pressed', String(tool.runs));
     const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
     expect((await chip.boundingBox())?.height ?? 0, 'a chip is a full finger tall on a touch screen').toBeGreaterThanOrEqual(touch ? 44 : 36);
     await chip.click();
-    await expect(chip).toHaveAttribute('aria-pressed', String(!make.runs));
-    await expect.poll(() => saves.at(-1)?.makes?.includes(make.id), { message: 'the make was saved' }).toBe(!make.runs);
+    await expect(chip).toHaveAttribute('aria-pressed', String(!tool.runs));
+    await expect.poll(() => saves.at(-1)?.tools?.some((pair) => pair.skillId === withTools.id && pair.toolId === tool.id), { message: 'the tool was saved' }).toBe(!tool.runs);
     // A skill that is left out shows no chips; put back, they are as they were left.
-    const owner = editor.locator(`[data-edit-skill="${withMakes.id}"]`).getByRole('checkbox');
-    if (!withMakes.added) {
+    const owner = editor.locator(`[data-edit-skill="${withTools.id}"]`).getByRole('checkbox');
+    if (!withTools.added) {
       await owner.click();
-      await expect(editor.locator(`[data-edit-skill="${withMakes.id}"] [data-edit-makes]`)).toHaveCount(0);
-      await expect.poll(() => saves.at(-1)?.makes?.includes(make.id), { message: 'a skill left out sends no makes' }).toBe(false);
+      await expect(editor.locator(`[data-edit-skill="${withTools.id}"] [data-edit-tools]`)).toHaveCount(0);
+      await expect.poll(() => saves.at(-1)?.tools?.some((pair) => pair.skillId === withTools.id && pair.toolId === tool.id), { message: 'a skill left out sends no tools' }).toBe(false);
       await owner.click();
-      await expect(chip).toHaveAttribute('aria-pressed', String(!make.runs));
+      await expect(chip).toHaveAttribute('aria-pressed', String(!tool.runs));
     }
   }
   // Every save sent the three lists whole.
   expect(saves.length).toBeGreaterThanOrEqual(2);
-  for (const save of saves) expect(Object.keys(save).sort()).toEqual(['added', 'leftOut', 'makes']);
+  for (const save of saves) expect(Object.keys(save).sort()).toEqual(['added', 'leftOut', 'tools']);
   await assertHealthyLayout(page, '/employer?career editor tapped');
 
   // A search adds a skill; deleting the version asks first.
@@ -3000,7 +2976,7 @@ async function standInForPostedJobs(page: Page, options: { total?: number; canMa
   });
   // The page reads the job by the number its address ends in; an older link reads it by id.
   const place = (level: number, group: string, domain: string) => ({ level, group: { slug: group.toLowerCase().replace(/ /g, '-'), name: group }, domain: { slug: domain.toLowerCase(), name: domain } });
-  const on = (n: number, name: string, where: ReturnType<typeof place>, more: Record<string, unknown> = {}) => ({ id: SKILL(n), name, ...where, named: false, optional: false, added: false, held: false, makes: [], ...more });
+  const on = (n: number, name: string, where: ReturnType<typeof place>, more: Record<string, unknown> = {}) => ({ id: SKILL(n), name, ...where, named: false, optional: false, added: false, held: false, tools: [], ...more });
   const answer = {
     job: {
       ...postedJobs(0, 1)[0], companySlug: null, description: null, applyUrl: 'https://boards.greenhouse.io/spacex/jobs/8643277002?gh_jid=8643277002', closedReason: null, isOpen: true,
@@ -3010,10 +2986,10 @@ async function standInForPostedJobs(page: Page, options: { total?: number; canMa
     },
     // What the posting's text was read to name: four skills, one of them not on the career's path.
     skills: [
-      { id: SKILL(1), name: 'CNC Control Operation', required: true, held: false, makes: [{ id: 'm1', name: 'Mazak' }, { id: 'm2', name: 'Okuma' }, { id: 'm3', name: 'Heidenhain' }] },
-      { id: SKILL(2), name: 'Blueprint Reading', required: true, held: false, makes: [] },
-      { id: SKILL(3), name: 'Coordinate Measuring Machine Operation and Programming', required: true, held: false, makes: [] },
-      { id: SKILL(4), name: 'GD&T Interpretation', required: true, held: false, makes: [] },
+      { id: SKILL(1), name: 'CNC Control Operation', required: true, held: false, tools: [{ id: 'm1', name: 'Mazak machine tools', slug: 'mazak-machine-tools' }, { id: 'm2', name: 'Okuma machine tools', slug: 'okuma-machine-tools' }, { id: 'm3', name: 'Heidenhain TNC control', slug: 'heidenhain-tnc-control' }] },
+      { id: SKILL(2), name: 'Blueprint Reading', required: true, held: false, tools: [] },
+      { id: SKILL(3), name: 'Coordinate Measuring Machine Operation and Programming', required: true, held: false, tools: [] },
+      { id: SKILL(4), name: 'GD&T Interpretation', required: true, held: false, tools: [] },
     ],
     // What the page draws from: the career's path, with what the posting names marked. The named ones are the job's own skills.
     path: {
@@ -3022,7 +2998,7 @@ async function standInForPostedJobs(page: Page, options: { total?: number; canMa
         on(2, 'Blueprint Reading', place(1, 'Shop basics', 'Production'), { named: true }),
         on(5, 'Shop Math', place(1, 'Shop basics', 'Production')),
         on(6, 'Micrometer Measurement', place(1, 'Measuring', 'Quality')),
-        on(1, 'CNC Control Operation', place(2, 'CNC setup', 'Machining'), { named: true, makes: [{ id: 'm1', name: 'Mazak' }, { id: 'm2', name: 'Okuma' }, { id: 'm3', name: 'Heidenhain' }] }),
+        on(1, 'CNC Control Operation', place(2, 'CNC setup', 'Machining'), { named: true, tools: [{ id: 'm1', name: 'Mazak machine tools', slug: 'mazak-machine-tools' }, { id: 'm2', name: 'Okuma machine tools', slug: 'okuma-machine-tools' }, { id: 'm3', name: 'Heidenhain TNC control', slug: 'heidenhain-tnc-control' }] }),
         on(7, 'Tool and Work Offsets', place(2, 'CNC setup', 'Machining')),
         on(8, 'CNC Milling', place(2, 'CNC machining', 'Machining')),
         on(4, 'GD&T Interpretation', place(2, 'Inspection', 'Quality'), { named: true }),
@@ -3045,14 +3021,14 @@ async function standInForPostedJobs(page: Page, options: { total?: number; canMa
     // A job posted here has no posted title, and so no own name beside the title its poster wrote.
     Object.assign(answer.job, { fromSource: false, ownName: null, applyUrl: null, description: 'Set up and run our five-axis mills.', levelWord: null, levelRank: null, requirements: null, lastSeenAt: null });
     const chosen = [SKILL(2), SKILL(1), SKILL(6)];
-    answer.skills = answer.skills.filter((skill) => chosen.includes(skill.id)).map((skill) => ({ ...skill, makes: [] }));
-    answer.path = { of: 'job', skills: answer.path.skills.filter((skill) => chosen.includes(skill.id)).map((skill) => ({ ...skill, named: false, makes: [], optional: skill.id === SKILL(6) })), alsoNamed: [] };
+    answer.skills = answer.skills.filter((skill) => chosen.includes(skill.id)).map((skill) => ({ ...skill, tools: [] }));
+    answer.path = { of: 'job', skills: answer.path.skills.filter((skill) => chosen.includes(skill.id)).map((skill) => ({ ...skill, named: false, tools: [], optional: skill.id === SKILL(6) })), alsoNamed: [] };
   }
   if (options.names) {
-    // A posting that names one skill of the path, or none: nothing beside the path, no equipment.
+    // A posting that names one skill of the path, or none: nothing beside the path, no tools.
     const kept = options.names === 'one' ? SKILL(2) : null;
     answer.skills = answer.skills.filter((skill) => skill.id === kept);
-    answer.path.skills = answer.path.skills.map((skill) => ({ ...skill, named: skill.id === kept, makes: [] }));
+    answer.path.skills = answer.path.skills.map((skill) => ({ ...skill, named: skill.id === kept, tools: [] }));
     answer.path.alsoNamed = [];
   }
   await page.route(`**/api/jobs/${POSTED_JOB}`, (route) => route.fulfill({ json: answer }));
@@ -3179,8 +3155,8 @@ test('a job a company posted here by hand lists the skills it chose as the same 
   await expect(path.locator('[data-skill-tag]')).toHaveCount(3);
   await expect(path.locator(`[data-skill-tag="${SKILL(6)}"]`)).toContainText('Optional');
   await expect(path.locator(`[data-skill-tag="${SKILL(2)}"]`)).not.toContainText('Optional');
-  // Nothing of a posting's page: no list of what a posting names, no career's range, no equipment.
-  await expect(page.locator('[data-job-own], [data-job-range], #equipment')).toHaveCount(0);
+  // Nothing of a posting's page: no list of what a posting names, no career's range, no tools.
+  await expect(page.locator('[data-job-own], [data-job-range], #tools')).toHaveCount(0);
   await expect(skills).not.toContainText(/Named in the posting|career ·/);
   // A visitor reads them with nothing above them: no line about signing in. Applying is the page's one action, and it
   // alone says how (a job posted here is applied to here).

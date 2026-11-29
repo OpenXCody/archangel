@@ -261,59 +261,67 @@ expect "the kept skill keeps its own group and level" "$GRP|1" "$(sql "SELECT gr
 expect "a path that listed only the merged skill lists the kept one, at its level" "Plasma Etching:1" "$(stages $OC)"
 sql "DELETE FROM occupations WHERE id='$OC'" >/dev/null
 
-# A skill's makes: added, renamed, reordered and removed one act at a time, each on record in words.
-makes() { sql "SELECT COALESCE(string_agg(name, '|' ORDER BY position, lower(name)), '') FROM skill_makes WHERE skill_id='$1'"; }
-check "401 add a make"                401 "$(req anon POST /skills/$SB/makes '{"name":"Haas"}')"
-check "403 add a make"                403 "$(req p POST /skills/$SB/makes '{"name":"Haas"}')"
-check "403 reorder makes"             403 "$(req p PUT /skills/$SB/makes '{"order":[]}')"
-check "403 remove a make"             403 "$(req p DELETE /skills/$SB/makes/$NOBODY)"
-OUT=$(req a POST /skills/$SB/makes '{"name":"  Haas  "}'); MH=$(printf '%s' "$OUT" | j id)
-check "add a make"                    201 "$OUT" '"name":"Haas"'
-check "the same make in other letters" 409 "$(req a POST /skills/$SB/makes '{"name":"HAAS"}')" '"field":"make"'
-check "a make needs a name"           400 "$(req a POST /skills/$SB/makes '{"name":"  "}')" '"field":"make"'
-check "a name of 61 characters"       400 "$(req a POST /skills/$SB/makes "{\"name\":\"$(printf 'm%.0s' $(seq 1 61))\"}")" '"field":"make"'
-check "a make for a skill that is not there" 404 "$(req a POST /skills/$NOBODY/makes '{"name":"Haas"}')"
-MF=$(req a POST /skills/$SB/makes '{"name":"Fanuc"}' | j id)
-MO=$(req a POST /skills/$SB/makes '{"name":"Okuma"}' | j id)
-expect "added after the ones it has"  "Haas|Fanuc|Okuma" "$(makes $SB)"
-check "the skill's page lists them"   200 "$(req p GET /skills/$SB)" "\"makes\":\[{\"id\":\"$MH\",\"name\":\"Haas\"}"
+# A skill's tools: added (a listed one, or a new one by name and kind), renamed, reordered and taken off one act at a
+# time, each on record in words.
+tools() { sql "SELECT COALESCE(string_agg(t.name, '|' ORDER BY ts.position, lower(t.name)), '') FROM tool_skills ts JOIN tools t ON t.id=ts.tool_id WHERE ts.skill_id='$1'"; }
+check "401 add a tool"                401 "$(req anon POST /skills/$SB/tools "{\"name\":\"$REC Haas\",\"kind\":\"machine\"}")"
+check "403 add a tool"                403 "$(req p POST /skills/$SB/tools "{\"name\":\"$REC Haas\",\"kind\":\"machine\"}")"
+check "403 reorder tools"             403 "$(req p PUT /skills/$SB/tools '{"order":[]}')"
+check "403 take a tool off"           403 "$(req p DELETE /skills/$SB/tools/$NOBODY)"
+OUT=$(req a POST /skills/$SB/tools "{\"name\":\"  $REC Haas  \",\"kind\":\"machine\"}"); MH=$(printf '%s' "$OUT" | j id)
+check "add a new tool"                201 "$OUT" "\"name\":\"$REC Haas\""
+expect "it has its kind and a slug"   "machine|true" "$(printf '%s' "$OUT" | j "o.kind + '|' + (o.slug.length > 0)")"
+check "a new tool another tool's name, in other letters" 409 "$(req a POST /skills/$SC/tools "{\"name\":\"$(printf '%s' "$REC Haas" | tr a-z A-Z)\",\"kind\":\"machine\"}")" '"field":"tool"'
+check "a tool needs a name"           400 "$(req a POST /skills/$SB/tools '{"name":"  ","kind":"machine"}')" '"field":"tool"'
+check "and a kind"                    400 "$(req a POST /skills/$SB/tools "{\"name\":\"$REC Kindless\",\"kind\":\"gadget\"}")" '"field":"kind"'
+check "a name of 81 characters"       400 "$(req a POST /skills/$SB/tools "{\"name\":\"$(printf 'm%.0s' $(seq 1 81))\",\"kind\":\"machine\"}")" '"field":"tool"'
+check "a tool for a skill that is not there" 404 "$(req a POST /skills/$NOBODY/tools "{\"name\":\"$REC Nowhere\",\"kind\":\"machine\"}")"
+MF=$(req a POST /skills/$SB/tools "{\"name\":\"$REC Fanuc\",\"kind\":\"control\"}" | j id)
+MO=$(req a POST /skills/$SB/tools "{\"name\":\"$REC Okuma\",\"kind\":\"machine\"}" | j id)
+expect "added after the ones it has"  "$REC Haas|$REC Fanuc|$REC Okuma" "$(tools $SB)"
+check "a listed tool put on another skill" 201 "$(req a POST /skills/$SC/tools "{\"toolId\":\"$MF\"}")" "\"id\":\"$MF\""
+check "and not twice"                 409 "$(req a POST /skills/$SC/tools "{\"toolId\":\"$MF\"}")" '"field":"tool"'
+check "a listed tool that is not there" 404 "$(req a POST /skills/$SC/tools "{\"toolId\":\"$NOBODY\"}")"
+check "the skill's page lists them"   200 "$(req p GET /skills/$SB)" "\"tools\":\[{\"id\":\"$MH\",\"name\":\"$REC Haas\""
+check "a tool's page"                 200 "$(req p GET /tools/$MF)" "\"name\":\"$REC Fanuc\""
+expect "its page names both its skills" 2 "$(req p GET /tools/$MF | j skills.length)"
 OUT=$(req a GET /admin/records/skill/$SB)
-expect "the editor reads them with how many people marked each" "Haas:0|Fanuc:0|Okuma:0" "$(printf '%s' "$OUT" | j "makes.map((m) => m.name + ':' + m.people).join('|')")"
-expect "and counts them among what hangs from the skill" 3 "$(printf '%s' "$OUT" | j attached.makes)"
-check "rename a make"                 200 "$(req a PATCH /skills/$SB/makes/$MH '{"name":"Haas Automation"}')" '"name":"Haas Automation"'
-check "rename to a name it already has" 409 "$(req a PATCH /skills/$SB/makes/$MH '{"name":"fanuc"}')" '"field":"make"'
-check "rename a make that is not there" 404 "$(req a PATCH /skills/$SB/makes/$NOBODY '{"name":"Mazak"}')"
-check "rename a make of another skill" 404 "$(req a PATCH /skills/$SC/makes/$MH '{"name":"Mazak"}')"
-check "a make id that is not one"     400 "$(req a PATCH /skills/$SB/makes/not-an-id '{"name":"Mazak"}')"
-check "reorder the makes"             200 "$(req a PUT /skills/$SB/makes "{\"order\":[\"$MO\",\"$MH\",\"$MF\"]}")" '"makes":\[{"id":"'"$MO"'"'
-expect "the new order is stored"      "Okuma|Haas Automation|Fanuc" "$(makes $SB)"
-check "an order that leaves one out"  409 "$(req a PUT /skills/$SB/makes "{\"order\":[\"$MO\",\"$MH\"]}")" '"field":"make"'
-check "an order that names one twice" 409 "$(req a PUT /skills/$SB/makes "{\"order\":[\"$MO\",\"$MH\",\"$MH\"]}")"
-check "an order that is not a list"   400 "$(req a PUT /skills/$SB/makes '{"order":"Okuma"}')" '"field":"make"'
-expect "the refusals left the order"  "Okuma|Haas Automation|Fanuc" "$(makes $SB)"
-# Pat holds the skill (the merge above moved the mark) and has run two of its makes.
-sql "INSERT INTO user_skill_makes (user_id, skill_id, make_id) VALUES ('$PID', '$SB', '$MH'), ('$PID', '$SB', '$MF')" >/dev/null
-expect "the editor says how many people marked each" "Okuma:0|Haas Automation:1|Fanuc:1" "$(req a GET /admin/records/skill/$SB | j "makes.map((m) => m.name + ':' + m.people).join('|')")"
-check "remove a make people marked"   200 "$(req a DELETE /skills/$SB/makes/$MH)" '"name":"Haas Automation","people":1'
-expect "their mark on it goes, the other stays" "Fanuc" "$(sql "SELECT string_agg(m.name, '|') FROM user_skill_makes um JOIN skill_makes m ON m.id=um.make_id WHERE um.user_id='$PID'")"
-check "remove it twice"               404 "$(req a DELETE /skills/$SB/makes/$MH)"
-check "remove one nobody marked"      200 "$(req a DELETE /skills/$SB/makes/$MO)" '"people":0'
-expect "each act is on record, in words" "make removed:Okuma|make removed:Haas Automation with 1|makes reordered:Haas Automation,Fanuc,Okuma>Okuma,Haas Automation,Fanuc|make renamed:Haas>Haas Automation|make added:Okuma|make added:Fanuc|make added:Haas" "$(req a GET "/admin/audit?kind=skill&record=$SB&limit=7" | j "entries.map((e) => e.action + ':' + ((d) => d.changes ? (d.changes.make || d.changes.makeOrder).join('>') : d.make + (d.removed ? ' with ' + d.removed.people : ''))(e.detail)).join('|')")"
-for n in 2 3 4 5 6 7 8 9 10 11 12; do req a POST /skills/$SB/makes "{\"name\":\"Make $n\"}" >/dev/null; done
-check "a thirteenth make"             400 "$(req a POST /skills/$SB/makes '{"name":"One too many"}')" 'at most 12'
-sql "DELETE FROM skill_makes WHERE skill_id='$SB' AND name LIKE 'Make %'" >/dev/null
-# A merge takes the merged skill's makes: one the kept skill lacks moves after its own; one it has, in any letter case, keeps its own and takes the marks.
+expect "the editor reads them with how many people marked each" "$REC Haas:0|$REC Fanuc:0|$REC Okuma:0" "$(printf '%s' "$OUT" | j "toolsRun.map((m) => m.name + ':' + m.people).join('|')")"
+expect "and counts them among what hangs from the skill" 3 "$(printf '%s' "$OUT" | j attached.tools)"
+check "rename a tool"                 200 "$(req a PATCH /skills/$SB/tools/$MH "{\"name\":\"$REC Haas Automation\"}")" "\"name\":\"$REC Haas Automation\""
+expect "its old name stays another name of it" "$REC Haas" "$(sql "SELECT array_to_string(aliases, '|') FROM tools WHERE id='$MH'")"
+check "rename to another tool's name" 409 "$(req a PATCH /skills/$SB/tools/$MH "{\"name\":\"$(printf '%s' "$REC Fanuc" | tr A-Z a-z)\"}")" '"field":"tool"'
+check "rename a tool that is not there" 404 "$(req a PATCH /skills/$SB/tools/$NOBODY '{"name":"Mazak"}')"
+check "rename a tool of another skill" 404 "$(req a PATCH /skills/$SC/tools/$MH '{"name":"Mazak"}')"
+check "a tool id that is not one"     400 "$(req a PATCH /skills/$SB/tools/not-an-id '{"name":"Mazak"}')"
+check "reorder the tools"             200 "$(req a PUT /skills/$SB/tools "{\"order\":[\"$MO\",\"$MH\",\"$MF\"]}")" '"tools":\[{"id":"'"$MO"'"'
+expect "the new order is stored"      "$REC Okuma|$REC Haas Automation|$REC Fanuc" "$(tools $SB)"
+check "an order that leaves one out"  409 "$(req a PUT /skills/$SB/tools "{\"order\":[\"$MO\",\"$MH\"]}")" '"field":"tool"'
+check "an order that names one twice" 409 "$(req a PUT /skills/$SB/tools "{\"order\":[\"$MO\",\"$MH\",\"$MH\"]}")"
+check "an order that is not a list"   400 "$(req a PUT /skills/$SB/tools '{"order":"Okuma"}')" '"field":"tool"'
+expect "the refusals left the order"  "$REC Okuma|$REC Haas Automation|$REC Fanuc" "$(tools $SB)"
+# Pat holds the skill (the merge above moved the mark) and has run two of its tools.
+sql "INSERT INTO user_skill_tools (user_id, skill_id, tool_id) VALUES ('$PID', '$SB', '$MH'), ('$PID', '$SB', '$MF')" >/dev/null
+expect "the editor says how many people marked each" "$REC Okuma:0|$REC Haas Automation:1|$REC Fanuc:1" "$(req a GET /admin/records/skill/$SB | j "toolsRun.map((m) => m.name + ':' + m.people).join('|')")"
+check "take off a tool people marked" 200 "$(req a DELETE /skills/$SB/tools/$MH)" "\"name\":\"$REC Haas Automation\".*\"people\":1"
+expect "their mark on it goes, the other stays" "$REC Fanuc" "$(sql "SELECT string_agg(t.name, '|') FROM user_skill_tools ut JOIN tools t ON t.id=ut.tool_id WHERE ut.user_id='$PID'")"
+expect "the tool stays, with no skill" 1 "$(sql "SELECT COUNT(*) FROM tools WHERE id='$MH'")"
+check "take it off twice"             404 "$(req a DELETE /skills/$SB/tools/$MH)"
+check "take off one nobody marked"    200 "$(req a DELETE /skills/$SB/tools/$MO)" '"people":0'
+expect "each act is on record, in words" "tool removed:$REC Okuma|tool removed:$REC Haas Automation with 1|tools reordered:$REC Haas Automation,$REC Fanuc,$REC Okuma>$REC Okuma,$REC Haas Automation,$REC Fanuc|tool renamed:$REC Haas>$REC Haas Automation|tool created:$REC Okuma|tool created:$REC Fanuc|tool created:$REC Haas" "$(req a GET "/admin/audit?kind=skill&record=$SB&limit=7" | j "entries.map((e) => e.action + ':' + ((d) => d.changes ? (d.changes.tool || d.changes.toolOrder).join('>') : d.tool + (d.removed ? ' with ' + d.removed.people : ''))(e.detail)).join('|')")"
+# A merge takes the merged skill's tools: one the kept skill lacks moves after its own; one it has stays its own and takes the marks.
 SX=$(req a POST /skills "{\"name\":\"$REC Mill Running\",\"group\":\"$GRP\",\"level\":2}" | j id)
-XA=$(req a POST /skills/$SX/makes '{"name":"Mazak"}' | j id)
-XB=$(req a POST /skills/$SX/makes '{"name":"FANUC"}' | j id)
+XA=$(req a POST /skills/$SX/tools "{\"name\":\"$REC Mazak\",\"kind\":\"machine\"}" | j id)
+req a POST /skills/$SX/tools "{\"toolId\":\"$MF\"}" >/dev/null
 sql "INSERT INTO user_skills (user_id, skill_id, status) VALUES ('$PID', '$SX', 'held'), ('$BID', '$SX', 'held');
-     INSERT INTO user_skill_makes (user_id, skill_id, make_id) VALUES ('$PID', '$SX', '$XA'), ('$BID', '$SX', '$XA'), ('$BID', '$SX', '$XB')" >/dev/null
-check "merge a skill that has makes"  200 "$(req a POST /admin/records/skill/$SX/merge "{\"into\":\"$SB\"}")" '"moved":{"people":2,"makes":2}'
-expect "the kept skill's makes, then the one it lacked" "Fanuc|Mazak" "$(makes $SB)"
-marks() { sql "SELECT COALESCE(string_agg(m.name, '+' ORDER BY m.position), '') FROM user_skill_makes um JOIN skill_makes m ON m.id=um.make_id WHERE um.user_id='$1' AND um.skill_id='$SB'"; }
-expect "a person who held both keeps their marks and gains the moved one" "Fanuc+Mazak" "$(marks $PID)"
-expect "a person who held only the merged skill keeps theirs on the kept one" "Fanuc+Mazak" "$(marks $BID)"
-expect "no mark is left on the merged skill" 0 "$(sql "SELECT COUNT(*) FROM user_skill_makes WHERE skill_id='$SX'")"
+     INSERT INTO user_skill_tools (user_id, skill_id, tool_id) VALUES ('$PID', '$SX', '$XA'), ('$BID', '$SX', '$XA'), ('$BID', '$SX', '$MF')" >/dev/null
+check "merge a skill that has tools"  200 "$(req a POST /admin/records/skill/$SX/merge "{\"into\":\"$SB\"}")" '"moved":{"people":2,"tools":2}'
+expect "the kept skill's tools, then the one it lacked" "$REC Fanuc|$REC Mazak" "$(tools $SB)"
+marks() { sql "SELECT COALESCE(string_agg(t.name, '+' ORDER BY ts.position), '') FROM user_skill_tools ut JOIN tools t ON t.id=ut.tool_id JOIN tool_skills ts ON ts.tool_id=ut.tool_id AND ts.skill_id=ut.skill_id WHERE ut.user_id='$1' AND ut.skill_id='$SB'"; }
+expect "a person who held both keeps their marks and gains the moved one" "$REC Fanuc+$REC Mazak" "$(marks $PID)"
+expect "a person who held only the merged skill keeps theirs on the kept one" "$REC Fanuc+$REC Mazak" "$(marks $BID)"
+expect "no mark is left on the merged skill" 0 "$(sql "SELECT COUNT(*) FROM user_skill_tools WHERE skill_id='$SX'")"
+sql "DELETE FROM tools WHERE name LIKE '$REC %'" >/dev/null
 
 # Career A into B: its path, goals and aliases follow.
 sql "INSERT INTO user_goals (user_id, occupation_id) VALUES ('$PID', '$OA')" >/dev/null

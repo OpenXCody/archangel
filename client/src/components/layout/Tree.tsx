@@ -305,7 +305,7 @@ export function TreeLink({
 interface TreeToggleProps {
   mark?: TreeMark;
   title: ReactNode;
-  /** A second line under the name, for what is particular to this node (a company's makes on a skill). */
+  /** A second line under the name, for what is particular to this node (a company's tools on a skill). */
   meta?: ReactNode;
   /** Its figure, straight after its name in meta ink ("10 skills", "1 of 2 held"). */
   figure?: ReactNode;
