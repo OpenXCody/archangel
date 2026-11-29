@@ -320,7 +320,7 @@ expect "a search by a tool finds the skills run on it" "S03" "$(req anon GET "/s
 expect "and so does the search across everything" "S03" "$(req anon GET "/search?q=$(node -e 'console.log(encodeURIComponent(process.argv[1]))' "$P Haas")&types=skills" | j "results.skills.items.map(s=>s.name.replace('$P ','')).join()")"
 expect "which lists the tool itself" "$P Haas" "$(req anon GET "/search?q=$(node -e 'console.log(encodeURIComponent(process.argv[1]))' "$P Haas")&types=tools" | j "results.tools.items.map(s=>s.name).join()")"
 check "a tool's page, by its slug"     200 "$(req anon GET /tools/${SLUG}haas)" "\"name\":\"$P Haas\""
-expect "it names its skill, and no job names it yet" "S03|0|0" "$(req anon GET /tools/$HAAS | j "o.skills.map(s=>s.name.replace('$P ','')).join()+'|'+o.openJobCount+'|'+o.jobs.length")"
+expect "it names its skill, and no job names it yet" "S03|0|0" "$(req anon GET /tools/$HAAS | j "skills.map(s=>s.name.replace('$P ','')).join()+'|'+o.openJobCount+'|'+o.jobs.length")"
 check "a tool that is not there"       404 "$(req anon GET /tools/no-such-tool-$RUN)"
 check "sign-up a seeker for tools"    201 "$(req m POST /auth/sign-up '{"email":"tools-'"$RUN"'@seeker.test","name":"Mak Maker","password":"correct horse"}')"
 MID=$(sql "SELECT id FROM users WHERE email='tools-$RUN@seeker.test'")

@@ -737,7 +737,7 @@ test('global search opens and is usable', async ({ page }) => {
   // The groups come in the one order every search here uses, under its words.
   await expect(dialog.getByRole('option').first()).toBeVisible();
   const headings = await dialog.locator('[role="group"] > [role="presentation"]').allInnerTexts();
-  const order = ['States and areas', 'Industries', 'Companies', 'Factories', 'Careers', 'Skills', 'Jobs'];
+  const order = ['States and areas', 'Industries', 'Companies', 'Factories', 'Careers', 'Skills', 'Tools', 'Jobs'];
   const found = headings.map((heading) => order.findIndex((word) => word.toLowerCase() === heading.trim().toLowerCase()));
   expect(found.every((at) => at !== -1), `group headings are the shared words: ${headings.join(', ')}`).toBe(true);
   expect(found, 'groups are in the shared order').toEqual([...found].sort((a, b) => a - b));

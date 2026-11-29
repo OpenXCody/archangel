@@ -270,7 +270,7 @@ check "403 reorder tools"             403 "$(req p PUT /skills/$SB/tools '{"orde
 check "403 take a tool off"           403 "$(req p DELETE /skills/$SB/tools/$NOBODY)"
 OUT=$(req a POST /skills/$SB/tools "{\"name\":\"  $REC Haas  \",\"kind\":\"machine\"}"); MH=$(printf '%s' "$OUT" | j id)
 check "add a new tool"                201 "$OUT" "\"name\":\"$REC Haas\""
-expect "it has its kind and a slug"   "machine|true" "$(printf '%s' "$OUT" | j "o.kind + '|' + (o.slug.length > 0)")"
+expect "it has its kind and a slug"   "machine|true" "$(printf '%s' "$OUT" | j "kind + '|' + (o.slug.length > 0)")"
 check "a new tool another tool's name, in other letters" 409 "$(req a POST /skills/$SC/tools "{\"name\":\"$(printf '%s' "$REC Haas" | tr a-z A-Z)\",\"kind\":\"machine\"}")" '"field":"tool"'
 check "a tool needs a name"           400 "$(req a POST /skills/$SB/tools '{"name":"  ","kind":"machine"}')" '"field":"tool"'
 check "and a kind"                    400 "$(req a POST /skills/$SB/tools "{\"name\":\"$REC Kindless\",\"kind\":\"gadget\"}")" '"field":"kind"'
