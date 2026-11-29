@@ -72,7 +72,13 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   // Six careers employers' postings title apart from the broad ones they stood under (Manufacturing Technician, RF
   // Engineer, Harness Design Engineer, Thermal Engineer, Supplier Quality Engineer, Flight Test Engineer), with their
   // industries, names and paths; welding titles that name a process go to its branch.
-  '0092_careers_catalogue_4.sql', '0093_career_lists_5.sql', '0094_career_paths_4.sql'];
+  '0092_careers_catalogue_4.sql', '0093_career_lists_5.sql', '0094_career_paths_4.sql',
+  // The eight areas rebuilt in November 2026 from postings and curricula (welding, machining, controls, maintenance,
+  // electrical, quality, test, engineering): 136 skills and ten groups, J-STD-001 Soldering folded into Through-Hole
+  // Soldering and kept as a make, the makes the areas named; then 256 careers (34 created, eight renamed, eleven folded
+  // into the career they go to as other names), their industries and names, and their paths.
+  '0095_skills_catalogue_6.sql', '0096_skill_taxonomy_7.sql', '0097_skill_makes_4.sql',
+  '0098_careers_catalogue_5.sql', '0099_career_lists_6.sql', '0100_career_paths_5.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

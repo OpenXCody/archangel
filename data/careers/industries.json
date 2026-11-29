@@ -1,27 +1,33 @@
 {
   "note": "Careers typical of each industry (NAICS manufacturing subsector, as factories.primary_naics_description names it). 'everywhere' lists careers found in plants of every industry. Every title is a career of data/careers/catalogue.json, and every career of the catalogue is listed somewhere. Order is the order shown. It says what kind of work an industry has, not that a given plant employs it. In process industries (chemicals, food, paper and the like) the industry's own operators lead, then the maintenance and controls trades, which are most of the work. Loaded by scripts/build-career-lists-sql.mjs: the generated migration makes industry_occupations exactly this list for the catalogue's careers. Migration 0021 was generated from an earlier list of 893 titles and is not regenerated; a change here goes out as a new generated migration.",
   "everywhere": [
-    "Production Operator",
+    "Production Technician",
     "Maintenance Technician",
     "Industrial Electrician",
     "Millwright",
     "Controls Technician",
     "Automation Technician",
-    "Quality Control Inspector",
+    "Quality Inspector",
     "Manufacturing Engineer",
     "Quality Engineer",
     "Industrial Engineer",
     "Controls Engineer",
     "Automation Engineer",
     "Continuous Improvement Specialist",
-    "Reliability Engineer"
+    "Reliability Engineer",
+    "Maintenance Apprentice",
+    "Facilities Technician",
+    "Maintenance Planner",
+    "Material Handler",
+    "Quality Technician",
+    "Production Planner"
   ],
   "industries": [
     {
       "industry": "Fabricated Metal Product Manufacturing",
       "careers": [
         "Welder",
-        "MIG Welder",
+        "Production Welder",
         "TIG Welder",
         "Robotic Welding Technician",
         "Sheet Metal Fabricator",
@@ -33,17 +39,15 @@
         "Rolling Mill Operator",
         "Forge Operator",
         "Wire and Cable Operator",
-        "Setup Technician",
+        "Manufacturing Technician",
         "Heat Treat Operator",
         "Precision Grinder",
         "Laser Welding Technician",
-        "CMM Programmer",
+        "Metrology Technician",
         "NDT Technician",
         "Jig and Fixture Builder",
-        "Quality Control Inspector",
+        "Quality Inspector",
         "Metrology Engineer",
-        "NDT Technician (Penetrant)",
-        "NDT Technician (Eddy Current)",
         "Metal Fabricator",
         "Laser Cutting Operator",
         "Die Setter",
@@ -52,7 +56,12 @@
         "Thermal Spray Technician",
         "Materials Testing Technician",
         "CAD Designer",
-        "Welding Engineer"
+        "Welding Engineer",
+        "Structural Welder",
+        "Manual Machinist",
+        "Field Service Engineer",
+        "PCB Designer",
+        "Mechanical Test Technician"
       ]
     },
     {
@@ -61,7 +70,7 @@
         "CNC Machinist",
         "CNC Programmer",
         "Welder",
-        "MIG Welder",
+        "Production Welder",
         "Brazer",
         "Optical Technician",
         "Equipment Field Service Technician",
@@ -70,7 +79,7 @@
         "Tool and Die Maker",
         "Jig and Fixture Builder",
         "Hydraulics Technician",
-        "CMM Programmer",
+        "Metrology Technician",
         "Automation Engineer",
         "Test Technician",
         "Tooling Engineer",
@@ -83,16 +92,26 @@
         "Test Engineer",
         "Supplier Quality Engineer",
         "Metrology Engineer",
-        "Quality Control Inspector",
+        "Quality Inspector",
         "Machine Builder",
-        "Precision Assembly Technician",
         "Manufacturing Technician",
         "Metal Fabricator",
         "Electrical Panel Builder",
         "Industrial Painter",
-        "Laser Technician",
         "CAD Designer",
-        "Welding Engineer"
+        "Welding Engineer",
+        "Welding Technician",
+        "Structural Welder",
+        "Welding Inspector",
+        "Manual Machinist",
+        "Machining Engineer",
+        "Maintenance Engineer",
+        "Field Service Engineer",
+        "PCB Designer",
+        "EMC Engineer",
+        "Mechanical Test Technician",
+        "Engineering Technician",
+        "Fluid Systems Engineer"
       ]
     },
     {
@@ -104,11 +123,10 @@
         "Composite Technician",
         "Composite Bonding Technician",
         "Autoclave Operator",
-        "NDT Technician (Composites)",
         "NDT Technician",
         "Body Weld Technician",
         "Stamping Press Operator",
-        "Dimensional Metrology Technician",
+        "Metrology Technician",
         "Die Casting Machine Operator",
         "Die Casting Technician",
         "Robot Programmer",
@@ -123,26 +141,21 @@
         "Railcar Mechanic",
         "Robotics Technician",
         "Powertrain Assembler",
-        "Wire Harness Assembler",
+        "Wire Harness Technician",
         "Manufacturing Technician",
         "Rocket Engine Technician",
         "CNC Programmer",
         "CNC Machinist",
         "Battery Pack Assembly Technician",
         "Tool and Die Maker",
-        "Die Maintenance Technician",
         "Composite Repair Technician",
-        "Quality Control Inspector",
+        "Quality Inspector",
         "Quality Engineer",
         "Supplier Quality Engineer",
         "Additive Manufacturing Engineer",
         "Manufacturing Engineer",
         "Automation Engineer",
         "Metrology Engineer",
-        "NDT Technician (Eddy Current)",
-        "NDT Technician (Penetrant)",
-        "NDT Technician (Ultrasonic)",
-        "NDT Technician (Radiographic)",
         "Automotive Assembler",
         "Body Fit Technician",
         "Automotive Paint Technician",
@@ -160,13 +173,13 @@
         "Launch Vehicle Integration Technician",
         "Spacecraft Integration Technician",
         "Missile and Ordnance Technician",
-        "Powertrain Test Technician",
+        "Vehicle Test Technician",
         "Propulsion Test Technician",
         "Launch Pad Technician",
         "Paint Process Engineer",
         "Materials Engineer",
         "Automotive Engineer",
-        "Aerospace Engineer",
+        "Structures Engineer",
         "Thermal Engineer",
         "Flight Test Engineer",
         "Propulsion Engineer",
@@ -174,7 +187,34 @@
         "RF Engineer",
         "Harness Design Engineer",
         "Naval Architect",
-        "Welding Engineer"
+        "Welding Engineer",
+        "Welding Technician",
+        "Pipe Welder",
+        "Structural Welder",
+        "Welding Inspector",
+        "Deburr Technician",
+        "Manual Machinist",
+        "Machining Engineer",
+        "Robotics Engineer",
+        "SCADA Engineer",
+        "Utilities Technician",
+        "Instrumentation Technician",
+        "Maintenance Engineer",
+        "Field Service Engineer",
+        "PCB Designer",
+        "Power Electronics Engineer",
+        "Electrical Systems Engineer",
+        "Avionics Engineer",
+        "EMC Engineer",
+        "FPGA Engineer",
+        "Mechanical Test Technician",
+        "Environmental Test Technician",
+        "Environmental Test Engineer",
+        "RF Test Engineer",
+        "Propulsion Test Engineer",
+        "Integration and Test Engineer",
+        "Engineering Technician",
+        "Fluid Systems Engineer"
       ]
     },
     {
@@ -189,8 +229,8 @@
         "Semiconductor Metrology Technician",
         "Semiconductor Test Technician",
         "Semiconductor Packaging Technician",
-        "SMT Line Operator",
-        "Electronics Assembler",
+        "SMT Technician",
+        "Electronics Assembly Technician",
         "PCB Rework Technician",
         "Electronics Technician",
         "Test Technician",
@@ -220,16 +260,31 @@
         "Consumer Electronics Assembler",
         "RF Technician",
         "Manufacturing Technician",
-        "Laser Technician",
-        "Facilities Engineer"
+        "Facilities Engineer",
+        "Manual Machinist",
+        "Machining Engineer",
+        "SCADA Engineer",
+        "Maintenance Engineer",
+        "Field Service Engineer",
+        "PCB Designer",
+        "Power Electronics Engineer",
+        "Electrical Systems Engineer",
+        "Avionics Engineer",
+        "EMC Engineer",
+        "FPGA Engineer",
+        "Environmental Test Technician",
+        "Environmental Test Engineer",
+        "RF Test Engineer",
+        "Integration and Test Engineer",
+        "Engineering Technician"
       ]
     },
     {
       "industry": "Electrical Equipment, Appliance, and Component Manufacturing",
       "careers": [
-        "Wire Harness Assembler",
+        "Wire Harness Technician",
         "Manufacturing Technician",
-        "Electronics Assembler",
+        "Electronics Assembly Technician",
         "Electronics Technician",
         "Battery Cell Assembly Technician",
         "Battery Cell Formation Technician",
@@ -250,7 +305,9 @@
         "Equipment Field Service Technician",
         "Manufacturing Engineer",
         "Electrical Panel Builder",
-        "Battery Pack Engineer"
+        "Battery Pack Engineer",
+        "SCADA Engineer",
+        "Utilities Technician"
       ]
     },
     {
@@ -261,9 +318,6 @@
         "CNC Machinist",
         "Die Casting Technician",
         "NDT Technician",
-        "NDT Technician (Magnetic Particle)",
-        "NDT Technician (Ultrasonic)",
-        "NDT Technician (Radiographic)",
         "Welder",
         "Precision Grinder",
         "Rolling Mill Operator",
@@ -274,10 +328,10 @@
         "Caster Operator",
         "Wire and Cable Operator",
         "Hydraulics Technician",
-        "NDT Technician (Penetrant)",
-        "NDT Technician (Eddy Current)",
         "Materials Testing Technician",
-        "Materials Engineer"
+        "Materials Engineer",
+        "Manual Machinist",
+        "Field Service Engineer"
       ]
     },
     {
@@ -294,12 +348,12 @@
         "Ophthalmic Laboratory Technician",
         "Bench Jeweler",
         "Optical Technician",
-        "Quality Control Inspector",
+        "Quality Inspector",
         "Calibration Technician",
         "Additive Manufacturing Technician",
         "CNC Machinist",
         "Additive Manufacturing Engineer",
-        "Precision Assembly Technician",
+        "Manufacturing Technician",
         "Quality Control Microbiologist",
         "Biomedical Engineer",
         "Validation Specialist"
@@ -316,15 +370,14 @@
         "Blow Molding Operator",
         "Tire Builder",
         "Printing Press Operator",
-        "Setup Technician",
+        "Manufacturing Technician",
         "Maintenance Technician",
         "Tool and Die Maker",
         "Robotics Technician",
         "Industrial Electrician",
         "Tooling Engineer",
-        "CMM Programmer",
-        "Hydraulics Technician",
-        "Die Maintenance Technician"
+        "Metrology Technician",
+        "Hydraulics Technician"
       ]
     },
     {
@@ -348,7 +401,11 @@
         "Quality Control Chemist",
         "Quality Control Microbiologist",
         "Process Engineer",
-        "Validation Specialist"
+        "Validation Specialist",
+        "Process Control Engineer",
+        "Instrumentation Technician",
+        "Maintenance Engineer",
+        "PCB Designer"
       ]
     },
     {
@@ -364,10 +421,12 @@
         "Welder",
         "Maintenance Technician",
         "NDT Technician",
-        "NDT Technician (Ultrasonic)",
         "Hydraulics Technician",
         "Facilities Engineer",
-        "Process Engineer"
+        "Process Engineer",
+        "Process Control Engineer",
+        "Instrumentation Technician",
+        "Mechanical Test Technician"
       ]
     },
     {
@@ -407,7 +466,8 @@
         "Quality Control Microbiologist",
         "Process Engineer",
         "Food Safety Specialist",
-        "Food Scientist"
+        "Food Scientist",
+        "Utilities Technician"
       ]
     },
     {
@@ -450,8 +510,9 @@
         "Millwright",
         "Automation Technician",
         "Hydraulics Technician",
-        "Setup Technician",
-        "Truss Designer"
+        "Manufacturing Technician",
+        "Truss Designer",
+        "SCADA Engineer"
       ]
     },
     {
@@ -469,7 +530,7 @@
         "Millwright",
         "Automation Technician",
         "Hydraulics Technician",
-        "Setup Technician",
+        "Manufacturing Technician",
         "Facilities Engineer",
         "Process Engineer"
       ]
@@ -482,7 +543,7 @@
         "Bindery Operator",
         "Maintenance Technician",
         "Industrial Electrician",
-        "Setup Technician",
+        "Manufacturing Technician",
         "Hydraulics Technician"
       ]
     },
@@ -491,7 +552,7 @@
       "careers": [
         "Sheet Metal Fabricator",
         "Welder",
-        "MIG Welder",
+        "Production Welder",
         "Woodworking Machine Operator",
         "Cabinetmaker",
         "Upholsterer",
@@ -509,7 +570,7 @@
         "Maintenance Technician",
         "Textile Machine Technician",
         "Industrial Electrician",
-        "Setup Technician",
+        "Manufacturing Technician",
         "Textile Colorist"
       ]
     },
@@ -523,7 +584,7 @@
         "Maintenance Technician",
         "Textile Machine Technician",
         "Industrial Electrician",
-        "Setup Technician",
+        "Manufacturing Technician",
         "Production Assembler",
         "Apparel Patternmaker",
         "Textile Colorist"
@@ -539,7 +600,7 @@
         "Textile Machine Technician",
         "Industrial Electrician",
         "Production Assembler",
-        "Setup Technician"
+        "Manufacturing Technician"
       ]
     },
     {
@@ -553,7 +614,7 @@
         "Textile Machine Technician",
         "Industrial Electrician",
         "Production Assembler",
-        "Setup Technician",
+        "Manufacturing Technician",
         "Apparel Patternmaker"
       ]
     }

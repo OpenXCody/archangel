@@ -58,12 +58,12 @@ const STATES: { name: string; st: Selection }[] = [
   ...G.flatMap((group, g) => (group.field >= 0 ? [{ name: `${F[group.field].name} > ${group.name}`, st: { ...REST, field: group.field, group: g } }] : [])),
 ];
 
-test('the wheel holds the whole taxonomy: 201 groups, 12 of them the core, 33 fields, 1,023 skills', () => {
-  assert.equal(G.length, 201);
-  assert.equal(model.N, 201);
+test('the wheel holds the whole taxonomy: 211 groups, 12 of them the core, 33 fields, 1,158 skills', () => {
+  assert.equal(G.length, 211);
+  assert.equal(model.N, 211);
   assert.equal(model.core.length, 12);
   assert.equal(F.length, 33);
-  assert.equal(S.length, 1023);
+  assert.equal(S.length, 1158);
   assert.deepEqual(model.unplaced, []);
   assert.deepEqual(
     model.core.map((g) => G[g].slug),
@@ -219,7 +219,7 @@ test('the lens is a one-to-one turn of the wheel in every state, at every size',
       });
     }
   }
-  assert.equal(tables, SIZES.length * (2 + 12 + 33 + (201 - 12)));
+  assert.equal(tables, SIZES.length * (2 + 12 + 33 + (211 - 12)));
 });
 
 test('what is opened is turned to three o\'clock: a field\'s middle, a core group\'s', () => {
@@ -425,14 +425,14 @@ test('a group the structure does not place is left off and listed; one the taxon
   const extra: Taxonomy = { ...taxonomy, domains: [...taxonomy.domains, { slug: 'new', name: 'New', description: '', groups: [{ slug: 'not-placed', name: 'Not placed', description: '', skills: [{ id: 'x-1', name: 'A New Skill', level: 1, careers: 0, makes: [] }] }] }] };
   const withExtra = buildAtlas(extra, ATLAS);
   assert.deepEqual(withExtra.unplaced, ['not-placed']);
-  assert.equal(withExtra.N, 201);
+  assert.equal(withExtra.N, 211);
   assert.equal(withExtra.skillById.has('x-1'), false);
 
   // A group in the middle of a branch the taxonomy lacks: what was built on it hangs from the group below.
   const mid = ATLAS.groups.find((place) => place.on !== null && ATLAS.groups.some((other) => other.on === place.slug) && ATLAS.groups.find((p) => p.slug === place.on)!.on !== null)!;
   const without = (slug: string): Taxonomy => ({ ...taxonomy, domains: taxonomy.domains.map((domain) => ({ ...domain, groups: domain.groups.filter((group) => group.slug !== slug) })) });
   const hung = buildAtlas(without(mid.slug), ATLAS);
-  assert.equal(hung.N, 200);
+  assert.equal(hung.N, 210);
   assert.equal(hung.groupBySlug.has(mid.slug), false);
   for (const place of ATLAS.groups.filter((other) => other.on === mid.slug)) {
     const i = hung.groupBySlug.get(place.slug)!;
@@ -448,7 +448,7 @@ test('a group the structure does not place is left off and listed; one the taxon
   const cut = buildAtlas(without(root), ATLAS);
   assert.equal(cut.core.length, 11);
   assert.deepEqual([...cut.unplaced].sort(), under(root).sort());
-  assert.equal(cut.N, 201 - 1 - under(root).length);
+  assert.equal(cut.N, 211 - 1 - under(root).length);
   for (const x of cut.fields) assert.ok(x.groups.length > 0 && Number.isFinite(x.a0) && Number.isFinite(x.a1), 'no field is left with nothing in it');
   for (const [W, H] of SIZES) for (const st of [REST, { ...REST, core: true }, { ...REST, field: 0 }]) assert.ok(Number.isFinite(target(cut, st, W, H).R));
 });
@@ -467,7 +467,7 @@ test('an empty taxonomy gives an empty wheel that can still be asked where it st
   const bare: AtlasStructure = { core: [], fields: [], groups: [] };
   const none: AtlasModel = buildAtlas(taxonomy, bare);
   assert.equal(none.N, 0);
-  assert.equal(none.unplaced.length, 201);
+  assert.equal(none.unplaced.length, 211);
 });
 
 // ---- the twelve core hues (client/src/styles/globals.css) ----------------------------------------------------------

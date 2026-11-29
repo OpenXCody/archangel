@@ -44,7 +44,7 @@ const one = [
   job(102, 'Sr. CNC Machinist - N0309 (Foundry)', 'Postville, NV', { department: 'Foundry', text: machining }),
   job(103, 'Maintenance Technician', 'Castings Gap, NV'),
   job(104, 'Quality Engineer', 'Carlin Flat, NV'),
-  job(105, 'Production Operator', 'Nowhere Springs, NV'),
+  job(105, 'Production Technician', 'Nowhere Springs, NV'),
   job(106, 'Welder', 'Postville, NV; Castings Gap, NV'),
   job(107, 'Software Engineer', 'Postville, NV'),
   job(108, 'Welder', 'Toronto, Ontario, Canada'),
@@ -70,9 +70,11 @@ const four = [
 // And another: 103 is posted under a title that holds a word of work that is never ours, whatever career's name
 // follows it (data/careers/aliases.json, `notOurs`). Nothing else of the board has changed.
 const five = four.map((posting) => (posting.id === '103' ? job(103, 'Janitorial Maintenance Technician', 'Castings Gap, NV') : posting));
-// And one more: 101, a welder's posting until now, is titled as a production line titles the job. A production welder
-// is the MIG Welder, not the several-process Welder (data/careers/aliases.json): the same posting is another career's.
-const six = five.map((posting) => (posting.id === '101' ? job(101, 'Production Welder III', 'Postville, NV', { text: welding([28, 34]) }) : posting));
+// And one more: 101, a welder's posting until now, is titled with the branch it is. A TIG welder is the TIG Welder
+// whatever the text names: the same posting is another career's. (It was a "Production Welder III" until the welding
+// careers were rebuilt, 0098: its text asks for flux-cored welding, which is the whole trade's now, so that title reads
+// as the Welder's and nothing would move.)
+const six = five.map((posting) => (posting.id === '101' ? job(101, 'TIG Welder III', 'Postville, NV', { text: welding([28, 34]) }) : posting));
 writeFileSync(`${dir}/ashby/e2e-acme.json`, JSON.stringify({ jobs: { two, four, five, six }[which] ?? one }));
 
 // --- Workday: E2E Postings Works, a small board and a long one ---------------------

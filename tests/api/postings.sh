@@ -468,7 +468,7 @@ expect "employers' postings are not among the sources of plants" 'undefined' "$(
 WAITING0=$(( $(req a GET /admin/overview | j waitingPlaces) ))
 OUT=$(req a GET /admin/postings/places)
 check "the places that wait"                200 "$OUT" '"city":"Nowhere Springs"'
-expect "the employer, the place, how many postings and their titles" 'E2E Postings Acme|Nowhere Springs|NV|2|Manufacturing Engineer, Production Operator' "$(printf '%s' "$OUT" | j "places.filter((x) => x.source === 'postings-e2e-acme').map((x) => [x.employer, x.city, x.state, x.postings, x.titles.join(', ')].join('|'))[0]")"
+expect "the employer, the place, how many postings and their titles" 'E2E Postings Acme|Nowhere Springs|NV|2|Manufacturing Engineer, Production Technician' "$(printf '%s' "$OUT" | j "places.filter((x) => x.source === 'postings-e2e-acme').map((x) => [x.employer, x.city, x.state, x.postings, x.titles.join(', ')].join('|'))[0]")"
 expect "and the company's plants in that state to choose from" 'true' "$(printf '%s' "$OUT" | j "places.find((x) => x.source === 'postings-e2e-acme').plants.some((x) => x.id === '$YARD')")"
 PLACE='{"source":"postings-e2e-acme","placeKey":"nowhere springs|NV"'
 check "a decision that is not one"          400 "$(req a POST /admin/postings/places "$PLACE,\"decision\":\"maybe\"}")" 'point, leave or wait'
@@ -477,7 +477,7 @@ check "a place that is not on the list"     404 "$(req a POST /admin/postings/pl
 OUT=$(req a POST /admin/postings/places "$PLACE,\"decision\":\"point\",\"plantId\":\"$YARD\"}")
 check "point the place at a plant"          200 "$OUT" '"status":"pointed"'
 expect "every posting naming it follows, at once" '2' "$(printf '%s' "$OUT" | j jobs)"
-expect "the jobs are at that plant"         'Manufacturing Engineer, Production Operator' "$(sql "SELECT string_agg(j.title, ', ' ORDER BY j.title) FROM jobs j WHERE j.source = 'postings-e2e-acme' AND j.source_id IN ('105', '109') AND j.factory_id = '$YARD' AND j.status = 'open'")"
+expect "the jobs are at that plant"         'Manufacturing Engineer, Production Technician' "$(sql "SELECT string_agg(j.title, ', ' ORDER BY j.title) FROM jobs j WHERE j.source = 'postings-e2e-acme' AND j.source_id IN ('105', '109') AND j.factory_id = '$YARD' AND j.status = 'open'")"
 expect "the place no longer waits"          "$(( WAITING0 - 1 ))" "$(req a GET /admin/overview | j waitingPlaces)"
 expect "the act is on record"               'postings pointed here|Nowhere Springs, NV|2' "$(req a GET '/admin/audit?kind=factory&limit=20' | j "entries.filter((e) => e.recordId === '$YARD').map((e) => [e.action, e.detail.place, e.detail.jobs].join('|'))[0]")"
 # The next run agrees with the admin: nothing changes.
@@ -520,9 +520,9 @@ expect "a place no person decided is pointed by the file, and named as nobody's 
 expect "the act is on record, made by the data" 'postings pointed here||Nowhere Springs, NV' "$(req a GET '/admin/audit?kind=factory&limit=20' | j "entries.filter((e) => e.recordId === '$YARD').map((e) => [e.action, e.actorName, e.detail.place].join('|'))[0]")"
 expect "and so is the place left"           'postings place left||Mirage Flats, NV' "$(req a GET '/admin/audit?kind=company&limit=20' | j "entries.filter((e) => e.recordId === '$ACME' && e.actorName === '').map((e) => [e.action, e.actorName, e.detail.place].join('|'))[0]")"
 expect "neither waits"                      'undefined' "$(req a GET /admin/postings/places | j "places.find((x) => x.source === 'postings-e2e-acme')")"
-expect "its postings are jobs at the plant the file names at once, as when a person points it" 'Manufacturing Engineer, Production Operator' "$(sql "SELECT string_agg(j.title, ', ' ORDER BY j.title) FROM jobs j WHERE j.source = 'postings-e2e-acme' AND j.source_id IN ('105', '109') AND j.factory_id = '$YARD' AND j.status = 'open'")"
+expect "its postings are jobs at the plant the file names at once, as when a person points it" 'Manufacturing Engineer, Production Technician' "$(sql "SELECT string_agg(j.title, ', ' ORDER BY j.title) FROM jobs j WHERE j.source = 'postings-e2e-acme' AND j.source_id IN ('105', '109') AND j.factory_id = '$YARD' AND j.status = 'open'")"
 ingest load postings-e2e-acme >/dev/null
-expect "and the next run leaves them there" 'Manufacturing Engineer, Production Operator' "$(sql "SELECT string_agg(j.title, ', ' ORDER BY j.title) FROM jobs j WHERE j.source = 'postings-e2e-acme' AND j.source_id IN ('105', '109') AND j.factory_id = '$YARD' AND j.status = 'open'")"
+expect "and the next run leaves them there" 'Manufacturing Engineer, Production Technician' "$(sql "SELECT string_agg(j.title, ', ' ORDER BY j.title) FROM jobs j WHERE j.source = 'postings-e2e-acme' AND j.source_id IN ('105', '109') AND j.factory_id = '$YARD' AND j.status = 'open'")"
 LINES=$(sql "SELECT count(*) FROM load_log WHERE load = 'posting-places'")
 BEFORE=$(sql "SELECT md5(string_agg(row(place_key, status, factory_id, decided_at)::text, ';' ORDER BY place_key)) FROM posting_places WHERE source = 'postings-e2e-acme'")
 places "$D/places.json"
@@ -604,22 +604,22 @@ expect "no other job of the board was touched" '0 0 1' "$(counted "$(last_run ac
 expect "and a visitor no longer finds it among the open jobs" '0' "$(req anon GET "/jobs?companyId=$ACME&q=janitorial" | j total)"
 
 # --- A posting read as another career moves its job ---------------------------------------
-# The board again: 101, a welder's posting until now, is titled "Production Welder III". A production welder is the MIG
-# Welder (data/careers/aliases.json lists the name under it), so the same posting is another career's: the job moves to
+# The board again: 101, a welder's posting until now, is titled "TIG Welder III". The title names the branch, so the
+# same posting is another career's whatever its text (boards.mjs says why it is no longer a production welder): the job moves to
 # that career and is named for it, and everything collected of it stays (its number, its level, its skills, its pay).
-MIG=$(sql "SELECT id FROM occupations WHERE title = 'MIG Welder'")
+MIG=$(sql "SELECT id FROM occupations WHERE title = 'TIG Welder'")
 WAS=$(job 101 "concat_ws('|', j.id, j.serial, j.level_word, j.pay_min, j.pay_max, (SELECT string_agg(s.name, ', ' ORDER BY s.name) FROM job_skills js JOIN skills s ON s.id = js.skill_id WHERE js.job_id = j.id))")
 boards six
 ingest load postings-e2e-acme >/dev/null
 RW=$(last_run acme)
 expect "one posting changed, and its one job: none added, none closed" '1 1 0 0' "$(counted "$RW" changed jobsChanged jobsAdded jobsClosed | cut -d' ' -f2-)"
-expect "the job is the MIG welder's now, named for that career, the posted title kept" "MIG Welder|$MIG|Production Welder III" "$(job 101 "concat_ws('|', j.title, j.occupation_id, j.posted_as)")"
+expect "the job is the TIG welder's now, named for that career, the posted title kept" "TIG Welder|$MIG|TIG Welder III" "$(job 101 "concat_ws('|', j.title, j.occupation_id, j.posted_as)")"
 expect "the same job: its number, its level, its pay and its skills are as they were" "$WAS" "$(job 101 "concat_ws('|', j.id, j.serial, j.level_word, j.pay_min, j.pay_max, (SELECT string_agg(s.name, ', ' ORDER BY s.name) FROM job_skills js JOIN skills s ON s.id = js.skill_id WHERE js.job_id = j.id))")"
 expect "the line says what changed"          'occupation_id, title' "$(sql "SELECT split_part(detail, 'the posting changed: ', 2) FROM load_log WHERE run_id = $RW AND action = 'changed'")"
 OUT=$(req anon GET /jobs/$J101)
-expect "its page is the MIG welder's: that career's path, with what the posting names on it" "MIG Welder|career $(sql "SELECT count(*) FROM occupation_skills WHERE occupation_id = '$MIG'")|Flux-Cored Welding, MIG Welding" "$(printf '%s' "$OUT" | j "job.occupationTitle + '|' + o.path.of + ' ' + o.path.skills.length + '|' + o.path.skills.filter((x) => x.named).map((x) => x.name).sort().join(', ')")"
-expect "its address has the career's new words and the same number" "true" "$(printf '%s' "$OUT" | j "job.href.endsWith('/mig-welder/' + o.job.serial)")"
-expect "found as a MIG welder's job and no longer as a welder's" '1 0' "$(req anon GET "/jobs?companyId=$ACME&occupationId=$MIG" | j "jobs.filter((x) => x.id === '$J101').length") $(req anon GET "/jobs?companyId=$ACME&occupationId=$WELDER&limit=100" | j "jobs.filter((x) => x.id === '$J101').length")"
+expect "its page is the TIG welder's: that career's path, and what the posting names on it or after it" "TIG Welder|career $(sql "SELECT count(*) FROM occupation_skills WHERE occupation_id = '$MIG'")|Flux-Cored Welding, MIG Welding" "$(printf '%s' "$OUT" | j "job.occupationTitle + '|' + o.path.of + ' ' + o.path.skills.length + '|' + o.path.skills.concat(o.path.alsoNamed).filter((x) => x.named).map((x) => x.name).sort().join(', ')")"
+expect "its address has the career's new words and the same number" "true" "$(printf '%s' "$OUT" | j "job.href.endsWith('/tig-welder/' + o.job.serial)")"
+expect "found as a TIG welder's job and no longer as a welder's" '1 0' "$(req anon GET "/jobs?companyId=$ACME&occupationId=$MIG" | j "jobs.filter((x) => x.id === '$J101').length") $(req anon GET "/jobs?companyId=$ACME&occupationId=$WELDER&limit=100" | j "jobs.filter((x) => x.id === '$J101').length")"
 ingest load postings-e2e-acme >/dev/null
 expect "the board again changes nothing"     '0 0 0 0' "$(counted "$(last_run acme)" changed jobsChanged jobsAdded jobsClosed | cut -d' ' -f2-)"
 # Taken back, run by run (the newest first): the job is the welder's again, as it was posted before.

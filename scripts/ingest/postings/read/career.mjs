@@ -19,16 +19,18 @@ export function saysNothing(name) {
 const TRADE = new Set(['machinist', 'welder', 'electrician']);
 
 /**
- * A trade's general name given to one of its branches: "production welder" for
- * MIG Welder, where "Welder" is itself a career. Such a name is words that leave
- * a trade what it is (LEAVES_IT) before the trade's own title, listed in data as
- * another career's name. It says which branch is meant only while nothing else
- * does: a word of the title that names another kind ("Production Welder - TIG",
- * "Production Stick Welder") is read first, and so is a text that asks for what
- * only the whole trade does (decide.mjs). Gives the trade's name, or null.
+ * A trade's general name given to one of its branches: "Production Welder", where
+ * "Welder" is itself a career. Such a name is words that leave a trade what it is
+ * (LEAVES_IT) before the trade's own title: another career's name in data, or since
+ * the welding careers were rebuilt (0098) the branch's own title (Production Welder
+ * was MIG Welder, and "production welder" its other name). It says which branch is
+ * meant only while nothing else does: a word of the title that names another kind
+ * ("Production Welder - TIG", "Production Stick Welder") is read first, and so is a
+ * text that asks for what only the whole trade does (decide.mjs). Gives the trade's
+ * name, or null.
  */
 export function generalNameOf(name, vocab) {
-  if (!name || name.kind === 'title' || name.words.length < 2) return null;
+  if (!name || name.words.length < 2) return null;
   const last = name.words[name.words.length - 1];
   if (!TRADE.has(last) || !name.words.slice(0, -1).every((w) => LEAVES_IT.has(w))) return null;
   const trade = vocab.byKey.get(last);

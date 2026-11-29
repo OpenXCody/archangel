@@ -547,8 +547,8 @@ async function careerByTitle(request: APIRequestContext, title: string) {
 }
 
 test('a career stands on its ladder, a tree of its own after its skills; the Careers list narrows to a home', async ({ page, request }) => {
-  // Seven careers lead to this one and it leads to three: the widest ladder in the catalogue.
-  const wide = await careerByTitle(request, 'Maintenance Technician');
+  // Seven careers lead to this one and it leads to three: one side cut short, the other whole.
+  const wide = await careerByTitle(request, 'Controls Technician');
   expect(wide.comesFrom.length, 'several careers lead to it').toBeGreaterThan(4);
   await page.goto(`/occupations/${wide.id}`, { waitUntil: 'domcontentloaded' });
   const view = page.locator('[data-entity-view="occupations"]');
@@ -604,7 +604,7 @@ test('a career stands on its ladder, a tree of its own after its skills; the Car
   await expect(before.locator('a')).toHaveCount(3);
 
   // A first rung with three after it: nothing stands before the career.
-  const first = await careerByTitle(request, 'Production Operator');
+  const first = await careerByTitle(request, 'Food Processing Operator');
   expect([first.comesFrom.length, first.leadsTo.length]).toEqual([0, 3]);
   await page.goto(`/occupations/${first.id}`, { waitUntil: 'domcontentloaded' });
   await expect(ladder.locator('h2')).toHaveText('Where it leads');
@@ -640,7 +640,7 @@ test('a career stands on its ladder, a tree of its own after its skills; the Car
   await assertHealthyLayout(page, '/occupations/:id last rung');
 
   // A career on no ladder: its skills alone, and no section for a ladder.
-  const alone = await careerByTitle(request, 'Hydraulics Technician');
+  const alone = await careerByTitle(request, 'Sign Fabricator');
   expect(alone.comesFrom.length + alone.leadsTo.length).toBe(0);
   await page.goto(`/occupations/${alone.id}`, { waitUntil: 'domcontentloaded' });
   await expectTree(skillsTree(page).tree, 'a career on no ladder');
@@ -3280,7 +3280,7 @@ test('military careers stay out of the lists until asked for: the Careers filter
   // Skills only military careers use: the Skills list leaves them out and counts what it lists, as Explore does;
   // narrowed to their own group (where a skill's page and the Atlas lead) it lists them, in every order.
   await page.goto('/explore?tab=skills', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('[data-explore-count]')).toHaveText(`${stats.skills} skills`);
+  await expect(page.locator('[data-explore-count]')).toHaveText(`${stats.skills.toLocaleString('en-US')} skills`);
   await expect(page.locator('[data-skill-group="weapons-and-munitions"]')).toHaveCount(0);
   await page.goto('/explore?tab=skills&domain=assembly&group=weapons-and-munitions', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-explore-count]')).toHaveText(/^[1-9]\d* skills$/);

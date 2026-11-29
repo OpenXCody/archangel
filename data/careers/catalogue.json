@@ -1,16 +1,19 @@
 {
-  "note": "The careers the product lists, and the only place they are decided. A career is a real job at the grain of a trade or role. Each has a `title`, a `home` (the slug of one domain in data/skills/taxonomy.json), `what` (one or two sentences, stored as its description), `leadsTo` (up to three titles from this file: the next rungs, in the order shown; no chain of them may come back to where it started) and `was` (titles the product used to list separately: finer tasks, single machines, products, an employer's or a program's words, certification levels. Each is folded into this career and kept as another name for it). `dropAliases` are other names a folded title carries that must not follow it here, because they mean a different job; where one belongs to another career it is listed for that career in data/careers/aliases.json. A name that is now a career's own title is never kept as another name. `note` is for whoever writes the career's path and is shown nowhere. `removed` are titles that are not careers of the product (work that is not manufacturing, or that people do not come to the product for) and are deleted, each group with its reason; a removed career's jobs go with it, and the reader turns its postings away. Careers are in the taxonomy's domain order. A title appears once in the whole file, in any letter case. Loaded by scripts/build-careers-sql.mjs (--check validates and writes nothing) into a migration (0046 first; 0073 added the trades of the industries the catalogue lacked; 0084, which took out the cleaning and food preparation careers, is the latest); a change here goes out as a new generated migration. The careers typical of each industry are in data/careers/industries.json and name these titles.",
+  "note": "The careers the product lists, and the only place they are decided. A career is a real job at the grain of a trade or role. Each has a `title`, a `home` (the slug of one domain in data/skills/taxonomy.json), `what` (one or two sentences, stored as its description), `leadsTo` (up to twelve titles from this file: the next rungs, in the order shown; no chain of them may come back to where it started) and `was` (titles the product used to list separately: finer tasks, single machines, products, an employer's or a program's words, certification levels. Each is folded into this career and kept as another name for it). `dropAliases` are other names a folded title carries that must not follow it here, because they mean a different job; where one belongs to another career it is listed for that career in data/careers/aliases.json. A name that is now a career's own title is never kept as another name. `note` is for whoever writes the career's path and is shown nowhere. `removed` are titles that are not careers of the product (work that is not manufacturing, or that people do not come to the product for) and are deleted, each group with its reason; a removed career's jobs go with it, and the reader turns its postings away. Careers are in the taxonomy's domain order. A title appears once in the whole file, in any letter case. Loaded by scripts/build-careers-sql.mjs (--check validates and writes nothing) into a migration (0046 first; 0073 added the trades of the industries the catalogue lacked; 0084, which took out the cleaning and food preparation careers, is the latest); a change here goes out as a new generated migration. The careers typical of each industry are in data/careers/industries.json and name these titles.",
   "careers": [
     {
-      "title": "Production Operator",
+      "title": "Production Technician",
       "home": "production",
-      "what": "Runs production equipment on a line or in a cell: loads material, starts and watches the machine, checks the product and keeps count. The entry job in most plants.",
+      "what": "Runs production equipment on a line or in a cell: sets it up for the job, loads material, starts and watches the machine, checks the product, keeps the count and looks after the machine between maintenance visits. The entry job in most factories.",
       "leadsTo": [
-        "Setup Technician",
+        "Manufacturing Technician",
         "CNC Machine Operator",
-        "Quality Control Inspector"
+        "Quality Inspector",
+        "Maintenance Technician",
+        "Production Planner"
       ],
       "was": [
+        "Production Operator",
         "Diaper Line Operator",
         "Feminine Care Line Op",
         "Paper Towel Line Op",
@@ -18,33 +21,39 @@
         "Razor Assembly Operator",
         "Blade Manufacturing Op"
       ],
-      "note": "The folded titles are single consumer-goods lines (diapers, tissue, razors). The path is the shared floor skills; a converting line's own skills are Converting Machine Operator's, since 0073.",
       "dropAliases": [
-        "manufacturing technician",
-        "production technician"
+        "manufacturing technician"
       ]
     },
     {
       "title": "Manufacturing Technician",
-      "home": "assembly",
-      "what": "Builds and integrates hardware by hand from drawings and work instructions: assembles mechanical and electrical parts, measures as the build goes and records each step in the factory's system.",
+      "home": "quality",
+      "what": "Builds hardware and runs the process steps that make it, from drawings and work instructions: assembles mechanical and electrical parts, sets up and runs the equipment, finds out why a build or a machine has gone wrong, and writes up what the engineers need to know.",
       "leadsTo": [
-        "Precision Assembly Technician",
-        "Quality Control Inspector"
+        "Quality Technician",
+        "Continuous Improvement Specialist",
+        "Test Technician",
+        "Maintenance Technician",
+        "Machine Builder",
+        "Production Planner"
       ],
-      "was": [],
+      "was": [
+        "Precision Assembly Technician",
+        "Setup Technician"
+      ],
       "note": "Added in November 2026 from employers' postings, which title it apart: 42 open postings titled Manufacturing Technician or Production Technician stood under Production Operator, asking drawings, calipers and micrometers, soldering and a multimeter, which an operator's line work does not."
     },
     {
-      "title": "Setup Technician",
-      "home": "production",
-      "what": "Changes production machines over from one job to the next: installs the tooling, die or mold, sets the machine, runs the first parts and gets them approved before operators take over.",
+      "title": "Quality Technician",
+      "home": "quality",
+      "what": "Runs the quality system on the floor: inspects and tests, keeps the gauges in calibration, audits the process, charts its data, and works a nonconformance through the material review to its corrective action.",
       "leadsTo": [
-        "Maintenance Technician",
-        "Plastics Process Technician"
+        "Quality Engineer",
+        "Supplier Quality Engineer",
+        "Metrology Technician",
+        "Calibration Technician"
       ],
-      "was": [],
-      "note": "The present path is a CNC machinist's (offsets, CAM, G-code); CNC set-up now belongs to CNC Machinist. Rewrite this one around changeover: Quick Changeover, Die Setting, First Article Inspection, Lockout Tagout, Overhead Crane Operation, Process Equipment Troubleshooting. It is the listed career of plastics, paper, printing and textile plants, which is why it stays general."
+      "was": []
     },
     {
       "title": "Continuous Improvement Specialist",
@@ -59,8 +68,8 @@
     },
     {
       "title": "Industrial Engineer",
-      "home": "production",
-      "what": "Designs how work flows through a plant: studies times and motions, balances lines, lays out stations and material flow, and measures output and losses.",
+      "home": "engineering",
+      "what": "Designs how work flows through a factory: studies times and motions, lays out stations and material flow, fits the work to the person, works out what a line can make and what a change is worth.",
       "leadsTo": [],
       "was": [
         "Manufacturing Data Analyst"
@@ -70,9 +79,12 @@
     {
       "title": "CNC Machine Operator",
       "home": "machining",
-      "what": "Runs CNC mills and lathes that a machinist has set up: loads parts, starts the cycle, measures what comes off and adjusts offsets to hold size.",
+      "what": "Runs CNC mills and lathes on jobs that are already proven: loads parts, starts the cycle, measures what comes off, adjusts offsets and changes worn tools to hold size.",
       "leadsTo": [
-        "CNC Machinist"
+        "CNC Machinist",
+        "Precision Grinder",
+        "EDM Operator",
+        "Quality Inspector"
       ],
       "was": [],
       "note": "Its present path reaches CAM and G-code programming, which belong to the next rungs; keep it to operating, offsets and in-process measurement."
@@ -80,11 +92,17 @@
     {
       "title": "CNC Machinist",
       "home": "machining",
-      "what": "Sets up and runs CNC mills and lathes to make precision parts from a print: chooses workholding and tools, sets offsets, proves out the program and holds tolerance. Can also cut on manual machines.",
+      "what": "Sets up and runs CNC mills and lathes to make precision parts from a print: plans the operations, chooses workholding and tools, sets offsets, proves out the program and holds tolerance. Can also cut on manual machines.",
       "leadsTo": [
         "CNC Programmer",
         "Tool and Die Maker",
-        "Swiss CNC Machinist"
+        "Manual Machinist",
+        "Swiss CNC Machinist",
+        "Precision Grinder",
+        "EDM Operator",
+        "Machining Engineer",
+        "Quality Inspector",
+        "Metrology Technician"
       ],
       "was": [
         "Machinist",
@@ -92,7 +110,19 @@
         "CNC Lathe Operator",
         "Casting CNC Machinist"
       ],
-      "note": "Three present paths meet here (Machinist, CNC Mill Operator, CNC Lathe Operator). Keep manual lathe and mill from Machinist, with CNC Milling and Multi-Axis Turning from the other two, and Structural Casting Machining from Casting CNC Machinist (a title about one employer's large castings). 'CNC machinist' is today an alias of Machinist."
+      "note": "Three present paths meet here (Machinist, CNC Mill Operator, CNC Lathe Operator). Keep manual lathe and mill from Machinist, with CNC Milling and Multi-Axis Turning from the other two, and Structural Casting Machining from Casting CNC Machinist (a title about one employer's large castings). 'CNC machinist' is today an alias of Machinist.",
+      "dropAliases": [
+        "Toolroom Machinist"
+      ]
+    },
+    {
+      "title": "Manual Machinist",
+      "home": "machining",
+      "what": "Makes and repairs parts one at a time on engine lathes, knee mills, grinders and drill presses, with no program: works out the job from the print, cuts threads and fits by hand feed, and reworks damaged parts back to size.",
+      "leadsTo": [
+        "Tool and Die Maker"
+      ],
+      "was": []
     },
     {
       "title": "Swiss CNC Machinist",
@@ -108,9 +138,11 @@
     {
       "title": "CNC Programmer",
       "home": "machining",
-      "what": "Writes the programs CNC machines run: plans the operations, builds toolpaths in CAM software, edits G-code, simulates the cut and proves the program out with the machinist.",
+      "what": "Writes the programs CNC machines run: plans the operations, builds toolpaths in CAM software, picks the tools and fixtures, simulates the cut and proves the program out with the machinist.",
       "leadsTo": [
-        "Manufacturing Engineer"
+        "Machining Engineer",
+        "Manufacturing Engineer",
+        "Tooling Engineer"
       ],
       "was": [
         "NC Programmer",
@@ -122,7 +154,7 @@
     {
       "title": "Precision Grinder",
       "home": "machining",
-      "what": "Grinds hardened parts to final size and finish on surface, cylindrical and internal grinders, dressing the wheel and measuring to tenths of a thousandth.",
+      "what": "Grinds parts to final size and finish on surface, cylindrical, internal and centerless grinders: picks and mounts the wheel, dresses it, sets the work and measures to tenths of a thousandth.",
       "leadsTo": [
         "Tool and Die Maker"
       ],
@@ -135,20 +167,25 @@
       "home": "machining",
       "what": "Cuts hardened steel and carbide with electrical discharge machines, wire and sinker, for die details, mold cavities and shapes a cutter cannot reach.",
       "leadsTo": [
-        "Tool and Die Maker"
+        "Tool and Die Maker",
+        "CNC Programmer"
       ],
       "was": []
     },
     {
       "title": "Tool and Die Maker",
       "home": "machining",
-      "what": "Builds, fits and repairs the dies, molds, gauges and precision tooling a plant produces with: machines and grinds the details, fits them together and tries the tool out in the press.",
+      "what": "Builds and repairs the dies, molds, jigs, fixtures and gauges a plant produces with: lays out and machines the details on mills, lathes, grinders and EDM, fits them together and proves the tool.",
       "leadsTo": [
-        "Tooling Engineer"
+        "Tooling Engineer",
+        "CNC Programmer"
       ],
       "was": [
         "Gage Maker",
-        "Die Try-Out Specialist"
+        "Die Try-Out Specialist",
+        "Die Maintenance Technician",
+        "Die Repair Technician",
+        "Tooling Maintenance Tech"
       ],
       "note": "Gage Maker brings Gauge Block Use, Honing and Lapping and Thread Measurement; Die Try-Out Specialist brings Die Tryout, Die Spotting and Draw Die Operation as the Advanced end of the path."
     },
@@ -187,6 +224,16 @@
       "was": []
     },
     {
+      "title": "Machining Engineer",
+      "home": "machining",
+      "what": "Decides how a part is machined and makes the process hold: plans the operations across machines, specifies tools and fixtures, programs or directs the programming, cuts cycle time and finds the cause when parts go out of tolerance.",
+      "leadsTo": [
+        "Manufacturing Engineer",
+        "Tooling Engineer"
+      ],
+      "was": []
+    },
+    {
       "title": "Woodworking Machine Operator",
       "home": "machining",
       "what": "Sets up and runs the machines of a wood plant (panel saws, CNC routers, edgebanders, moulders and wide-belt sanders), cutting and shaping parts for cabinets, furniture, doors and millwork.",
@@ -196,24 +243,28 @@
       "was": []
     },
     {
-      "title": "MIG Welder",
+      "title": "Production Welder",
       "home": "fabrication",
-      "what": "Welds steel and aluminum parts with the MIG process on a production line or in a fabrication shop, fitting the joint, setting the machine and checking each weld by eye.",
+      "what": "Welds the same parts shift after shift, in a fixture, with one process (most often MIG), to a work instruction.",
       "leadsTo": [
         "Welder",
-        "TIG Welder",
         "Robotic Welding Technician"
       ],
-      "was": []
+      "was": [
+        "MIG Welder"
+      ]
     },
     {
       "title": "Welder",
       "home": "fabrication",
-      "what": "Joins metal with several processes (stick, MIG, flux-cored, TIG) in all positions, on structural steel, pipe and plate, and holds the performance qualifications the work calls for.",
+      "what": "Welds with several processes in every position, fits the joint, sets the machine, holds to the welding procedure and passes the qualification tests the work calls for.",
       "leadsTo": [
-        "Metal Fabricator",
-        "Pipefitter",
-        "Welding Engineer"
+        "TIG Welder",
+        "Pipe Welder",
+        "Structural Welder",
+        "Aerospace Welder",
+        "Welding Inspector",
+        "Metal Fabricator"
       ],
       "was": [
         "Certified Welder"
@@ -223,17 +274,43 @@
     {
       "title": "TIG Welder",
       "home": "fabrication",
-      "what": "Makes precise TIG welds on thin and exotic metals (stainless, aluminum, titanium) where appearance and soundness both matter: tube, sheet, fittings and repair work.",
+      "what": "Makes precise TIG welds on thin and high-alloy metal where every weld is inspected, often by X-ray.",
       "leadsTo": [
-        "Aerospace Welder"
+        "Aerospace Welder",
+        "Welding Inspector"
+      ],
+      "was": [],
+      "dropAliases": [
+        "Orbital Tube Welder"
+      ]
+    },
+    {
+      "title": "Pipe Welder",
+      "home": "fabrication",
+      "what": "Welds pipe and tube joints in fixed positions, root to cap, to a quality that passes X-ray, in a shop, a ship or a plant.",
+      "leadsTo": [
+        "Welding Inspector",
+        "Pipefitter"
+      ],
+      "was": []
+    },
+    {
+      "title": "Structural Welder",
+      "home": "fabrication",
+      "what": "Welds plate and structural shapes on a ship, a tank, a launch pad or a building frame, mostly stick and flux-cored, out of position, at height and in tight spaces.",
+      "leadsTo": [
+        "Welding Inspector",
+        "Shipfitter"
       ],
       "was": []
     },
     {
       "title": "Aerospace Welder",
       "home": "fabrication",
-      "what": "Welds flight hardware to aerospace codes: propellant tanks, pressure vessels, ducts and tubing in aluminum-lithium, stainless and titanium, by manual TIG, orbital and automated processes.",
-      "leadsTo": [],
+      "what": "Welds flight hardware to aerospace rules: tanks, ducts, tubing and engine parts in aluminum, stainless, nickel and titanium, by hand TIG and orbital heads.",
+      "leadsTo": [
+        "Welding Inspector"
+      ],
       "was": [
         "LOX Tank Welder",
         "RP-1 Tank Welder",
@@ -242,19 +319,33 @@
         "Header Tank Technician",
         "Dragon Pressure Vessel Tech"
       ],
-      "note": "Every folded title named a SpaceX program or tank (Falcon LOX and RP-1 tanks, Starship barrels, domes and header tanks, Dragon pressure vessels). Path: TIG Welding, Aluminum-Lithium Welding, Stainless Steel Welding, Cryogenic Tank Welding, Friction Stir Welding, Orbital Welding, Pressure Vessel Fabrication, Welder Performance Qualification."
+      "note": "Every folded title named a SpaceX program or tank (Falcon LOX and RP-1 tanks, Starship barrels, domes and header tanks, Dragon pressure vessels). Path: TIG Welding, Aluminum-Lithium Welding, Stainless Steel Welding, Cryogenic Tank Welding, Friction Stir Welding, Orbital Welding, Pressure Vessel Fabrication, Welder Performance Qualification.",
+      "dropAliases": [
+        "Automated Welding Technician",
+        "Friction Stir Welding Technician"
+      ]
     },
     {
       "title": "Robotic Welding Technician",
       "home": "fabrication",
-      "what": "Runs and tends robotic welding cells: loads fixtures, touches up weld paths on the teach pendant, changes tips and wire, and checks welds against the standard.",
+      "what": "Sets up and runs welding done by a machine: robot cells, friction stir, electron beam and laser. Loads and checks fixtures, adjusts the program and parameters, and inspects what comes out.",
       "leadsTo": [
         "Robot Programmer",
-        "Laser Welding Technician"
+        "Welding Engineer"
       ],
       "was": [
         "Robotic Welder Operator"
       ]
+    },
+    {
+      "title": "Welding Inspector",
+      "home": "fabrication",
+      "what": "Proves welds meet the code: checks fit-up, procedure and welder qualification before the arc, inspects the finished weld by eye and gauge, and reads the test results.",
+      "leadsTo": [
+        "Welding Engineer",
+        "Quality Engineer"
+      ],
+      "was": []
     },
     {
       "title": "Laser Welding Technician",
@@ -339,23 +430,9 @@
       "title": "Die Setter",
       "home": "fabrication",
       "what": "Changes dies in stamping presses: moves the die in by crane or cart, clamps and shuts it to height, threads the coil or sets the transfer, and runs first hits until the part is right.",
-      "leadsTo": [
-        "Die Maintenance Technician"
-      ],
+      "leadsTo": [],
       "was": [],
       "note": "Present path is five skills; add Quick Changeover, Overhead Crane Operation, Rigging and Slinging, Lockout Tagout, Progressive Die Operation, Transfer Die Operation, Stamped Panel Inspection."
-    },
-    {
-      "title": "Die Maintenance Technician",
-      "home": "fabrication",
-      "what": "Keeps stamping and casting dies running: pulls them for service, replaces worn details, welds and regrinds damage, spots the die back in and proves it in the press.",
-      "leadsTo": [
-        "Tool and Die Maker"
-      ],
-      "was": [
-        "Die Repair Technician",
-        "Tooling Maintenance Tech"
-      ]
     },
     {
       "title": "Die Casting Machine Operator",
@@ -376,7 +453,7 @@
       "home": "fabrication",
       "what": "Sets up die casting cells and keeps them in process: changes dies, sets shot, vacuum and spray, and troubleshoots porosity, cold shuts and sticking.",
       "leadsTo": [
-        "Die Maintenance Technician",
+        "Tool and Die Maker",
         "Casting Process Engineer"
       ],
       "was": [
@@ -397,7 +474,7 @@
       "home": "fabrication",
       "what": "Runs injection molding machines that make plastic parts: starts and monitors the press, clears and inspects parts, trims gates and keeps the cell supplied.",
       "leadsTo": [
-        "Setup Technician",
+        "Manufacturing Technician",
         "Plastics Process Technician"
       ],
       "was": [],
@@ -428,12 +505,26 @@
       "was": []
     },
     {
-      "title": "Laser Technician",
-      "home": "fabrication",
-      "what": "Operates, aligns and services industrial laser systems used for cutting, welding, marking and measurement, and keeps their optics, chillers and safety interlocks in order.",
-      "leadsTo": [],
-      "was": [],
-      "note": "The catalogue describes what lasers are used for (Laser Cutting, Laser Welding, Laser Brazing, Laser Safety) but not the technician's own work: optics alignment, beam delivery, power measurement, laser source service."
+      "title": "Equipment Field Service Technician",
+      "home": "maintenance",
+      "what": "Installs, services and repairs the maker's own equipment at customers' sites: sets and starts new machines, does the scheduled service, finds mechanical, hydraulic and electrical faults on site and writes up the visit.",
+      "leadsTo": [
+        "Field Service Engineer"
+      ],
+      "was": [
+        "Laser Technician"
+      ],
+      "note": "Not the bare 'Field Service Technician': automakers post that title for the technicians who repair their vehicles at customers, which is not manufacturing, and as this career's title it would take all of them. 'Field Service Mechanic' and 'Field Service Engineer' are left out of the other names for the same reason."
+    },
+    {
+      "title": "Utilities Technician",
+      "home": "maintenance",
+      "what": "Runs and maintains the plant's utilities: boilers and steam, compressed air, chilled and cooling water, water and wastewater treatment, watching the readings on rounds and repairing pumps, valves and controls.",
+      "leadsTo": [
+        "Instrumentation Technician",
+        "Facilities Engineer"
+      ],
+      "was": []
     },
     {
       "title": "Plastics Extrusion Operator",
@@ -451,7 +542,7 @@
       "what": "Makes rubber goods and tire components: mixes and mills the compound, forms it by extruder or calender, vulcanizes it in compression, transfer, injection or tire curing presses, and deflashes and checks what comes out.",
       "leadsTo": [
         "Tire Builder",
-        "Setup Technician"
+        "Manufacturing Technician"
       ],
       "was": []
     },
@@ -485,7 +576,7 @@
       "home": "fabrication",
       "what": "Sets up and runs the machines that turn paper and paperboard into products: die cutters, folder gluers, flexo folder gluers, slitter rewinders, sheeters, and bag and cup machines. Makes ready each order, holds cut, fold and glue quality at speed and changes over to the next.",
       "leadsTo": [
-        "Setup Technician"
+        "Manufacturing Technician"
       ],
       "was": []
     },
@@ -634,7 +725,7 @@
       "home": "fabrication",
       "what": "Makes wire and cable: draws steel, copper or aluminum rod down to wire, anneals it, strands and bunches it into conductors, extrudes insulation and jacket over it, cables the conductors together and takes the finished wire or cable up on reels, holding size, temper, concentricity and the spark test.",
       "leadsTo": [
-        "Setup Technician"
+        "Manufacturing Technician"
       ],
       "was": [],
       "note": "One trade for drawing, stranding and insulating wire and cable; a steel wire mill's drawer runs the same drawing skill. Tube drawing is not this career."
@@ -642,7 +733,7 @@
     {
       "title": "Welding Engineer",
       "home": "fabrication",
-      "what": "Decides how a weld is made and proves it: develops and qualifies the welding procedure, sets parameters and fixturing for manual and automated processes, reads the test and inspection results, and finds the cause when welds fail.",
+      "what": "Decides how a weld is made and proves it: develops and qualifies the procedure, sets parameters and fixturing for hand and machine welding, and finds the cause when welds fail.",
       "leadsTo": [],
       "was": []
     },
@@ -819,9 +910,11 @@
     {
       "title": "Materials Testing Technician",
       "home": "materials",
-      "what": "Tests metals and coatings in the laboratory or on the floor: hardness, tensile, metallographic sections, alloy identification, and reports against the specification.",
+      "what": "Tests metals in the laboratory: cuts and prepares specimens, runs tensile, hardness and fatigue tests, sections and polishes samples for the microscope, and reports against the specification.",
       "leadsTo": [
-        "Materials Engineer"
+        "Materials Engineer",
+        "NDT Technician",
+        "Failure Analysis Engineer"
       ],
       "was": [
         "Replica Metallography Technician",
@@ -833,7 +926,7 @@
     {
       "title": "Materials Engineer",
       "home": "materials",
-      "what": "Chooses and qualifies the materials and special processes a product depends on, sets the specifications, and investigates when a material fails.",
+      "what": "Chooses and qualifies the materials and special processes a product depends on, writes the specifications, and investigates when a material fails.",
       "leadsTo": [],
       "was": []
     },
@@ -886,25 +979,27 @@
     {
       "title": "Production Assembler",
       "home": "assembly",
-      "what": "Puts components together into products at a bench or on a line, following work instructions with hand and power tools, and checks each unit before it moves on.",
+      "what": "Puts components together into products at a bench or on a line, from drawings and work instructions, with hand and power tools: fastens to torque, routes and terminates wires, and checks each unit before it moves on.",
       "leadsTo": [
-        "Precision Assembly Technician",
-        "Quality Control Inspector",
-        "Brazer"
+        "Manufacturing Technician",
+        "Quality Inspector",
+        "Electronics Assembly Technician",
+        "Wire Harness Technician"
       ],
       "was": [
         "Assembly Line Worker"
       ]
     },
     {
-      "title": "Precision Assembly Technician",
-      "home": "assembly",
-      "what": "Assembles close-tolerance mechanisms and instruments from drawings: fits bearings and shafts, shims and aligns, torques to sequence and measures as the build goes.",
+      "title": "Material Handler",
+      "home": "production",
+      "what": "Keeps a factory's material moving and counted: unloads and receives it, puts it away, picks and kits it for the line, delivers it to the stations, ships the finished goods, and keeps the stock records true.",
       "leadsTo": [
-        "Machine Builder"
+        "Production Technician",
+        "Quality Inspector",
+        "Production Planner"
       ],
-      "was": [],
-      "note": "Present path is six skills; add Bearing Installation, Press and Shrink Fitting, Shimming, Assembly Rework and Repair, Height Gauge Measurement."
+      "was": []
     },
     {
       "title": "Machine Builder",
@@ -986,7 +1081,7 @@
       "home": "assembly",
       "what": "Hangs and fits doors, hoods, fenders and lids on a vehicle body, setting gaps and flushness to specification, and finishes out dings and surface defects in the metal.",
       "leadsTo": [
-        "Dimensional Metrology Technician"
+        "Metrology Technician"
       ],
       "was": [
         "Body Panel Technician",
@@ -1003,7 +1098,7 @@
       "home": "assembly",
       "what": "Assembles engines, transmissions and electric drive units: fits bearings, gears, shafts and seals, torques in sequence, and passes each unit through leak and end-of-line test.",
       "leadsTo": [
-        "Powertrain Test Technician"
+        "Vehicle Test Technician"
       ],
       "was": [
         "Drive Unit Assembler",
@@ -1251,7 +1346,7 @@
       "home": "assembly",
       "what": "Assembles medical devices (catheters, implants, instruments, pumps) by hand and under a microscope in a controlled room, to documented procedures and with full lot records.",
       "leadsTo": [
-        "Quality Control Inspector",
+        "Quality Inspector",
         "Medical Device Manufacturing Technician"
       ],
       "was": [
@@ -1334,20 +1429,22 @@
       "home": "assembly",
       "what": "Builds recreational vehicles on a moving line: laminates the walls and roof, lays the roof membrane, installs the plumbing, propane and 12- and 120-volt wiring, sets the cabinets and interior, and water-tests the unit.",
       "leadsTo": [
-        "Quality Control Inspector"
+        "Quality Inspector"
       ],
       "was": []
     },
     {
-      "title": "Electronics Assembler",
+      "title": "Electronics Assembly Technician",
       "home": "electronics",
-      "what": "Builds electronic assemblies by hand: places and solders components, fits boards, cables and hardware into the enclosure, and inspects the work to IPC standards.",
+      "what": "Builds electronic assemblies by hand: preps and places components, solders through-hole and surface-mount parts under a microscope, fits boards, cables and hardware into the unit, and inspects the work to the workmanship standard.",
       "leadsTo": [
         "PCB Rework Technician",
-        "Test Technician",
-        "Optical Technician"
+        "SMT Technician",
+        "Electronics Technician",
+        "Test Technician"
       ],
       "was": [
+        "Electronics Assembler",
         "PCB Assembler",
         "PTH Assembly Tech",
         "PLC Assembly Technician",
@@ -1356,16 +1453,22 @@
         "Safety Controller Tech",
         "Network Switch Assembler"
       ],
-      "note": "PCB Assembler has its own draft path (J-STD-001 Soldering, IPC-A-610 Workmanship Inspection)."
+      "dropAliases": [
+        "Electrical Assembler",
+        "Electromechanical Assembly Technician"
+      ]
     },
     {
-      "title": "SMT Line Operator",
+      "title": "SMT Technician",
       "home": "electronics",
-      "what": "Runs a surface-mount line: sets up the paste printer, pick-and-place and reflow oven, loads feeders, and works the inspection machines that follow.",
+      "what": "Runs a surface-mount line: sets up the paste printer, pick-and-place and reflow oven, loads feeders, runs the inspection machines that follow, and keeps the line fed, clean and in tolerance.",
       "leadsTo": [
-        "PCB Rework Technician"
+        "PCB Rework Technician",
+        "Electronics Technician",
+        "Manufacturing Technician"
       ],
       "was": [
+        "SMT Line Operator",
         "Paste Printer Operator",
         "Pick and Place Operator",
         "Reflow Oven Operator",
@@ -1374,15 +1477,16 @@
         "Wave Solder Operator",
         "Selective Solder Operator",
         "Conformal Coat Operator"
-      ],
-      "note": "Each folded title is one machine on the line; they bring Solder Paste Inspection Setup, Wave and Selective Soldering and Conformal Coating."
+      ]
     },
     {
       "title": "PCB Rework Technician",
       "home": "electronics",
-      "what": "Repairs circuit boards that fail inspection or test: removes and replaces components down to fine-pitch and BGA, repairs pads and traces, and proves the joint by X-ray.",
+      "what": "Repairs circuit boards that fail inspection or test: finds the fault, removes and replaces components down to fine-pitch and BGA, repairs pads and traces, strips and restores coating, and proves the joint.",
       "leadsTo": [
-        "Electronics Technician"
+        "Electronics Technician",
+        "Failure Analysis Technician",
+        "Test Technician"
       ],
       "was": [
         "BGA Rework Technician",
@@ -1391,24 +1495,41 @@
       ]
     },
     {
-      "title": "Electronics Technician",
-      "home": "electronics",
-      "what": "Troubleshoots and repairs electronic equipment to component level with schematics, meter and oscilloscope, and builds and modifies prototypes for engineers.",
+      "title": "PCB Designer",
+      "home": "engineering",
+      "what": "Lays out printed circuit boards from an engineer's schematic: builds the part library, sets the stack-up and constraints, places and routes the board, and releases the drawings and data it is fabricated and assembled from.",
       "leadsTo": [
-        "RF Technician"
+        "Electrical Engineer"
       ],
       "was": []
     },
     {
-      "title": "Wire Harness Assembler",
-      "home": "electronics",
-      "what": "Builds wire harnesses and cable assemblies on a form board: cuts, strips and crimps, pins connectors, laces and labels, and tests every circuit.",
+      "title": "Electronics Technician",
+      "home": "test",
+      "what": "Troubleshoots and repairs electronic equipment to the failed part with schematics, meter and oscilloscope, builds and modifies prototypes, cables and test setups for engineers, and tests what is built.",
       "leadsTo": [
+        "RF Technician",
+        "Avionics Technician",
+        "Controls Technician",
+        "Power Electronics Technician",
+        "Equipment Field Service Technician"
+      ],
+      "was": []
+    },
+    {
+      "title": "Wire Harness Technician",
+      "home": "electronics",
+      "what": "Builds wire harnesses and cable assemblies from drawings and wire lists: cuts, strips, crimps and solders, pins connectors, splices, shields, laces and labels, then rings out and hi-pots every circuit.",
+      "leadsTo": [
+        "Avionics Technician",
         "Aircraft Electrician",
+        "Marine Electrician",
         "Electrical Panel Builder",
-        "Marine Electrician"
+        "Electronics Technician",
+        "Test Technician"
       ],
       "was": [
+        "Wire Harness Assembler",
         "Wire Harness Fabricator",
         "Cable Assembly Tech",
         "Connector Assembly Technician"
@@ -1417,10 +1538,12 @@
     {
       "title": "Electrical Panel Builder",
       "home": "electronics",
-      "what": "Builds and wires control panels, motor control centers and switchgear from schematics: lays out and mounts devices, runs wire and bus, terminates, labels and tests.",
+      "what": "Wires machines, skids and control panels from schematics and wire lists: mounts devices, runs and terminates wire, builds and installs harnesses, solders and crimps, then checks every circuit before power is applied.",
       "leadsTo": [
         "Industrial Electrician",
-        "Controls Technician"
+        "Controls Technician",
+        "Electronics Technician",
+        "Equipment Field Service Technician"
       ],
       "was": [
         "Switchgear Assembler",
@@ -1435,7 +1558,7 @@
     {
       "title": "Aircraft Electrician",
       "home": "electronics",
-      "what": "Installs the electrical system in an aircraft: routes and clamps harnesses, terminates and pins connectors, bonds and grounds, installs power distribution, and rings out every circuit.",
+      "what": "Installs and repairs an aircraft's electrical system: routes and clamps harnesses, terminates and pins connectors, bonds and grounds, installs power distribution and lighting, rings out every circuit and finds electrical faults.",
       "leadsTo": [
         "Avionics Technician"
       ],
@@ -1455,8 +1578,11 @@
     {
       "title": "Avionics Technician",
       "home": "electronics",
-      "what": "Installs, tests and troubleshoots an aircraft's electronics (navigation, communication, displays, flight management, radar and data buses) on the production line or in maintenance.",
-      "leadsTo": [],
+      "what": "Installs, wires, tests and troubleshoots the electronics of an aircraft or spacecraft: mounts the boxes, routes and terminates their harnesses, bonds and grounds, and proves each system works.",
+      "leadsTo": [
+        "RF Technician",
+        "Quality Inspector"
+      ],
       "was": [
         "AFDX Network Technician",
         "ARINC 429 Systems Specialist",
@@ -1496,10 +1622,10 @@
     },
     {
       "title": "Power Electronics Technician",
-      "home": "electronics",
-      "what": "Builds inverters, converters, chargers and power modules: mounts power devices and busbars, applies thermal interface and potting, assembles the cooling, and runs high-voltage tests.",
+      "home": "test",
+      "what": "Builds, tests and repairs inverters, converters, motor drives, onboard chargers and battery management electronics: wires the high-voltage, low-voltage and coolant connections to the test station, runs the functional and environmental tests, and finds the fault when a unit fails.",
       "leadsTo": [
-        "Test Technician"
+        "Test Engineer"
       ],
       "was": [
         "Power Module Technician",
@@ -1514,6 +1640,46 @@
         "Power Supply Assembler"
       ],
       "note": "Power Module Technician's draft path is the base; the others bring Power Electronics Assembly, Cold Plate and Coolant Loop Assembly and Power Electronics Functional Test."
+    },
+    {
+      "title": "Environmental Test Engineer",
+      "home": "test",
+      "what": "Plans and runs the vibration, shock, thermal and vacuum tests that qualify hardware for its environment: sets levels from the requirement, designs the fixture, writes the procedure and judges the data.",
+      "leadsTo": [
+        "Product Reliability Engineer",
+        "Systems Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "RF Test Engineer",
+      "home": "test",
+      "what": "Proves radio-frequency hardware meets its specification: builds the automated test station, writes the procedure, measures gain, power, noise and spectrum, and finds why a unit fails.",
+      "leadsTo": [
+        "RF Engineer",
+        "Systems Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "Propulsion Test Engineer",
+      "home": "test",
+      "what": "Plans and runs the tests of engines, valves and propellant systems: designs the stand and its instrumentation, writes the procedure, runs the test from the console and reviews the data.",
+      "leadsTo": [
+        "Propulsion Engineer",
+        "Systems Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "Integration and Test Engineer",
+      "home": "test",
+      "what": "Owns a vehicle or spacecraft from assembly through acceptance: writes the integration and test procedures, runs functional and environmental test campaigns with the technicians, and works each anomaly to a close.",
+      "leadsTo": [
+        "Systems Engineer",
+        "Flight Test Engineer"
+      ],
+      "was": []
     },
     {
       "title": "Server Assembly Technician",
@@ -1571,9 +1737,10 @@
     {
       "title": "Marine Electrician",
       "home": "electronics",
-      "what": "Wires ships and boats: pulls and bands cable through the hull, takes it through stuffing tubes and cable transits, terminates and tests it, and installs power distribution, lighting and equipment, from a ship's three-phase power to a boat's DC system.",
+      "what": "Wires ships: hangs wireways, pulls and bands cable through the hull, takes it through bulkhead penetrations, splices, hooks up and tests it, and installs lighting, power distribution and equipment.",
       "leadsTo": [
-        "Industrial Electrician"
+        "Industrial Electrician",
+        "Test Technician"
       ],
       "was": []
     },
@@ -1587,8 +1754,11 @@
     {
       "title": "PCB Fabrication Technician",
       "home": "electronics",
-      "what": "Makes bare printed circuit boards: images the copper layers, etches and plates them, presses multilayer stacks, drills and routes the panels, and tests every net for opens and shorts.",
-      "leadsTo": [],
+      "what": "Makes bare printed circuit boards: images the copper layers, etches and plates them, presses multilayer stacks, drills and routes the panels, tests every net, and keeps the chemistry and machines in tolerance.",
+      "leadsTo": [
+        "Chemical Operator",
+        "Process Engineer"
+      ],
       "was": []
     },
     {
@@ -1717,10 +1887,11 @@
     },
     {
       "title": "Semiconductor Equipment Technician",
-      "home": "semiconductor",
-      "what": "Installs, maintains and repairs wafer fab tools, in a fab or as the toolmaker's field service engineer: preventive maintenance, vacuum and gas systems, robots, and fault finding to get a tool back up.",
+      "home": "maintenance",
+      "what": "Maintains and repairs wafer fab tools in the cleanroom: does the scheduled maintenance, works on vacuum, gas, RF and wafer-handling systems, and finds the fault to get a tool back up.",
       "leadsTo": [
-        "Semiconductor Equipment Engineer"
+        "Semiconductor Equipment Engineer",
+        "Equipment Field Service Technician"
       ],
       "was": [
         "ASML Field Service Engineer",
@@ -1734,8 +1905,8 @@
     },
     {
       "title": "Semiconductor Equipment Engineer",
-      "home": "semiconductor",
-      "what": "Owns a fleet of fab tools: availability, maintenance procedures, chamber matching, upgrades, and the root cause when a tool drifts or goes down.",
+      "home": "maintenance",
+      "what": "Owns a fleet of fab tools: their availability, maintenance procedures and spare parts, chamber matching, upgrades and installs, and the root cause when a tool drifts or goes down.",
       "leadsTo": [],
       "was": [
         "Fab Equipment Engineer",
@@ -1748,6 +1919,13 @@
         "Vacuum Systems Engineer"
       ],
       "note": "Five draft paths meet here; they share the equipment skills and differ only by the module's process skills. Fab Equipment Engineer's is the base; Vacuum Systems Engineer brings Residual Gas Analysis."
+    },
+    {
+      "title": "Field Service Engineer",
+      "home": "maintenance",
+      "what": "Commissions and supports the maker's control systems and engineered equipment at customers' plants: starts up new installations, proves them to the customer, finds faults the site's own people could not, and feeds what went wrong back to the factory.",
+      "leadsTo": [],
+      "was": []
     },
     {
       "title": "Lithography Process Engineer",
@@ -1968,7 +2146,8 @@
       "home": "battery",
       "what": "Builds cells into modules and packs: welds interconnects and busbars, installs the management system, high-voltage harness and cooling, seals the enclosure and runs leak and end-of-line tests.",
       "leadsTo": [
-        "Test Technician"
+        "Test Technician",
+        "Electronics Technician"
       ],
       "was": [
         "Pack Assembly Technician",
@@ -1993,9 +2172,11 @@
     },
     {
       "title": "Battery Pack Engineer",
-      "home": "battery",
-      "what": "Designs battery modules and packs: structure, sealing, cooling, high-voltage layout and the management system's hardware, through to validation.",
-      "leadsTo": [],
+      "home": "engineering",
+      "what": "Designs battery modules and packs: structure, sealing, cooling and high-voltage layout, through prototype builds to validation.",
+      "leadsTo": [
+        "Systems Engineer"
+      ],
       "was": [
         "Battery Engineer",
         "Pack Design Engineer"
@@ -2007,7 +2188,7 @@
       "home": "battery",
       "what": "Builds electric motors: winds or inserts the stator conductors, welds and impregnates them, fits magnets to the rotor, balances it, and assembles the motor in its housing.",
       "leadsTo": [
-        "Powertrain Test Technician"
+        "Vehicle Test Technician"
       ],
       "was": [
         "Motor Stator Winder",
@@ -2079,7 +2260,7 @@
       "home": "process",
       "what": "Runs the machines that fill, close, label, case and palletize product, clears jams, changes the line over between sizes and checks codes and weights.",
       "leadsTo": [
-        "Setup Technician",
+        "Manufacturing Technician",
         "Maintenance Technician"
       ],
       "was": [
@@ -2194,8 +2375,10 @@
     {
       "title": "Process Engineer",
       "home": "process",
-      "what": "Owns a production process in a chemical, food, pharmaceutical or materials plant: sets its conditions, studies its variation, scales it up and validates each change.",
-      "leadsTo": [],
+      "what": "Owns a production process in a process plant (chemicals, refining, food and drink, pharmaceuticals, paper, plastics compounding, metals): works its mass and energy balances, sets its operating conditions and control, studies its hazards, finds why it drifts, and raises its yield, scaling up and proving each change.",
+      "leadsTo": [
+        "Process Control Engineer"
+      ],
       "was": [
         "Chemical Engineer"
       ],
@@ -2323,15 +2506,18 @@
       "note": "Not the bare 'Kiln Operator': sawmills (dry kilns), battery cathode plants and ceramics shops post that title as well, and as this career's title it would take all of them."
     },
     {
-      "title": "Quality Control Inspector",
+      "title": "Quality Inspector",
       "home": "quality",
       "what": "Checks parts and products against the drawing at receiving, in process, at first article and before shipping, with hand gauges and bench instruments, and writes up what does not conform.",
       "leadsTo": [
-        "CMM Programmer",
-        "NDT Technician (Penetrant)",
-        "Dimensional Metrology Technician"
+        "Quality Technician",
+        "Metrology Technician",
+        "Calibration Technician",
+        "NDT Technician",
+        "Aircraft Assembly Inspector"
       ],
       "was": [
+        "Quality Control Inspector",
         "In-Process Inspector",
         "Final QC Inspector",
         "Source Inspector",
@@ -2339,51 +2525,52 @@
         "Receiving Inspection Technician",
         "First Article Inspector"
       ],
-      "note": "Receiving Inspector and First Article Inspector have draft paths; they are the same inspector at a different point in the flow and bring Acceptance Sampling, Material Traceability Records and Thread Measurement."
+      "dropAliases": [
+        "Quality Control Technician",
+        "Quality Assurance Technician",
+        "QC Technician",
+        "Quality Specialist",
+        "Dimensional Inspector"
+      ]
     },
     {
-      "title": "CMM Programmer",
+      "title": "Metrology Technician",
       "home": "quality",
-      "what": "Measures parts on a coordinate measuring machine: aligns the part to its datums, writes and runs the measurement program from the drawing's GD&T, and reports the results.",
+      "what": "Measures parts the bench cannot: writes and runs the coordinate measuring machine's program from the drawing's GD&T, measures large and freeform shapes with a portable arm, a scanner or a laser tracker, and reports the results.",
       "leadsTo": [
-        "Quality Engineer",
-        "Metrology Engineer"
+        "Metrology Engineer",
+        "Quality Engineer"
       ],
       "was": [
-        "CMM Operator"
-      ],
-      "note": "One career from running programs to writing them; CMM Operation is its Intermediate level and CMM Programming its Advanced."
-    },
-    {
-      "title": "Dimensional Metrology Technician",
-      "home": "quality",
-      "what": "Measures large and complex shapes (vehicle bodies, airframe tooling, castings) with laser trackers, scanners and portable arms, and turns the data into a report the build can act on.",
-      "leadsTo": [
-        "Metrology Engineer"
-      ],
-      "was": [
+        "CMM Programmer",
+        "CMM Operator",
+        "Dimensional Metrology Technician",
         "Body Dimensional Inspector",
         "Body Dimensional Check",
         "Tooling Inspector"
-      ],
-      "note": "Body Dimensional Inspector's draft path is the base; add Laser Tracker Metrology and Scan Data Processing."
+      ]
     },
     {
       "title": "Calibration Technician",
       "home": "quality",
-      "what": "Calibrates a plant's measuring instruments (gauges, torque tools, pressure and temperature devices, electrical meters) against traceable standards and keeps their records.",
+      "what": "Calibrates a factory's measuring instruments (gauges, torque tools, pressure and temperature devices, electrical meters) against traceable standards, keeps their records and intervals, and reports an instrument found out of tolerance.",
       "leadsTo": [
         "Metrology Engineer"
       ],
-      "was": [
-        "Metrology Technician"
-      ],
+      "was": [],
       "note": "Renamed because 'metrology technician' means three different jobs here. The draft path mixes calibration with CMM work; keep the calibration skills."
+    },
+    {
+      "title": "Production Planner",
+      "home": "production",
+      "what": "Plans what the factory makes and when: turns orders and forecasts into a schedule the lines can meet, runs material requirements in the plant's system so parts arrive in time, and moves the plan when capacity, material or demand changes.",
+      "leadsTo": [],
+      "was": []
     },
     {
       "title": "Metrology Engineer",
       "home": "quality",
-      "what": "Decides how a product will be measured: chooses the method and equipment, proves the measurement system is capable, and states its uncertainty.",
+      "what": "Decides how a product will be measured: chooses the method and the equipment, proves the measurement system is capable, and states its uncertainty.",
       "leadsTo": [],
       "was": [],
       "note": "The present description speaks of semiconductor fabs but the path and the listed industries are dimensional metrology, which is what this career is."
@@ -2415,8 +2602,10 @@
     {
       "title": "Quality Engineer",
       "home": "quality",
-      "what": "Builds quality into a product and process: control plans and FMEAs, capability studies, supplier approval, and the root cause and corrective action when something escapes.",
-      "leadsTo": [],
+      "what": "Builds quality into a product and its process: FMEAs and control plans, capability and gauge studies, audits of the quality system, and the root cause and corrective action when something escapes.",
+      "leadsTo": [
+        "Supplier Quality Engineer"
+      ],
       "was": [
         "Quality Systems Engineer",
         "Casting Quality Engineer",
@@ -2432,7 +2621,7 @@
     {
       "title": "Supplier Quality Engineer",
       "home": "quality",
-      "what": "Holds suppliers to the drawing and the quality system: qualifies and audits them, approves first articles and production parts, and drives root cause and corrective action when a supplied part escapes.",
+      "what": "Holds suppliers to the drawing and the quality system: qualifies and audits them, approves first articles and production parts, follows their performance, and drives root cause and corrective action when a supplied part escapes.",
       "leadsTo": [],
       "was": [],
       "note": "A title folded into Quality Engineer until November 2026; 57 open postings carry it, and they ask auditing and part approval ahead of the plant's own process."
@@ -2445,107 +2634,59 @@
       "was": []
     },
     {
-      "title": "NDT Technician (Penetrant)",
-      "home": "ndt",
-      "what": "Finds surface cracks with liquid penetrant: cleans the part, applies penetrant and developer by the method the specification calls for, and reads the indications under white or UV light.",
-      "leadsTo": [
-        "NDT Technician (Magnetic Particle)",
-        "NDT Technician"
-      ],
-      "was": [
-        "PT Level II Inspector"
-      ]
-    },
-    {
-      "title": "NDT Technician (Magnetic Particle)",
-      "home": "ndt",
-      "what": "Finds surface and near-surface cracks in steel parts by magnetising them and applying particles, choosing the technique and current, then demagnetising.",
-      "leadsTo": [
-        "NDT Technician"
-      ],
-      "was": [
-        "MT Level II Inspector"
-      ]
-    },
-    {
       "title": "NDT Technician",
       "home": "ndt",
-      "what": "Inspects parts and welds for hidden flaws without damaging them, certified in several methods: usually visual, penetrant and magnetic particle, with a volumetric method added.",
+      "what": "Inspects parts, welds and castings for flaws without damaging them, certified by the employer method by method: usually penetrant and magnetic particle first, then ultrasonic, radiographic and eddy current, judging what is found against the acceptance criteria.",
       "leadsTo": [
-        "NDT Technician (Ultrasonic)",
-        "NDT Technician (Radiographic)",
-        "NDT Technician (Eddy Current)"
+        "Quality Engineer",
+        "Materials Engineer",
+        "Welding Inspector"
       ],
       "was": [
         "Multi-Method NDT Inspector",
         "VT Level II Inspector",
         "Leak Test Technician",
         "Acoustic Emission Technician",
-        "NDT Data Analyst"
-      ],
-      "note": "The multi-method career; the five method careers are its specialisations. Leak testing brings Helium Leak Detection. Acoustic emission is not in the catalogue."
-    },
-    {
-      "title": "NDT Technician (Ultrasonic)",
-      "home": "ndt",
-      "what": "Finds internal flaws and measures thickness with ultrasound: calibrates on reference blocks, scans by contact or immersion, sizes what it finds, and moves on to phased array.",
-      "leadsTo": [
-        "NDT Technician (Composites)"
-      ],
-      "was": [
+        "NDT Data Analyst",
+        "NDT Technician (Penetrant)",
+        "PT Level II Inspector",
+        "NDT Technician (Magnetic Particle)",
+        "MT Level II Inspector",
+        "NDT Technician (Ultrasonic)",
         "UT Level I Inspector",
         "UT Level II Inspector",
         "UT Level III Inspector",
         "Phased Array UT Technician",
         "TOFD Ultrasonic Technician",
         "Immersion UT Technician",
-        "Guided Wave UT Technician"
-      ],
-      "note": "Certification levels I to III and four techniques in one career. UT Level II's draft path is the base; Phased Array UT, Full Matrix Capture UT and Time-of-Flight Diffraction are the Advanced end, with NDT Procedure Writing from Level III. Guided wave is not in the catalogue."
-    },
-    {
-      "title": "NDT Technician (Radiographic)",
-      "home": "ndt",
-      "what": "Images the inside of castings, welds and assemblies with X-ray, by film, digital detector or CT, sets the exposure safely and interprets the image.",
-      "leadsTo": [],
-      "was": [
+        "Guided Wave UT Technician",
+        "NDT Technician (Radiographic)",
         "RT Level II Inspector",
         "Digital Radiography Technician",
         "Industrial CT Scanner Operator",
-        "Casting X-Ray Inspector"
-      ],
-      "note": "Industrial CT Scanner Operator has a draft path and brings Industrial CT Scanning; Casting X-Ray Inspector brings Real-Time X-Ray Inspection of Castings."
-    },
-    {
-      "title": "NDT Technician (Eddy Current)",
-      "home": "ndt",
-      "what": "Finds cracks and corrosion in conductive parts with eddy current probes: fastener holes, aircraft skins and tubing, and measures conductivity and coating thickness.",
-      "leadsTo": [],
-      "was": [
+        "Casting X-Ray Inspector",
+        "NDT Technician (Eddy Current)",
         "ET Level II Inspector",
-        "Bolt Hole Eddy Current Inspector"
-      ]
-    },
-    {
-      "title": "NDT Technician (Composites)",
-      "home": "ndt",
-      "what": "Inspects composite and bonded structure for delamination, disbond and porosity with ultrasonic C-scan, bond testers, tap test, shearography and thermography.",
-      "leadsTo": [],
-      "was": [
+        "Bolt Hole Eddy Current Inspector",
+        "NDT Technician (Composites)",
         "NDI Composite Inspector",
         "Shearography Inspector",
         "Bond Test Inspector",
         "Thermography Inspector"
       ],
-      "note": "NDI Composite Inspector's draft path is the base; the others bring Laser Shearography, Bond Testing and Infrared Thermography."
+      "note": "The multi-method career; the five method careers are its specialisations. Leak testing brings Helium Leak Detection. Acoustic emission is not in the catalogue."
     },
     {
       "title": "Test Technician",
       "home": "test",
-      "what": "Tests finished assemblies and systems against their specification: sets up the fixture and instruments, runs functional, electrical and environmental tests, and diagnoses what fails.",
+      "what": "Tests electronic and electromechanical assemblies against their specification: sets up the fixture and instruments, runs the procedure, records the result and finds the fault when a unit fails.",
       "leadsTo": [
+        "Environmental Test Technician",
+        "RF Technician",
+        "Vehicle Test Technician",
         "Test Engineer",
-        "RF Technician"
+        "Calibration Technician",
+        "Electronics Technician"
       ],
       "was": [
         "ICT Operator",
@@ -2554,14 +2695,31 @@
         "Spacecraft Test Conductor",
         "Starlink Test Technician"
       ],
-      "note": "The spacecraft titles bring Thermal Vacuum Testing and Vibration and Shock Testing as an Advanced branch."
+      "note": "The spacecraft titles bring Thermal Vacuum Testing and Vibration and Shock Testing as an Advanced branch.",
+      "dropAliases": [
+        "Tester"
+      ]
+    },
+    {
+      "title": "Mechanical Test Technician",
+      "home": "test",
+      "what": "Tests valves, tanks, mechanisms and structures: plumbs the article to the stand, fits the gauges and sensors, runs pressure, leak, flow and load tests, and records what the data shows.",
+      "leadsTo": [
+        "Propulsion Test Technician",
+        "Environmental Test Technician",
+        "Test Engineer",
+        "Launch Pad Technician"
+      ],
+      "was": []
     },
     {
       "title": "RF Technician",
       "home": "test",
-      "what": "Builds, tunes and tests radio-frequency hardware (radar, antennas, phased arrays, electronic warfare equipment) with network and spectrum analyzers.",
+      "what": "Tunes and tests radio-frequency hardware (radar, antennas, amplifiers, phased arrays) with network and spectrum analyzers, and finds the fault when a unit is out of limits.",
       "leadsTo": [
-        "RF Engineer"
+        "RF Test Engineer",
+        "RF Engineer",
+        "Test Engineer"
       ],
       "was": [
         "Radar Technician",
@@ -2576,24 +2734,28 @@
       "note": "No present title is this one, though seven are parts of it. Path: RF and Coaxial Cable Assembly, Phased Array Antenna Assembly, Vector Network Analyzer Measurement, Spectrum Analyzer Measurement, Radar System Testing, EMC Testing, Surface-Mount Soldering."
     },
     {
-      "title": "Powertrain Test Technician",
+      "title": "Vehicle Test Technician",
       "home": "test",
-      "what": "Tests motors, drive units, engines and transmissions at end of line or on a dynamometer: connects the unit, runs the cycle, reads noise, vibration and electrical results, and finds the cause of a failure.",
+      "what": "Prepares vehicles, drive units and batteries for test: fits sensors and loggers, runs the cycle on a dynamometer, in a chamber or on the track, and reads the data and the bus for what went wrong.",
       "leadsTo": [
-        "Test Engineer"
+        "Test Engineer",
+        "Environmental Test Technician"
       ],
       "was": [
+        "Powertrain Test Technician",
         "Drive Unit Test Technician",
         "Motor EOL Test Technician",
         "Transmission Test Op"
-      ],
-      "note": "Path: Motor End-of-Line Testing, Dynamometer Testing, Power Electronics Functional Test, Hi-Pot Testing, High Voltage Safety, CAN Bus Diagnostics, Vibration Analysis."
+      ]
     },
     {
       "title": "Propulsion Test Technician",
       "home": "test",
-      "what": "Operates engine test stands and cells: installs the engine, connects propellant and instrumentation, loads propellants, runs the firing or ground run from the console and inspects afterwards.",
-      "leadsTo": [],
+      "what": "Operates engine test stands and cells: installs the engine, connects propellant or fuel lines and instrumentation, runs the firing or ground run with the test conductor and inspects afterwards.",
+      "leadsTo": [
+        "Propulsion Test Engineer",
+        "Test Engineer"
+      ],
       "was": [
         "Engine Hot Fire Operator",
         "Engine Test Cell Operator"
@@ -2616,29 +2778,49 @@
     {
       "title": "Test Engineer",
       "home": "test",
-      "what": "Decides how a product is proven to work and builds the means: test plans and limits, fixtures and automated test software, and the analysis of what fails and why.",
+      "what": "Decides how a product is proven to work and builds the means: test plans and limits, fixtures and automated test stations, and the analysis of what fails and why.",
       "leadsTo": [
-        "Product Reliability Engineer"
+        "Environmental Test Engineer",
+        "RF Test Engineer",
+        "Propulsion Test Engineer",
+        "Integration and Test Engineer",
+        "Flight Test Engineer",
+        "Product Reliability Engineer",
+        "Systems Engineer"
       ],
       "was": [
         "Manufacturing Test Engineer",
         "Validation Engineer",
         "DVT Engineer",
-        "EMC Engineer",
         "Compliance Engineer",
         "Starlink RF Test Engineer"
       ],
       "note": "Manufacturing Test Engineer has a draft path and brings In-Circuit Test Development; EMC and compliance work bring EMC Testing.",
       "dropAliases": [
-        "Flight Test Engineer"
+        "Flight Test Engineer",
+        "EMC Design Engineer",
+        "Electromagnetic Effects Engineer",
+        "RF Manufacturing Test Engineer",
+        "HITL Engineer"
       ]
+    },
+    {
+      "title": "Environmental Test Technician",
+      "home": "test",
+      "what": "Runs vibration, shock, thermal and thermal vacuum tests: mounts the article on the shaker or in the chamber, fits accelerometers and thermocouples, runs the profile and watches the data.",
+      "leadsTo": [
+        "Environmental Test Engineer",
+        "Test Engineer"
+      ],
+      "was": []
     },
     {
       "title": "Flight Test Engineer",
       "home": "test",
-      "what": "Plans and runs the flight tests of an aircraft or spacecraft: writes the test procedures, sees the vehicle instrumented, watches the data in flight and reports what it showed against the requirements.",
+      "what": "Plans and runs the flight tests of an aircraft or spacecraft: writes the test plan and cards, sees the vehicle instrumented, runs the test from the control room or the range and reports the data against the requirements.",
       "leadsTo": [
-        "Systems Engineer"
+        "Systems Engineer",
+        "Structures Engineer"
       ],
       "was": [],
       "note": "A title folded into Test Engineer until November 2026; 24 open postings carry it. Instrumentation and data review, not flying."
@@ -2646,8 +2828,11 @@
     {
       "title": "Product Reliability Engineer",
       "home": "test",
-      "what": "Shows how long a product will last: designs stress, burn-in and accelerated life tests, models the failures and works with design to remove the weak points.",
-      "leadsTo": [],
+      "what": "Shows how long a product will last and why it fails: analyses failure modes, plans stress and accelerated life tests, models the life data and works with design to remove the weak points.",
+      "leadsTo": [
+        "Systems Engineer",
+        "Quality Engineer"
+      ],
       "was": [
         "Semiconductor Reliability Engineer"
       ],
@@ -2656,37 +2841,68 @@
     {
       "title": "Maintenance Technician",
       "home": "maintenance",
-      "what": "Keeps a plant's machines running: preventive maintenance, mechanical, hydraulic, pneumatic and basic electrical repair, and finding the fault when a line goes down.",
+      "what": "Keeps a plant's machines running: does the preventive maintenance, repairs mechanical, hydraulic, pneumatic and electrical faults, welds and machines a part when one is needed, and finds the fault when a line goes down.",
       "leadsTo": [
+        "Industrial Electrician",
+        "Millwright",
         "Controls Technician",
         "Automation Technician",
-        "Industrial Electrician"
+        "Instrumentation Technician",
+        "Equipment Field Service Technician",
+        "Maintenance Planner",
+        "Maintenance Engineer"
       ],
       "was": [
         "Conveyor System Tech"
+      ],
+      "dropAliases": [
+        "Equipment Technician",
+        "Equipment Maintenance Technician"
       ]
     },
     {
       "title": "Millwright",
       "home": "maintenance",
-      "what": "Installs, moves, aligns and rebuilds heavy machinery: rigs it into place, levels and anchors it, aligns shafts and couplings, and overhauls gearboxes, pumps and conveyors.",
-      "leadsTo": [],
+      "what": "Installs, moves, aligns and rebuilds heavy machinery: rigs it into place, levels and anchors it, aligns shafts and couplings, and overhauls gearboxes, pumps and conveyors, fabricating what the job needs.",
+      "leadsTo": [
+        "Maintenance Planner",
+        "Equipment Field Service Technician",
+        "Reliability Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "Facilities Technician",
+      "home": "maintenance",
+      "what": "Keeps the building and its services working: heating, cooling and ventilation, plumbing, lighting and power to the wall, compressed air and boilers, doors, roofs and floors, and looks after the contractors who do the rest.",
+      "leadsTo": [
+        "Utilities Technician",
+        "Industrial Refrigeration Technician",
+        "Maintenance Planner",
+        "Facilities Engineer"
+      ],
       "was": []
     },
     {
       "title": "Industrial Electrician",
       "home": "maintenance",
-      "what": "Installs and maintains a plant's electrical systems: power distribution, conduit and wiring, motors and their controls, and troubleshooting live equipment safely.",
+      "what": "Installs and maintains a plant's electrical systems: power distribution, conduit and wiring, motors, their starters and drives, and finds electrical faults on live equipment safely.",
       "leadsTo": [
-        "Controls Technician"
+        "Controls Technician",
+        "Instrumentation Technician",
+        "Maintenance Planner",
+        "Maintenance Engineer"
       ],
       "was": []
     },
     {
       "title": "Hydraulics Technician",
       "home": "maintenance",
-      "what": "Repairs and troubleshoots hydraulic and pneumatic systems and overhauls their components (pumps, cylinders, servo valves, accumulators) on the bench and on the machine.",
-      "leadsTo": [],
+      "what": "Repairs and troubleshoots hydraulic systems and overhauls their components (pumps, cylinders, valves, accumulators, hoses) on the bench and on the machine.",
+      "leadsTo": [
+        "Maintenance Technician",
+        "Equipment Field Service Technician"
+      ],
       "was": [
         "Hydraulic Component Overhaul Tech",
         "Flight Control Actuator Tech"
@@ -2695,16 +2911,20 @@
     {
       "title": "Reliability Engineer",
       "home": "maintenance",
-      "what": "Keeps plant equipment from failing: analyses breakdown history, sets the maintenance strategy, runs vibration, thermography and oil analysis programs, and leads root cause work on chronic failures.",
-      "leadsTo": [],
+      "what": "Keeps plant equipment from failing: analyses breakdown history, decides the maintenance strategy for each asset, runs the vibration, thermography and oil analysis programs, and leads root cause work on chronic failures.",
+      "leadsTo": [
+        "Maintenance Engineer"
+      ],
       "was": [],
       "note": "The present description speaks of product reliability, but the path (Vibration Analysis, Infrared Thermography) is equipment reliability; product reliability is now Product Reliability Engineer. Add Condition-Based Maintenance, Equipment Reliability Metrics, Preventive Maintenance, Root Cause Analysis."
     },
     {
       "title": "Facilities Engineer",
       "home": "maintenance",
-      "what": "Runs the utilities a plant depends on: power, compressed air, cooling and process water, bulk gases and chemicals, exhaust and waste treatment, and their capacity and reliability.",
-      "leadsTo": [],
+      "what": "Engineers the building and the utilities a plant depends on: power, heating and cooling, compressed air, process and waste water, gases and exhaust; sizes and specifies them, runs the capital projects and contractors that build them, and answers for their capacity, cost and permits.",
+      "leadsTo": [
+        "Reliability Engineer"
+      ],
       "was": [
         "Chemical Delivery Engineer",
         "Gas Delivery Engineer",
@@ -2713,6 +2933,9 @@
         "High Power Engineer",
         "Power Generation Engineer",
         "Facilities Electrical Engineer"
+      ],
+      "dropAliases": [
+        "Plant Engineer"
       ]
     },
     {
@@ -2761,7 +2984,19 @@
       "home": "maintenance",
       "what": "Runs and maintains the ammonia refrigeration plant that keeps a food or beverage plant's rooms, freezers and process cold: compressors, condensers, vessels and defrost, the daily logs, draining oil and purging air, and the process safety work the ammonia requires.",
       "leadsTo": [
+        "Utilities Technician",
         "Facilities Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "Instrumentation Technician",
+      "home": "automation",
+      "what": "Installs, calibrates and repairs a process plant's instruments and final elements: transmitters for pressure, flow, level and temperature, control valves and their positioners, analyzers, and the loops that tie them to the control system.",
+      "leadsTo": [
+        "Controls Technician",
+        "Controls Engineer",
+        "Maintenance Planner"
       ],
       "was": []
     },
@@ -2775,12 +3010,23 @@
       "was": []
     },
     {
-      "title": "Equipment Field Service Technician",
+      "title": "Maintenance Planner",
       "home": "maintenance",
-      "what": "Installs, commissions and repairs a machine builder's equipment at customers' plants: sets and starts new machines, finds mechanical, hydraulic, electrical and control faults on site, does scheduled service and teaches the operators to run what was installed.",
-      "leadsTo": [],
-      "was": [],
-      "note": "Not the bare 'Field Service Technician': automakers post that title for the technicians who repair their vehicles at customers, which is not manufacturing, and as this career's title it would take all of them. 'Field Service Mechanic' and 'Field Service Engineer' are left out of the other names for the same reason."
+      "what": "Turns maintenance requests into ready jobs: scopes the work at the machine, writes the job plan, orders and stages the parts, builds the weekly schedule and the shutdown plan with production, and keeps the maintenance system's records right.",
+      "leadsTo": [
+        "Maintenance Engineer",
+        "Reliability Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "Maintenance Engineer",
+      "home": "maintenance",
+      "what": "The engineer of a plant's maintenance department: sets the preventive and condition-based program for the equipment, specifies and brings in new machines, solves the repeat breakdowns and gives the trades the procedures, drawings and parts lists they work from.",
+      "leadsTo": [
+        "Controls Engineer"
+      ],
+      "was": []
     },
     {
       "title": "Railcar Mechanic",
@@ -2792,33 +3038,47 @@
     {
       "title": "Automation Technician",
       "home": "automation",
-      "what": "Keeps automated cells running: robots, conveyors, pneumatics, sensors and vision, with enough PLC to follow the logic to the fault and make small changes.",
+      "what": "Keeps automated lines and cells running: clears faults, recovers robots, replaces sensors, cylinders and drives, follows the PLC logic to the fault, and does the planned maintenance.",
       "leadsTo": [
-        "Robotics Technician",
         "Controls Technician",
+        "Robotics Technician",
+        "Robot Programmer",
         "Automation Engineer"
       ],
       "was": [
         "Vision System Technician"
+      ],
+      "dropAliases": [
+        "Electro-Mechanical Technician",
+        "Electromechanical Technician"
       ]
     },
     {
       "title": "Controls Technician",
       "home": "automation",
-      "what": "Troubleshoots a plant's electrical controls and instrumentation: goes online with the PLC, tunes drives, calibrates instruments and loops, and fixes the network when devices drop.",
+      "what": "Finds and fixes faults in a plant's electrical controls: goes online with the PLC, sets up drives, sensors and instruments, wires and changes panels, and makes the program changes the fix needs.",
       "leadsTo": [
-        "Controls Engineer"
+        "Controls Engineer",
+        "SCADA Engineer",
+        "Robot Programmer"
       ],
       "was": [
         "PLC Technician"
+      ],
+      "dropAliases": [
+        "I&E Technician",
+        "E&I Technician",
+        "Instrumentation and Controls Technician"
       ]
     },
     {
       "title": "Robotics Technician",
       "home": "automation",
-      "what": "Installs, maintains and recovers industrial and collaborative robots: mastering, tooling changes, touch-ups on the pendant, safeguarding and preventive maintenance.",
+      "what": "Installs, maintains and recovers industrial robots: jogs and touches up at the pendant, sets frames, masters axes, changes tooling and cables, and does the robot's planned maintenance.",
       "leadsTo": [
-        "Robot Programmer"
+        "Robot Programmer",
+        "Controls Technician",
+        "Equipment Field Service Technician"
       ],
       "was": [
         "Cobot Technician",
@@ -2829,8 +3089,9 @@
     {
       "title": "Robot Programmer",
       "home": "automation",
-      "what": "Writes and optimises robot programs for welding, handling, sealing and painting, at the pendant and offline in simulation, and commissions them in the cell.",
+      "what": "Writes, touches up and maintains robot programs for a process (welding, handling, sealing, painting), at the pendant and offline, and proves them in the cell.",
       "leadsTo": [
+        "Robotics Engineer",
         "Automation Engineer"
       ],
       "was": [
@@ -2842,7 +3103,7 @@
     {
       "title": "Controls Engineer",
       "home": "automation",
-      "what": "Designs and programs machine control systems: PLC and safety logic, operator screens, drives and motion, industrial networks, and the commissioning on site.",
+      "what": "Designs and programs machine control systems: the electrical design, PLC and safety logic, operator screens, drives and motion, networks, and the commissioning on site.",
       "leadsTo": [],
       "was": [
         "PLC Programmer",
@@ -2853,20 +3114,63 @@
     {
       "title": "Automation Engineer",
       "home": "automation",
-      "what": "Designs automated production systems: the cell concept, robots and tooling, vision and sensing, safety, and their integration with the line's controls.",
-      "leadsTo": [],
+      "what": "Designs automated production equipment: the cell concept, the mechanisms and tooling, robots, vision and sensing, and sees it built, integrated with the controls and running.",
+      "leadsTo": [
+        "Controls Engineer"
+      ],
       "was": [
         "Automation Integration Engineer",
         "Mechatronics Engineer",
         "Vision Systems Engineer"
       ],
-      "note": "Vision Systems Engineer and Mechatronics Engineer have draft paths; they bring Machine Vision Programming, Machine Vision Setup and End-of-Arm Tooling Design. The catalogue has only two vision skills, too few for a separate career."
+      "note": "Vision Systems Engineer and Mechatronics Engineer have draft paths; they bring Machine Vision Programming, Machine Vision Setup and End-of-Arm Tooling Design. The catalogue has only two vision skills, too few for a separate career.",
+      "dropAliases": [
+        "Welding Automation Engineer"
+      ]
+    },
+    {
+      "title": "Robotics Engineer",
+      "home": "automation",
+      "what": "Designs, programs and commissions industrial robot cells: reach and cycle studies in simulation, the robot programs, tooling, safety and the handshake with the line, and keeps them running in production.",
+      "leadsTo": [
+        "Automation Engineer",
+        "Controls Engineer",
+        "Welding Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "SCADA Engineer",
+      "home": "automation",
+      "what": "Builds and keeps the plant's supervisory layer: the SCADA screens and tags, the historian and databases behind them, the links to PLCs below and to the MES above.",
+      "leadsTo": [
+        "Controls Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "Process Control Engineer",
+      "home": "automation",
+      "what": "Owns the control system of a continuous process plant (a refinery, a chemical or LNG plant): configures the DCS and its safety system, tunes the loops, specifies the instruments and sees changes through start-up.",
+      "leadsTo": [
+        "Controls Engineer",
+        "SCADA Engineer"
+      ],
+      "was": []
     },
     {
       "title": "Manufacturing Engineer",
       "home": "engineering",
-      "what": "Works out how a product is built: the process steps, tooling and work instructions, the line's layout and capacity, and the fixes when it does not run to plan. Launches new products into production.",
-      "leadsTo": [],
+      "what": "Works out how a product is built: the process steps, tooling and work instructions, the equipment and the line's layout, and the fixes when it does not run to plan. Launches new products into production.",
+      "leadsTo": [
+        "Tooling Engineer",
+        "Industrial Engineer",
+        "Quality Engineer",
+        "Process Engineer",
+        "Automation Engineer",
+        "Welding Engineer",
+        "Additive Manufacturing Engineer"
+      ],
       "was": [
         "Assembly Process Engineer",
         "Body Process Engineer",
@@ -2879,8 +3183,18 @@
     {
       "title": "Mechanical Engineer",
       "home": "engineering",
-      "what": "Designs mechanical parts and assemblies: models them in CAD, sizes them by calculation and analysis, tolerances the drawings, and sees the design through prototype and release.",
-      "leadsTo": [],
+      "what": "Designs mechanical parts and assemblies: models them in CAD, sizes them by calculation and analysis, tolerances the drawings, builds and tests the prototype, and sees the design released to production.",
+      "leadsTo": [
+        "Structures Engineer",
+        "Thermal Engineer",
+        "Fluid Systems Engineer",
+        "Propulsion Engineer",
+        "Tooling Engineer",
+        "Automotive Engineer",
+        "Battery Pack Engineer",
+        "Biomedical Engineer",
+        "Systems Engineer"
+      ],
       "was": [
         "Design Engineer",
         "Mechanical Design Engineer"
@@ -2903,10 +3217,29 @@
       "note": "Added in November 2026 from employers' postings, which title it apart: 38 open postings stood under Mechanical Engineer."
     },
     {
+      "title": "Fluid Systems Engineer",
+      "home": "engineering",
+      "what": "Designs the systems that store and move liquids and gases: sizes lines, tanks and pressurization, chooses valves, regulators and fittings, draws the schematic, and proves the system by proof, leak and flow test.",
+      "leadsTo": [
+        "Propulsion Engineer",
+        "Systems Engineer"
+      ],
+      "was": []
+    },
+    {
       "title": "Electrical Engineer",
       "home": "engineering",
-      "what": "Designs electrical and electronic systems for products and equipment: power, circuits and boards, wiring and controls, and the tests that prove them.",
-      "leadsTo": [],
+      "what": "Designs the electronics of a product: chooses the parts, draws the circuit, simulates it, takes it through board layout, brings the first boards up on the bench and proves the design meets its requirements.",
+      "leadsTo": [
+        "Power Electronics Engineer",
+        "Electrical Systems Engineer",
+        "Avionics Engineer",
+        "EMC Engineer",
+        "FPGA Engineer",
+        "RF Engineer",
+        "Test Engineer",
+        "Systems Engineer"
+      ],
       "was": [
         "Hardware Design Engineer",
         "PCB Layout Engineer",
@@ -2915,8 +3248,7 @@
         "Display Engineer",
         "Audio Engineer Hardware",
         "Sensor Engineer",
-        "Motor Design Engineer",
-        "Power Electronics Engineer"
+        "Motor Design Engineer"
       ],
       "note": "The catalogue describes plant and equipment electrical work (480 V Power Distribution, drives, EMC Testing) but not circuit design, PCB layout, signal integrity or motor design, which is what the nine folded titles do.",
       "dropAliases": [
@@ -2936,13 +3268,70 @@
         "electrical harness design engineer",
         "wire harness engineer",
         "harness engineer",
-        "EWIS engineer"
+        "EWIS engineer",
+        "PCB Design Engineer",
+        "Electronics Designer",
+        "Circuit Designer",
+        "Electrical Integration Engineer",
+        "Avionics Hardware Engineer"
       ]
+    },
+    {
+      "title": "Power Electronics Engineer",
+      "home": "engineering",
+      "what": "Designs the circuits that convert and control power: DC-DC converters, inverters, chargers and motor drives, from topology and magnetics through simulation, layout and test at full voltage and current.",
+      "leadsTo": [
+        "Electrical Systems Engineer",
+        "Systems Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "Electrical Systems Engineer",
+      "home": "engineering",
+      "what": "Designs the electrical system of a whole vehicle or spacecraft: its power sources and distribution, loads and protection, grounding, networks and the interfaces between every box, then proves it as a system.",
+      "leadsTo": [
+        "Systems Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "Avionics Engineer",
+      "home": "engineering",
+      "what": "Designs and integrates the electronics of an aircraft, rocket or spacecraft: flight computers, sensors, power and data buses, the harness between them, and the qualification that proves them for flight.",
+      "leadsTo": [
+        "Electrical Systems Engineer",
+        "Systems Engineer",
+        "Flight Test Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "EMC Engineer",
+      "home": "engineering",
+      "what": "Makes a product pass its electromagnetic limits: sets the grounding, shielding and filtering of its boards, boxes and cables, plans and runs emissions and susceptibility tests in the chamber, and finds and fixes what fails.",
+      "leadsTo": [
+        "RF Engineer",
+        "Systems Engineer",
+        "Electrical Systems Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "FPGA Engineer",
+      "home": "engineering",
+      "what": "Designs the logic that runs in an FPGA: writes it in VHDL or Verilog, simulates and verifies it, synthesizes, places and routes it to meet timing, and brings it up on the board, often for high-speed data links or signal processing.",
+      "leadsTo": [
+        "Electrical Systems Engineer",
+        "RF Engineer",
+        "Systems Engineer"
+      ],
+      "was": []
     },
     {
       "title": "RF Engineer",
       "home": "engineering",
-      "what": "Designs and proves radio-frequency hardware: antennas, amplifiers, filters and the boards that carry them, from the first trade study to measurement on network and spectrum analyzers.",
+      "what": "Designs and proves radio-frequency hardware: antennas, amplifiers, filters and the boards that carry them, from the link budget and simulation to measurement on network and spectrum analyzers.",
       "leadsTo": [
         "Systems Engineer"
       ],
@@ -2952,8 +3341,9 @@
     {
       "title": "Harness Design Engineer",
       "home": "engineering",
-      "what": "Designs the wiring of a vehicle or machine: lays out harnesses in CAD, chooses wire, connectors and shielding, and writes the drawings a harness is built and tested to.",
+      "what": "Designs the wiring of a vehicle or machine: lays out harnesses in CAD, sizes wire and protection, chooses connectors and shielding, and writes the drawings a harness is built and tested to.",
       "leadsTo": [
+        "Electrical Systems Engineer",
         "Electrical Engineer"
       ],
       "was": [],
@@ -2962,7 +3352,7 @@
     {
       "title": "Tooling Engineer",
       "home": "engineering",
-      "what": "Designs the dies, molds, fixtures and gauges production needs, works with the toolroom to build them and proves them out on the floor.",
+      "what": "Designs the fixtures, jigs, lifting and handling equipment, dies and molds that production needs, works with the toolroom or supplier to build them and proves them out on the floor.",
       "leadsTo": [],
       "was": [
         "Die Design Engineer"
@@ -2971,11 +3361,12 @@
     {
       "title": "CAD Designer",
       "home": "engineering",
-      "what": "Turns an engineer's concept into models and drawings: 3D parts and assemblies, detail drawings with dimensions and tolerances, and their revisions in the data system.",
+      "what": "Turns an engineer's concept into models and drawings: 3D parts and assemblies, detail drawings with dimensions and tolerances, the parts list, and their revisions in the data system.",
       "leadsTo": [
-        "Tooling Engineer",
         "Mechanical Engineer",
-        "Naval Architect"
+        "Tooling Engineer",
+        "Naval Architect",
+        "Truss Designer"
       ],
       "was": [
         "CAD Technician",
@@ -2989,43 +3380,52 @@
     {
       "title": "Systems Engineer",
       "home": "engineering",
-      "what": "Holds a complex product together across disciplines: requirements and interfaces, how the subsystems integrate in the vehicle or spacecraft, and the verification that it all works.",
+      "what": "Holds a complex product together across disciplines: requirements and interfaces, the architecture, how the subsystems integrate in the vehicle or spacecraft, and the verification that it all works.",
       "leadsTo": [],
       "was": [
         "Space Systems Engineer",
         "EV Systems Engineer",
         "Vehicle Integration Engineer"
       ],
-      "note": "The catalogue cannot describe this career's own work (requirements, interface control, verification planning). A path today would borrow from design and test: Design FMEA, Tolerance Stack-Up Analysis, PDM and PLM Use, Functional Testing, Vibration and Shock Testing."
+      "note": "The catalogue cannot describe this career's own work (requirements, interface control, verification planning). A path today would borrow from design and test: Design FMEA, Tolerance Stack-Up Analysis, PDM and PLM Use, Functional Testing, Vibration and Shock Testing.",
+      "dropAliases": [
+        "Avionics Systems Engineer"
+      ]
     },
     {
-      "title": "Aerospace Engineer",
+      "title": "Structures Engineer",
       "home": "engineering",
-      "what": "Designs and analyses aircraft and spacecraft structures and components, and supports their build: stress and fatigue, materials, drawings, and disposition of nonconforming hardware.",
+      "what": "Sizes and analyses the load-carrying structure of an aircraft, spacecraft, vehicle or ship: loads, stress, dynamics and fatigue by hand and by finite elements, then the tests that prove the analysis.",
       "leadsTo": [
         "Systems Engineer"
       ],
       "was": [
-        "Structures Engineer"
-      ],
-      "note": "Present path is five skills. Path: CATIA, Siemens NX, Finite Element Analysis, GD&T Interpretation, Tolerance Stack-Up Analysis, Structural Repair Manual Use, Composite Damage Assessment, Material Review Board Disposition."
+        "Aerospace Engineer"
+      ]
     },
     {
       "title": "Propulsion Engineer",
       "home": "engineering",
-      "what": "Designs and develops engines and propulsion systems for aircraft and rockets, and proves them on the test stand: components, performance analysis and hot-fire data.",
-      "leadsTo": [],
+      "what": "Designs and develops engines and propulsion systems for rockets, spacecraft and aircraft, and proves them on the test stand: components, fluid and thermal analysis, and hot-fire data.",
+      "leadsTo": [
+        "Systems Engineer"
+      ],
       "was": [
         "Raptor Test Engineer",
         "Engine Performance Engineer"
       ],
-      "note": "The catalogue describes propulsion build and test (Hot Fire Testing, Engine Acceptance Testing, Test Telemetry Review) but not propulsion design (combustion, turbomachinery, fluids analysis). Raptor Test Engineer named a SpaceX engine."
+      "note": "The catalogue describes propulsion build and test (Hot Fire Testing, Engine Acceptance Testing, Test Telemetry Review) but not propulsion design (combustion, turbomachinery, fluids analysis). Raptor Test Engineer named a SpaceX engine.",
+      "dropAliases": [
+        "Stage Fluid Systems Engineer"
+      ]
     },
     {
       "title": "Automotive Engineer",
       "home": "engineering",
-      "what": "Designs vehicle systems (body, chassis, powertrain) and tunes how they behave, from CAD and analysis through prototype builds and validation.",
-      "leadsTo": [],
+      "what": "Designs and releases a vehicle's systems (body, chassis, interior, powertrain) and tunes how they behave, from CAD and analysis through prototype builds, supplier parts and validation.",
+      "leadsTo": [
+        "Systems Engineer"
+      ],
       "was": [
         "Automotive Body Engineer",
         "Chassis Engineer",
@@ -3038,14 +3438,16 @@
       "title": "Biomedical Engineer",
       "home": "engineering",
       "what": "Designs medical devices and the evidence that they are safe: design controls, risk analysis, verification and validation under the medical device quality system.",
-      "leadsTo": [],
+      "leadsTo": [
+        "Systems Engineer"
+      ],
       "was": [],
       "note": "Present path is five general skills. Path: SolidWorks, Engineering Drawing Creation, Tolerance Stack-Up Analysis, Design FMEA, Design for Manufacturability, ISO 13485 Quality System Requirements, Process Validation."
     },
     {
       "title": "Truss Designer",
       "home": "engineering",
-      "what": "Lays out a building's roof and floor trusses from its plans and designs each truss for its loads in truss design software, producing the placement plan for the builder and the cutting and table files for the plant.",
+      "what": "Lays out a building's roof and floor trusses from its plans and designs each truss for its loads in truss design software, producing the placement plan for the builder and the cutting and table files for the factory.",
       "leadsTo": [],
       "was": []
     },
@@ -3062,6 +3464,51 @@
       "what": "Designs ships and boats: hull form, structure, stability and weight, and the arrangement and production drawings a shipyard builds from; then supports the build, the inclining experiment and trials.",
       "leadsTo": [
         "Systems Engineer"
+      ],
+      "was": []
+    },
+    {
+      "title": "Welding Technician",
+      "home": "fabrication",
+      "what": "Gets joints ready for the welders and learns the trade beside them: grinds and cleans, tacks, cuts with a torch, moves material, and makes simple welds in the flat position.",
+      "leadsTo": [
+        "Production Welder",
+        "Welder"
+      ],
+      "was": []
+    },
+    {
+      "title": "Deburr Technician",
+      "home": "quality",
+      "what": "Takes the burrs and sharp edges off machined parts by hand and with air tools, blends and polishes surfaces to the finish the print asks for, and checks the part before it moves on.",
+      "leadsTo": [
+        "CNC Machine Operator",
+        "Quality Inspector"
+      ],
+      "was": []
+    },
+    {
+      "title": "Maintenance Apprentice",
+      "home": "maintenance",
+      "what": "Learns plant maintenance beside the technicians: greases and inspects machines on the preventive rounds, changes belts, bearings, filters and hoses, cuts and welds simple repairs, and closes the work order.",
+      "leadsTo": [
+        "Maintenance Technician",
+        "Industrial Electrician",
+        "Millwright",
+        "Facilities Technician"
+      ],
+      "was": []
+    },
+    {
+      "title": "Engineering Technician",
+      "home": "test",
+      "what": "Builds, wires and tests prototype and development hardware beside the engineers: makes the fixtures and test setups, instruments the part, runs the test, finds what failed and writes up what was done.",
+      "leadsTo": [
+        "Test Technician",
+        "CAD Designer",
+        "Mechanical Engineer",
+        "Manufacturing Engineer",
+        "Test Engineer"
       ],
       "was": []
     }

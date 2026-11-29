@@ -329,9 +329,9 @@ expect "a level after the title"      "$CAREER|1" "$(first "jobtest flange align
 expect "a shift before it"            "$CAREER|1" "$(first "2nd shift jobtest flange aligner $RUN")"
 expect "a wrong letter"               "$CAREER" "$(first "jobtest flange alignr $RUN" | cut -d'|' -f1)"
 expect "nothing like it finds nothing" "undefined|0" "$(first "zzqx$RUN vvkj")"
-QC=$(sql "SELECT COUNT(*) FROM occupations WHERE title='Quality Control Inspector'")
+QC=$(sql "SELECT COUNT(*) FROM occupations WHERE title='Quality Inspector'")
 if [ "$QC" = 1 ] && [ "$(sql "SELECT COUNT(*) FROM occupation_aliases WHERE alias_text='QA'")" = 1 ]; then
-  expect "QA finds the quality inspector" "Quality Control Inspector" "$(first QA | cut -d'|' -f1)"
+  expect "QA finds the quality inspector" "Quality Inspector" "$(first QA | cut -d'|' -f1)"
   expect "maint tech finds the maintenance technician" "Maintenance Technician" "$(first 'maint tech' | cut -d'|' -f1)"
   expect "welder II finds the welder"  "Welder" "$(first 'welder II' | cut -d'|' -f1)"
 else echo "skip  the curated names (migration 0027_career_aliases not applied to this data)"; fi
