@@ -8,6 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { MIGRATIONS } from '../../scripts/migrate.mjs';
 
 interface Tool {
   name: string;
@@ -186,8 +187,10 @@ test('the migration carries the makes to tools, ties every row to its tool of it
 });
 
 test("the migration is in the runner's list after 0102, and the tables are in the schema", () => {
+  // Straight after 0102; what follows it may change.
   const runner = readFileSync('scripts/migrate.mjs', 'utf8');
-  assert.match(runner, /'0102_texas_hubs_3\.sql',\s*(\/\/[^\n]*\n\s*)*'0103_tools\.sql'\]/);
+  assert.match(runner, /'0102_texas_hubs_3\.sql',\s*(\/\/[^\n]*\n\s*)*'0103_tools\.sql'[,\]]/);
+  assert.ok(MIGRATIONS.indexOf('0103_tools.sql') > MIGRATIONS.indexOf('0102_texas_hubs_3.sql'));
   const schema = readFileSync('server/db/schema.ts', 'utf8');
   for (const table of ['tools', 'tool_skills', 'user_skill_tools', 'job_tools', 'company_career_tools']) assert.match(schema, new RegExp(`pgTable\\(\\s*'${table}'`), table);
   for (const table of ['skill_makes', 'user_skill_makes', 'job_makes', 'company_career_makes']) assert.doesNotMatch(schema, new RegExp(`pgTable\\(\\s*'${table}'`), table);

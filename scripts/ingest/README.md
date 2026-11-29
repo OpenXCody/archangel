@@ -1150,7 +1150,7 @@ it against the research file (`--check`: the plant exists and holds `was`, the
 new point is the Census geocoder's or the registry's and within a kilometre of
 the old, and every plant of the research file that names the World Geocoder is
 listed), rehearses it (`--rehearse --out rehearsal.sql`, rolled back, the
-decisions printed) and generates `0079_points_replaced.sql`, which decides in
+decisions printed) and generates `0104_points_replaced.sql`, which decides in
 SQL (load `points-replaced`): a row is found by a citation 0065 wrote for that
 plant alone, and its point changes only while it is still the point 0065
 wrote and no admin set it (`fact_sources`); otherwise it is left and said once
@@ -1166,6 +1166,17 @@ services on ArcGIS software (Vermont's E911 address points, MassGIS's parcels,
 Tempe's permits, the Texas Geographic Information Office's parcels): a
 government's own data, which `tests/unit/points.unit.ts` lets through while it
 holds every research file to the rule.
+
+`texas-hubs-2.json` (0082) and `texas-hubs-3.json` (0102) placed others the
+same way, from the World Geocoder, Esri's imagery or OpenStreetMap through
+Nominatim: an entry of theirs names its research file and load (`research`,
+`load`; `posting-employers.json` and `posting-employers` when it names none),
+and its row is found by a citation that load wrote for it alone, or, when its
+only citations are an OSHA table it shares, by those and its name and company
+as written. A plant whose point came from an allowed source and that names a
+forbidden one only beside it is in `namedOnly`, with `pointFrom` and `why`,
+and nothing is done to it. In all: 41 plants, 22 given the Census geocoder's
+or the registry's point, 19 left for a person, 5 named only.
 
 `places.json`, `not-theirs.json` and `points-replaced.json` are not research
 files: the employer loader does not read them (`NOT_RESEARCH` in

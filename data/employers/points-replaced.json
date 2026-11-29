@@ -1,7 +1,7 @@
 {
   "brief": "points-replaced",
-  "retrieved": "2026-11-24",
-  "about": "Points that data/employers/posting-employers.json gave its plants from the ArcGIS World Geocoding Service, whose terms forbid storing an answer asked for without a paid token (scripts/ingest/README.md, \"The contract\"). Migration 0065 is generated from that file and applied, and the employer loader keeps one of two files' points by their order, not their source, so the points are put right here, by scripts/build-points-sql.mjs (migration 0104_points_replaced.sql): each row that still holds the point 0065 wrote takes the point of an allowed source, the Census Bureau's geocoder for the same house number and street, else the EPA registry's facility at the address; a plant no allowed source places keeps its point and is listed (`left`). The research file itself is not edited (0065 is held to it); `was` is the point it holds.",
+  "retrieved": "2026-11-29",
+  "about": "Points that data/employers/posting-employers.json gave its plants from the ArcGIS World Geocoding Service, whose terms forbid storing an answer asked for without a paid token (scripts/ingest/README.md, \"The contract\"). Migration 0065 is generated from that file and applied, and the employer loader keeps one of two files' points by their order, not their source, so the points are put right here, by scripts/build-points-sql.mjs (migration 0104_points_replaced.sql): each row that still holds the point 0065 wrote takes the point of an allowed source, the Census Bureau's geocoder for the same house number and street, else the EPA registry's facility at the address; a plant no allowed source places keeps its point and is listed (`left`). The research file itself is not edited (0065 is held to it); `was` is the point it holds. texas-hubs-2.json (0082) and texas-hubs-3.json (0102) are put right the same way: an entry names its research file and the load that wrote its rows (`research`, `load`; posting-employers.json and `posting-employers` when it names none). A plant placed from an allowed source that names a forbidden one only beside it is in `namedOnly`, with where its point came from and why it stays.",
   "plants": [
     {
       "company": "Rocket Lab",
@@ -179,6 +179,446 @@
       "longitude": -118.16516,
       "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 2400 E WARDLOW RD, LONG BEACH, CA, 90807",
       "source": "https://geocoding.geo.census.gov/geocoder/locations/address?street=2400+E+Wardlow+Road&city=Long+Beach&state=CA&zip=90807&benchmark=Public_AR_Current&format=json"
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "EVS Texas",
+      "plant": "EVS Texas Pflugerville",
+      "address": "15508 Impact Way, Suite 100, Pflugerville, TX 78660",
+      "was": {
+        "latitude": 30.4164,
+        "longitude": -97.59409
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "latitude": 30.4174,
+      "longitude": -97.59398,
+      "coordinatesFrom": "EPA registry facility 110071658098 (EVS METALS FABRICATION, AROUND THE ROUND ABOUT AT SUNLIGHT NEAR WAY BESIDE, PFLUGERVILLE, TX): the point its construction stormwater permit gives for the EVS site at the south end of Impact Way, the nearer of the two EVS registrations (110071959567, 'EVS METAL', is 138 m off); the Census geocoder finds no match for the address",
+      "registryId": "110071658098",
+      "source": "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110071658098"
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Active Power",
+      "plant": "Active Power Austin",
+      "address": "2128 W Braker Ln, BK12, Austin, TX 78758",
+      "was": {
+        "latitude": 30.39467,
+        "longitude": -97.71164
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 2128 W Braker Ln, Austin, and the EPA registry has no facility of the company at the address. The file says the City of Austin's own address point (place 504609) is the same point: a person can cite that and keep it. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Big A Ice Company",
+      "plant": "Big A Ice Austin",
+      "address": "7900 Industry Way, Suite 100, Austin, TX 78744",
+      "was": {
+        "latitude": 30.18409,
+        "longitude": -97.69404
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 7900 Industry Way, Austin, and the EPA registry has no facility of the company at the address. The file says the City of Austin's own address point (place 6096146) is the same point: a person can cite that and keep it. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Cloeren",
+      "plant": "Cloeren Orange",
+      "address": "5625 Old Highway 90, Orange, TX 77630",
+      "was": {
+        "latitude": 30.11188,
+        "longitude": -93.80381
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "latitude": 30.113831,
+      "longitude": -93.802522,
+      "coordinatesFrom": "EPA registry facility 110008159090 (CLOEREN PLANT 1, 5625 INTERSTATE 10 E, ORANGE, TX): Cloeren's own registry facility at its Orange site, filed under the frontage address 5625 Interstate 10 E; the Census geocoder finds no match for the address",
+      "registryId": "110008159090",
+      "source": "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110008159090"
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "CF Houston",
+      "plant": "CF Houston",
+      "address": "2008 W W Thorne Blvd, Houston, TX 77073",
+      "was": {
+        "latitude": 30.00154,
+        "longitude": -95.39368
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "latitude": 30.00126,
+      "longitude": -95.39509,
+      "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 2008 W W THORNE DR, HOUSTON, TX, 77073",
+      "source": "https://geocoding.geo.census.gov/geocoder/locations/address?street=2008+W+W+Thorne+Blvd&city=Houston&state=TX&zip=77073&benchmark=Public_AR_Current&format=json"
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Shield AI",
+      "plant": "Shield AI Frisco",
+      "address": "16240 Gateway Path, Suite 100, Frisco, TX 75033",
+      "was": {
+        "latitude": 33.21234,
+        "longitude": -96.80689
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 16240 Gateway Path, Frisco, and the EPA registry has no facility of the company at the address. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Maverick Power",
+      "plant": "Maverick Power McKinney",
+      "address": "951 Harry McKillop Blvd, Building 200, McKinney, TX 75069",
+      "was": {
+        "latitude": 33.17079,
+        "longitude": -96.60409
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 951 Harry McKillop Blvd, McKinney, and the EPA registry has no facility of the company at the address. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Cavco Industries",
+      "plant": "Oak Creek Homes Lancaster",
+      "address": "800 N Interstate 35E, Lancaster, TX 75146",
+      "was": {
+        "latitude": 32.59756,
+        "longitude": -96.82024
+      },
+      "wasFrom": "Esri World Imagery, read by hand, as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 800 N Interstate 35E, Lancaster, and the EPA registry has no facility of the company at the address. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "TreeHouse Foods",
+      "plant": "TreeHouse Foods Northlake",
+      "address": "13000 Ashmore Ln, Northlake, TX 76262",
+      "was": {
+        "latitude": 33.02942,
+        "longitude": -97.26723
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 13000 Ashmore Ln, Northlake, and the EPA registry has no facility of the company at the address. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "MAC Trailer",
+      "plant": "MAC Trailer Rhome",
+      "address": "5940 East Highway 114, Rhome, TX 76078",
+      "was": {
+        "latitude": 33.03608,
+        "longitude": -97.43943
+      },
+      "wasFrom": "Esri World Imagery, read by hand, as the file's coordinatesFrom says",
+      "latitude": 33.03694,
+      "longitude": -97.44059,
+      "coordinatesFrom": "EPA registry facility 110071884728 (MAC TRAILER HASLET FACILITY, 5810 E STATE HIGHWAY 114, HASLET, TX): MAC Trailer's own registry facility on the campus, at its west entrance (5810 E State Highway 114); the Census geocoder finds no match for the address",
+      "registryId": "110071884728",
+      "source": "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110071884728"
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Olé Mexican Foods",
+      "plant": "Olé Mexican Foods Dallas",
+      "address": "4441 Logistics Drive, Dallas, TX 75241",
+      "was": {
+        "latitude": 32.62959,
+        "longitude": -96.74728
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 4441 Logistics Dr, Dallas, and the EPA registry has no facility of the company at the address. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Red River Commodities",
+      "plant": "Red River Commodities Lubbock",
+      "address": "212 NE Loop 289, Lubbock, TX 79403",
+      "was": {
+        "latitude": 33.61557,
+        "longitude": -101.83076
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "latitude": 33.6158,
+      "longitude": -101.8308,
+      "coordinatesFrom": "EPA registry facility 110034769702 (RED RIVER COMMODITIES, 212 NE LOOP 289, LUBBOCK, TX): the facility at the address; the Census geocoder finds no match for the address",
+      "registryId": "110034769702",
+      "source": "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110034769702"
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Fashion Glass & Mirror",
+      "plant": "Fashion Glass & Mirror Lockhart",
+      "address": "130 S Cesar Chavez Pkwy, Lockhart, TX 78644",
+      "was": {
+        "latitude": 29.88291,
+        "longitude": -97.71141
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 130 S Cesar Chavez Pkwy, Lockhart, and the EPA registry has no facility of the company at the address. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "SLB",
+      "plant": "SLB Katy (Colonial Parkway)",
+      "address": "23500 Colonial Pkwy, Katy, TX 77493",
+      "was": {
+        "latitude": 29.79432,
+        "longitude": -95.78145
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "latitude": 29.7925,
+      "longitude": -95.78265,
+      "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 23500 COLONIAL PKWY, KATY, TX, 77493",
+      "source": "https://geocoding.geo.census.gov/geocoder/locations/address?street=23500+Colonial+Pkwy&city=Katy&state=TX&zip=77493&benchmark=Public_AR_Current&format=json"
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Crown Holdings",
+      "plant": "Crown Sugar Land (Fort Bend)",
+      "address": "12910 Jess Pirtle Blvd, Sugar Land, TX 77478",
+      "was": {
+        "latitude": 29.63821,
+        "longitude": -95.61128
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "latitude": 29.63725,
+      "longitude": -95.61195,
+      "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 12910 JESS PIRTLE BLVD, SUGAR LAND, TX, 77478",
+      "source": "https://geocoding.geo.census.gov/geocoder/locations/address?street=12910+Jess+Pirtle+Blvd&city=Sugar+Land&state=TX&zip=77478&benchmark=Public_AR_Current&format=json"
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Newly Weds Foods",
+      "plant": "Newly Weds Foods Mount Pleasant",
+      "address": "4125 FM 3417, Mount Pleasant, TX 75455",
+      "was": {
+        "latitude": 33.09928,
+        "longitude": -94.97155
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 4125 FM 3417, Mount Pleasant, and the EPA registry has no facility of the company at the address. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Sonic Connectors",
+      "plant": "Sonic Connectors Midland",
+      "address": "11915 W County Road 100, Midland, TX 79706",
+      "was": {
+        "latitude": 31.94019,
+        "longitude": -102.24718
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 11915 W County Road 100, Midland, and the EPA registry has no facility of the company at the address. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Morrow Energy",
+      "plant": "Morrow Energy Midland",
+      "address": "10818 West County Road 72, Midland, TX 79707",
+      "was": {
+        "latitude": 31.9885,
+        "longitude": -102.24832
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 10818 W County Road 72, Midland, and the EPA registry has no facility of the company at the address. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Red Dot Buildings",
+      "plant": "Red Dot Buildings Mineola",
+      "address": "1450 Bromberg Street, Mineola, TX 75773",
+      "was": {
+        "latitude": 32.65063,
+        "longitude": -95.48267
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 1450 Bromberg St, Mineola, and the EPA registry has no facility of the company at the address. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "WW Tank & Vessel",
+      "plant": "WW Tank & Vessel Pampa",
+      "address": "2930 Highway 152 W, Pampa, TX 79065",
+      "was": {
+        "latitude": 35.53355,
+        "longitude": -100.99738
+      },
+      "wasFrom": "Esri World Imagery, read by hand, as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 2930 Highway 152 W, Pampa. The registry's facility 110042002926 (Z-W INC / CRALL PRODUCTS) is the row this plant filled, not a point of its own read here. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "Camfil",
+      "plant": "Camfil Kilgore",
+      "address": "5863 Alliance Way, Kilgore, TX 75662",
+      "was": {
+        "latitude": 32.42412,
+        "longitude": -94.82936
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "latitude": 32.424394,
+      "longitude": -94.829417,
+      "coordinatesFrom": "EPA registry facility 110071335805 (CAMFIL AIR POLLUTION CONTROL, 500 NW OF THE INTERSECTION OF SYNERGY BLVD. AND EL, KILGORE, TX): the construction registration for the plant on Alliance Way; the Census geocoder finds no match for the address",
+      "registryId": "110071335805",
+      "source": "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110071335805"
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "First Texas Products",
+      "plant": "First Texas Products El Paso",
+      "address": "1120 Alza Dr, El Paso, TX 79907",
+      "was": {
+        "latitude": 31.70716,
+        "longitude": -106.29786
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 1120 Alza Dr, El Paso, and the registry's row for the address (110072345395) is a ZIP-code centroid, as the file says. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "WL Plastics",
+      "plant": "WL Plastics Lubbock (Ivory Ave)",
+      "address": "10207 N Ivory Ave, Lubbock, TX 79403",
+      "was": {
+        "latitude": 33.69489,
+        "longitude": -101.82806
+      },
+      "wasFrom": "the ArcGIS World Geocoding Service (findAddressCandidates, PointAddress), as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 10207 N Ivory Ave, Lubbock, and the registry's facility 110071405295 (WL PLASTICS, 10207 N IVORY) is placed 30 km away. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "load": "texas-hubs-2",
+      "company": "U.S. Steel",
+      "plant": "U.S. Steel Hughes Springs",
+      "address": "202 Hanes Blvd, Hughes Springs, TX 75656",
+      "was": {
+        "latitude": 32.99651,
+        "longitude": -94.63112
+      },
+      "wasFrom": "Esri World Imagery, read by hand, as the file's coordinatesFrom says (on the building, in its appraisal district parcel)",
+      "left": "The Census geocoder finds no match for 202 Hanes Blvd, Hughes Springs, and the registry's points are the road entrance west of the site (110070375153) and another facility (110008173387). The file's point lies in the Cass Appraisal District parcel the plant stands on (771103): a person can cite the parcel and keep it. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-3.json",
+      "load": "texas-hubs-3",
+      "company": "AST SpaceMobile",
+      "plant": "AST SpaceMobile Midland (Site 1)",
+      "address": "2901 Enterprise Ln, Midland, TX 79706",
+      "was": {
+        "latitude": 31.93124,
+        "longitude": -102.20813
+      },
+      "wasFrom": "OpenStreetMap, read through Nominatim, as the file's coordinatesFrom says",
+      "left": "The Census geocoder finds no match for 2901 Enterprise Ln, Midland, and the registry's AST facility 110071516306 is Site 2, in Odessa, 7 km away. Listed for a person."
+    },
+    {
+      "research": "texas-hubs-3.json",
+      "load": "texas-hubs-3",
+      "company": "Novolex",
+      "plant": "Novolex Lancaster",
+      "address": "2155 W Longhorn Dr, Lancaster, TX 75134",
+      "was": {
+        "latitude": 32.61462,
+        "longitude": -96.81609
+      },
+      "wasFrom": "OpenStreetMap, read through Nominatim, as the file's coordinatesFrom says",
+      "latitude": 32.61317,
+      "longitude": -96.81611,
+      "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 2155 W LONGHORN DR, LANCASTER, TX, 75134",
+      "source": "https://geocoding.geo.census.gov/geocoder/locations/address?street=2155+W+Longhorn+Dr&city=Lancaster&state=TX&zip=75134&benchmark=Public_AR_Current&format=json"
+    },
+    {
+      "research": "texas-hubs-3.json",
+      "load": "texas-hubs-3",
+      "company": "Commercial Metals",
+      "plant": "Edsco Fasteners Denton",
+      "address": "2200 Worthington Dr, Denton, TX 76207",
+      "was": {
+        "latitude": 33.23631,
+        "longitude": -97.18022
+      },
+      "wasFrom": "OpenStreetMap, read through Nominatim, as the file's coordinatesFrom says",
+      "latitude": 33.235367,
+      "longitude": -97.17938,
+      "coordinatesFrom": "EPA registry facility 110034591779 (EDSCO FASTENERS, 2200 WORTHINGTON DR, DENTON, TX): the facility at the address; the Census geocoder finds no match for the address",
+      "registryId": "110034591779",
+      "source": "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110034591779"
+    },
+    {
+      "research": "texas-hubs-3.json",
+      "load": "texas-hubs-3",
+      "company": "Hyliion",
+      "plant": "Hyliion Cedar Park",
+      "address": "1202 BMC Dr, Suite 100, Cedar Park, TX 78613",
+      "was": {
+        "latitude": 30.50261,
+        "longitude": -97.79976
+      },
+      "wasFrom": "OpenStreetMap, read through Nominatim, as the file's coordinatesFrom says",
+      "latitude": 30.50324,
+      "longitude": -97.80171,
+      "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 1202 BMC DR, CEDAR PARK, TX, 78613",
+      "source": "https://geocoding.geo.census.gov/geocoder/locations/address?street=1202+BMC+Dr&city=Cedar+Park&state=TX&zip=78613&benchmark=Public_AR_Current&format=json"
+    }
+  ],
+  "namedOnly": [
+    {
+      "research": "texas-hubs-2.json",
+      "company": "TC Components",
+      "plant": "TC Components Taylor",
+      "pointFrom": "Williamson County's address point for 110 Southpark Blvd (the county's own service on ArcGIS software)",
+      "why": "The World Geocoder is named only as agreeing with the county's point."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "company": "Starplast USA",
+      "plant": "Starplast USA Humble",
+      "pointFrom": "the centroid of Harris County Appraisal District parcel 1361170010005, on its one building",
+      "why": "The World Geocoder is named only for the address it has 41 m west, which was not used."
+    },
+    {
+      "research": "texas-hubs-2.json",
+      "company": "Hi-Pro Feeds",
+      "plant": "Hi-Pro Feeds Friona",
+      "pointFrom": "the stored row it fills (EPA registry facility 110000599978, HI-PRO FEEDS INC.), at that row's point",
+      "why": "The World Geocoder is named only for its point 190 m east, which was not used."
+    },
+    {
+      "research": "texas-hubs-3.json",
+      "company": "Novolex",
+      "plant": "Novolex Dallas",
+      "pointFrom": "EPA registry facility 110071158306 (HILEX POLY GARLAND, 12118 Corporate Dr)",
+      "why": "OpenStreetMap is named only for an address point 50 m away, which was not used."
+    },
+    {
+      "research": "texas-hubs-3.json",
+      "company": "Commercial Metals",
+      "plant": "CMC Rebar Laredo",
+      "pointFrom": "EPA registry facility 110070367310 (CMC REBAR, 321 Wildcat)",
+      "why": "OpenStreetMap is named only for an address point 50 m away, which was not used."
     }
   ],
   "checked": [
