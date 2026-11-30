@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type FactoryDetail } from '../../lib/api';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
-import { industryLabel, industryPath } from '@shared/industry';
+import { everydayIndustry, industryLabel, industryPath } from '@shared/industry';
 import { versionPath } from '@shared/versions';
 import CompanyLogo from '../CompanyLogo';
 import { ownCareerLine } from './RecordFacts';
@@ -35,7 +35,7 @@ export default function FactoryDetailView({ data, head }: { data: FactoryDetail;
   const company = data.company;
   const companyName = company ? formatCompanyName(company.name) : null;
   const place = cityState(data.city, data.state);
-  const industry = data.industry ? industryLabel(data.industry) : data.specialization;
+  const industry = everydayIndustry(data.naics, data.industry) ?? (data.industry ? industryLabel(data.industry) : data.specialization);
   // The factory's industry is a page of its own, for the factory's state.
   const industryPage = industryPath(data.industry, { state: data.state });
   const underConstruction = data.status === 'under construction';
@@ -69,7 +69,7 @@ export default function FactoryDetailView({ data, head }: { data: FactoryDetail;
         kind="Factory"
         title={name}
         status={<StatusPill status={data.status ?? 'operating'} />}
-        hero={located ? <MapHero points={points} emphasis={data.id} to={`/map?factory=${data.id}`} /> : undefined}
+        hero={located ? <MapHero points={points} emphasis={data.id} near={{ latitude, longitude }} to={`/map?factory=${data.id}`} /> : undefined}
         // The company's mark stands before the name only where no tag under it names the company.
         mark={companyName && companyIsThisPlant ? <CompanyLogo name={companyName} domain={company?.domain} size={40} /> : undefined}
         qualifier={

@@ -19,6 +19,8 @@ export interface RelatedFactory {
   specialization: string | null;
   /** What the site makes, from its industry classification. */
   industry?: string | null;
+  /** Its own NAICS code, where it means one industry: what it makes, in everyday words (`everydayIndustry`). */
+  naics?: string | null;
   city?: string | null;
   state: string | null;
   workforceSize: number | null;
@@ -242,6 +244,8 @@ export interface RelatedFactoryWithHeadcount {
 export interface Company {
   id: string;
   name: string;
+  /** Other names it is known by: a legal name, a former name. */
+  aliases?: string[] | null;
   industry: string | null;
   description: string | null;
   headquartersLat: string | null;
@@ -341,6 +345,8 @@ export interface Factory {
   state: string | null;
   /** What the site makes, from its industry classification. */
   industry?: string | null;
+  /** Its own NAICS code, where it means one industry: what it makes, in everyday words (`everydayIndustry`). */
+  naics?: string | null;
   /** People working at the site, when a source says how many. */
   workforceSize: number | null;
   /** The year that figure is for, where it is stated, and anything to know about it. */

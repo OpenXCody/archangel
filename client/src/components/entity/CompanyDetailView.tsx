@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type CompanyDetail } from '../../lib/api';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
-import { industryByName, industryLabel, industryPath } from '@shared/industry';
+import { everydayIndustry, industryByName, industryPath } from '@shared/industry';
 import { versionPath } from '@shared/versions';
+import { factoryNameUnderCompany } from '@shared/factoryName';
 import { versionLine } from '../../lib/versions';
 import { TOOL_KIND_WORD, toolPath } from '../../lib/tools';
 import CompanyLogo from '../CompanyLogo';
@@ -80,13 +81,18 @@ export default function CompanyDetailView({ data, head }: { data: CompanyDetail;
   // A company's industries are the ones its factories are in (the 21), the one
   // with most of its factories first. Each is a page of its own; where the factories
   // are all in one state, that state's page of it.
+  // In everyday words (Aerospace, Semiconductors), each leading to the subsector's page it belongs to.
   const industries = useMemo(() => {
-    const counts = new Map<string, number>();
+    const counts = new Map<string, { count: number; subsector: string }>();
     for (const plant of plants) {
       const industry = industryByName(plant.industry);
-      if (industry) counts.set(industry.name, (counts.get(industry.name) ?? 0) + 1);
+      const word = everydayIndustry(plant.naics, plant.industry);
+      if (!industry || !word) continue;
+      const entry = counts.get(word) ?? { count: 0, subsector: industry.name };
+      entry.count += 1;
+      counts.set(word, entry);
     }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([industry]) => industry);
+    return [...counts.entries()].sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0])).map(([word, entry]) => ({ word, subsector: entry.subsector }));
   }, [plants]);
   const oneState = byState.length === 1 ? byState[0].code : null;
 
@@ -133,12 +139,12 @@ export default function CompanyDetailView({ data, head }: { data: CompanyDetail;
             {industries.length > 0 && (
               <ul className="mt-3 flex flex-wrap gap-1.5" data-company-industries>
                 {industries.slice(0, 2).map((industry) => (
-                  <li key={industry}>
+                  <li key={industry.word}>
                     <Link
-                      to={industryPath(industry, { state: oneState }) ?? '/industries'}
+                      to={industryPath(industry.subsector, { state: oneState }) ?? '/industries'}
                       className="inline-flex min-h-8 items-center rounded-lg bg-surface-hover px-2.5 text-sm text-text-1 [@media(pointer:coarse)]:min-h-10"
                     >
-                      {industryLabel(industry)}
+                      {industry.word}
                     </Link>
                   </li>
                 ))}
@@ -186,7 +192,7 @@ export default function CompanyDetailView({ data, head }: { data: CompanyDetail;
                 <RecordRow
                   key={plant.id}
                   to={`/factories/${plant.id}`}
-                  title={formatFactoryName(plant.name)}
+                  title={factoryNameUnderCompany(plant, data)}
                   subtitle={[cityState(plant.city, plant.state), plant.status === 'under construction' ? 'Construction' : null].filter(Boolean).join(' · ') || null}
                   figure={plant.workforceSize ?? null}
                   figureLabel="people"

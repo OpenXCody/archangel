@@ -223,6 +223,7 @@ router.get('/:id', async (req: Request, res: Response) => {
         city: factories.city,
         state: factories.state,
         industry: factories.primaryNaicsDescription,
+        naics: factories.naics,
         workforceSize: factories.workforceSize,
         workforceYear: factories.workforceYear,
         workforceSource: factories.workforceSource,

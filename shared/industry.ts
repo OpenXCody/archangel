@@ -7,31 +7,55 @@
  */
 const SHORT: Record<string, string> = {
   'Apparel Manufacturing': 'Apparel',
-  'Beverage and Tobacco Product Manufacturing': 'Beverages and tobacco',
+  'Beverage and Tobacco Product Manufacturing': 'Beverages',
   'Chemical Manufacturing': 'Chemicals',
-  'Computer and Electronic Product Manufacturing': 'Computers and electronics',
-  'Electrical Equipment, Appliance, and Component Manufacturing': 'Electrical equipment and appliances',
-  'Fabricated Metal Product Manufacturing': 'Fabricated metal products',
+  'Computer and Electronic Product Manufacturing': 'Electronics',
+  'Electrical Equipment, Appliance, and Component Manufacturing': 'Electrical equipment',
+  'Fabricated Metal Product Manufacturing': 'Metal parts',
   'Food Manufacturing': 'Food',
   'Furniture and Related Product Manufacturing': 'Furniture',
   'Leather and Allied Product Manufacturing': 'Leather products',
   'Machinery Manufacturing': 'Machinery',
-  'Miscellaneous Manufacturing': 'Miscellaneous',
-  'Nonmetallic Mineral Product Manufacturing': 'Glass, cement and minerals',
+  'Miscellaneous Manufacturing': 'Medical and other',
+  'Nonmetallic Mineral Product Manufacturing': 'Glass and cement',
   'Paper Manufacturing': 'Paper',
-  'Petroleum and Coal Products Manufacturing': 'Petroleum and coal products',
+  'Petroleum and Coal Products Manufacturing': 'Refining',
   'Plastics and Rubber Products Manufacturing': 'Plastics and rubber',
-  'Primary Metal Manufacturing': 'Primary metals',
+  'Primary Metal Manufacturing': 'Steel and metals',
   'Printing and Related Support Activities': 'Printing',
   'Textile Mills': 'Textile mills',
   'Textile Product Mills': 'Textile products',
-  'Transportation Equipment Manufacturing': 'Transportation equipment',
+  'Transportation Equipment Manufacturing': 'Vehicles and aerospace',
   'Wood Product Manufacturing': 'Wood products',
 };
 
-/** "Fabricated Metal Product Manufacturing" as "Fabricated metal products". */
+/** "Fabricated Metal Product Manufacturing" as "Metal parts". */
 export function industryLabel(name: string): string {
   return SHORT[name] ?? name.replace(/\s+Manufacturing$/i, '');
+}
+
+/*
+ * What a factory makes, in the words people use for it: Automotive, Aerospace, Semiconductors. Read from its own
+ * NAICS code (the longest prefix the table knows); without one, the short name of its subsector. The 21 subsectors
+ * stay the industries the official statistics are kept by (an industry's page, Explore's Industries).
+ */
+const EVERYDAY: [string, string][] = [
+  ['332992', 'Defense'], ['332993', 'Defense'], ['332994', 'Defense'], ['336992', 'Defense'],
+  ['33591', 'Batteries'],
+  ['3361', 'Automotive'], ['3362', 'Automotive'], ['3363', 'Automotive'],
+  ['3364', 'Aerospace'], ['3365', 'Rail'], ['3366', 'Shipbuilding'],
+  ['3341', 'Computers'], ['3342', 'Communications equipment'], ['3344', 'Semiconductors'], ['3345', 'Instruments'],
+  ['3254', 'Pharmaceuticals'], ['3391', 'Medical devices'], ['3241', 'Refining'],
+  ['311', 'Food'], ['312', 'Beverages'],
+];
+
+export function everydayIndustry(naics: string | null | undefined, subsector: string | null | undefined): string | null {
+  const code = (naics ?? '').trim();
+  if (code) {
+    for (const [prefix, word] of EVERYDAY) if (code.startsWith(prefix)) return word;
+  }
+  const industry = industryByName(subsector);
+  return industry ? industryLabel(industry.name) : null;
 }
 
 /**

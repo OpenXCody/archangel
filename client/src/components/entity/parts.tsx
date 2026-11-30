@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import LocalMap from './LocalMap';
 import { type CareerJob, type MilitaryCareerRow } from '../../lib/api';
 import type { JobListSays } from '../../lib/jobRow';
 import { industryLabel, industryPath } from '@shared/industry';
@@ -54,17 +55,26 @@ export function Footprint({ children, ...map }: React.ComponentProps<typeof Foot
  * The heading card's map: the record's factories on the country, framed, with the way to the full map on it.
  * Tapping the map itself opens the map there too.
  */
-export function MapHero({ to, dim, ...map }: React.ComponentProps<typeof FootprintMap> & { to?: string; dim?: boolean }) {
+export function MapHero({ to, dim, near, ...map }: React.ComponentProps<typeof FootprintMap> & { to?: string; dim?: boolean; near?: { latitude: number; longitude: number } }) {
+  // One factory is shown in its own surroundings, a few miles across; a company's factories on the country.
+  const [failed, setFailed] = useState(false);
+  const unavailable = useCallback(() => setFailed(true), []);
+  const drawing =
+    near && !failed ? (
+      <LocalMap latitude={near.latitude} longitude={near.longitude} dim={dim} onUnavailable={unavailable} />
+    ) : (
+      <span className="block px-3 py-3">
+        <FootprintMap {...map} className={cn('mx-auto max-h-56 max-w-xl', dim && 'opacity-50')} />
+      </span>
+    );
   return (
     <div className="relative overflow-hidden rounded-xl bg-bg" data-map-hero>
       {to ? (
-        <Link to={to} aria-label="Open the map here" className={cn('block px-3 py-3', focusRing)}>
-          <FootprintMap {...map} className={cn('mx-auto max-h-56 max-w-xl', dim && 'opacity-50')} />
+        <Link to={to} aria-label="Open the map here" className={cn('block', focusRing)}>
+          {drawing}
         </Link>
       ) : (
-        <div className="px-3 py-3">
-          <FootprintMap {...map} className={cn('mx-auto max-h-56 max-w-xl', dim && 'opacity-50')} />
-        </div>
+        drawing
       )}
       {to && (
         <Link
