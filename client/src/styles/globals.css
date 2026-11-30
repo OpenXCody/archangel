@@ -656,6 +656,117 @@ input {
    * column; down, and every nested branch at every width, under the parent's
    * mark. An elbow runs from the spine to the edge of its node's ring.
    */
+  /*
+   * A path's skills as a branched menu (SkillGroups): a group is its name with a short bar at its left (bright while
+   * open); its skills hang off one trunk by rounded elbows; the skill pressed lights its elbow and the trunk above it,
+   * and what it is opens straight under it. No node marks, no frame inside the card.
+   */
+  .branch-part {
+    margin: 18px 0 4px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .branch-group {
+    margin: 2px 0;
+  }
+  .branch-group-head {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-height: 40px;
+    align-items: center;
+    gap: 8px;
+    padding-left: 14px;
+    border-radius: 6px;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-1);
+  }
+  .branch-group-head::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 11px;
+    bottom: 11px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+  .branch-group[data-open] > h3 > .branch-group-head::before {
+    background: var(--text-1);
+  }
+  .branch {
+    list-style: none;
+    margin: 0 0 6px;
+    padding: 0;
+  }
+  .branch-item {
+    position: relative;
+    margin-left: 0.5px;
+    padding-left: 28px;
+  }
+  /* The trunk past this row, to the next one: drawn by every row but the last. */
+  .branch-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-left: 1.5px solid var(--line-strong);
+  }
+  .branch-item[data-lit]::after {
+    border-color: var(--text-1);
+    z-index: 1;
+  }
+  .branch-skill {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-height: 40px;
+    align-items: center;
+    padding: 6px 0;
+    border-radius: 6px;
+    text-align: left;
+    font-size: 15px;
+    line-height: 1.35;
+    color: var(--text-2);
+  }
+  /* The elbow: down from the trunk and round into the row, ending at the name. */
+  .branch-skill::before {
+    content: '';
+    position: absolute;
+    left: -28px;
+    top: -1px;
+    width: 20px;
+    height: 21px;
+    border-left: 1.5px solid var(--line-strong);
+    border-bottom: 1.5px solid var(--line-strong);
+    border-bottom-left-radius: 10px;
+  }
+  .branch-item[data-chosen] > .branch-skill {
+    color: var(--text-1);
+    font-weight: 500;
+  }
+  .branch-item[data-chosen] > .branch-skill::before {
+    border-color: var(--text-1);
+  }
+  @media (hover: hover) {
+    .branch-skill:hover,
+    .branch-group-head:hover {
+      color: var(--text-1);
+    }
+  }
+  .branch-detail {
+    padding: 0 0 10px;
+    max-width: 60ch;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+
   .tree {
     --tree-line: var(--line-strong);
     --tree-pad: 8px;
