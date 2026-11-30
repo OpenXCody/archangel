@@ -79,8 +79,21 @@ export function isPhoneLayout(): boolean {
   return window.matchMedia(PHONE_LAYOUT_QUERY).matches;
 }
 
+/**
+ * How far down the map the search bar (and the chip under it, when one is shown) reaches,:
+ * measured, so a taller or shorter bar frames a state in the middle of what is left. The constants stand in
+ * before the bar is drawn, and cap a measure taken while a list hangs open under it.
+ */
 function topControlsPx(): number {
-  return isPhoneLayout() ? TOP_CONTROLS_PHONE_PX : TOP_CONTROLS_DESKTOP_PX;
+  const fallback = isPhoneLayout() ? TOP_CONTROLS_PHONE_PX : TOP_CONTROLS_DESKTOP_PX;
+  const controls = document.querySelector('[data-map-top-controls]');
+  const canvas = document.querySelector('.archangel-map');
+  if (!controls || !canvas) return fallback;
+  // The field's own row and the chips: results or filters opened inside the box below the field are not counted.
+  const rows = [...controls.children].map((child) => (child.classList.contains('map-search-box') ? child.firstElementChild ?? child : child));
+  const bottom = Math.max(...rows.map((row) => row.getBoundingClientRect().bottom), controls.getBoundingClientRect().top);
+  const measured = Math.round(bottom - canvas.getBoundingClientRect().top);
+  return measured > 0 ? Math.min(measured, fallback + 48) : fallback;
 }
 
 /** Height of the phone sheet in its resting state, in px. */
