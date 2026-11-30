@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Maximize2, Search, FilterX } from 'lucide-react';
+import { Maximize2, Search, FilterX } from '@/components/ui/icons';
 import { useMapStore } from '../../stores/mapStore';
 
 interface MapContextMenuProps {

@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { cn, optionDetailClass, optionTileClass, optionTitleClass, segmentClass } from '@/lib/utils';
 import {

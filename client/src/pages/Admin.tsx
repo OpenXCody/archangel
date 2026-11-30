@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, Navigate, NavLink, useLocation } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/ui/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn, labelClass, pageTitleClass } from '@/lib/utils';
 import { type AccountUser } from '../lib/account';

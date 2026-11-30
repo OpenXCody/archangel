@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { ErrorNote, LoadError } from '../account/parts';
 import { useAccount } from '../../lib/account';

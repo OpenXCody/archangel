@@ -1,4 +1,5 @@
-import { Factory } from 'lucide-react';
+import { StatusPill } from '../../layout/Facts';
+import { Factory } from '@/components/ui/icons';
 import { type FactoryDetail } from '../../../lib/api';
 import { useMapStore } from '../../../stores/mapStore';
 import { cityState, titleCase } from '../../../lib/places';
@@ -29,7 +30,6 @@ export default function FactoryView({ factory }: { factory: FactoryDetail }) {
   const jobs = factory.jobs ?? [];
   // The record lists the first few open jobs and says how many there are in all.
   const openJobs = factory.openJobCount ?? jobs.length;
-  const underConstruction = factory.status === 'under construction';
   const nearby = factory.nearby ?? [];
   const careers = factory.careers ?? [];
   const pages = [
@@ -46,7 +46,8 @@ export default function FactoryView({ factory }: { factory: FactoryDetail }) {
         subtitle={
           (place || industry || address) && (
             <>
-              {(place || industry || underConstruction) && <p>{[place, industry, underConstruction ? 'Under construction' : null].filter(Boolean).join(' · ')}</p>}
+              {(place || industry) && <p>{[place, industry].filter(Boolean).join(' · ')}</p>}
+              <StatusPill status={factory.status ?? 'operating'} className="mt-2" />
               {address && <p className="mt-0.5 text-[13px] text-text-3">{address}</p>}
             </>
           )

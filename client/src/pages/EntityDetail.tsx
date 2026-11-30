@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '../lib/account';
 import { useViewer } from '../lib/viewer';
 import { editPath, type RecordKind } from '../lib/records';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/ui/icons';
 import {
   type DetailType,
   type CompanyDetail,

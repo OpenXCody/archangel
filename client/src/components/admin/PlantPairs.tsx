@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { cn, focusRing, optionTileClass } from '@/lib/utils';
 import { distance } from '../../lib/intake';

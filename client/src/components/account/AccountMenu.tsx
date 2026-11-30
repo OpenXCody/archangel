@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BriefcaseBusiness, ChevronDown, Loader2, LogIn, LogOut, Settings, ShieldCheck, UserRound } from 'lucide-react';
+import { BriefcaseBusiness, ChevronDown, Loader2, LogIn, LogOut, Settings, ShieldCheck, UserRound } from '@/components/ui/icons';
 import {
   DropdownMenu,
   DropdownMenuContent,

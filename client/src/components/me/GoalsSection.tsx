@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2, X } from 'lucide-react';
+import { Loader2, X } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { cn, focusRing, plural } from '@/lib/utils';
 import {

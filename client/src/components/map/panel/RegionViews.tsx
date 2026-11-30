@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Factory } from 'lucide-react';
+import { Factory } from '@/components/ui/icons';
 import {
   type StateOverview,
   type AreaOverview,

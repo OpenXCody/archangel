@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '@/components/ui/icons';
 import { US_STATES } from '@shared/states';
 import { FOCUS_AREAS, SCOPE, focusArea } from '@shared/scope';
 import {

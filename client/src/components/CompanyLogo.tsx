@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import storedLogos from '../lib/logos.json';
+import logoLooks from '../lib/logoLooks.json';
 import { markSource, useHandMarks, type HandMark } from '../lib/marks';
 
 /**
@@ -9,6 +10,18 @@ import { markSource, useHandMarks, type HandMark } from '../lib/marks';
  * for a domain known to have no usable mark.
  */
 const STORED: Record<string, string | null> = storedLogos;
+
+/**
+ * How a stored mark is drawn. `full`: a mark with its own square (SpaceX's black, Blue Origin's blue), drawn edge to
+ * edge with a rounded corner. `mono`: a dark mark with no colour, drawn in reverse on the dark theme. Any other mark
+ * is drawn as it is, on nothing: no white backing.
+ */
+const LOOKS: Record<string, string> = logoLooks;
+
+function lookOf(domain: string | null | undefined): string {
+  const key = (domain ?? '').trim().toLowerCase().replace(/^www\./, '');
+  return LOOKS[key] ?? 'mark';
+}
 
 /**
  * Where a domain's logo is loaded from, or null to show the lettermark
@@ -81,17 +94,20 @@ export default function CompanyLogo({ name, domain, size = 32, className, image 
   const settled = result !== null && result.source === source ? result : null;
 
   const letter = name.trim().charAt(0).toUpperCase() || '?';
+  const look = byHand || typeof image === 'string' ? 'mark' : lookOf(domain);
+  const shown = source !== null && settled?.ok === true;
 
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-md bg-surface font-semibold text-text-2 dark:ring-1 dark:ring-line',
+        'relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden font-medium text-text-2',
+        shown ? (look === 'full' ? 'rounded-[22%]' : '') : 'rounded-[22%] bg-surface-hover',
         className
       )}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.46), lineHeight: 1 }}
     >
-      {letter}
+      {!shown && letter}
       {source !== null && settled?.ok !== false && (
         <img
           // A new address is a new element, so the picture that was here
@@ -110,7 +126,9 @@ export default function CompanyLogo({ name, domain, size = 32, className, image 
           onLoad={(e) => setResult({ source, ok: !source.startsWith('https://') || e.currentTarget.naturalWidth > PLACEHOLDER_ICON_PX })}
           onError={() => setResult({ source, ok: false })}
           className={cn(
-            'absolute inset-0 h-full w-full bg-logo-backing object-contain p-[12%]',
+            'absolute inset-0 h-full w-full',
+            look === 'full' ? 'object-cover' : 'object-contain',
+            look === 'mono' && 'dark:invert',
             settled?.ok ? 'opacity-100' : 'opacity-0'
           )}
         />

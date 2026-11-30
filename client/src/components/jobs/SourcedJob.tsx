@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import type { JobDetail } from '../../lib/jobs';
 import { formatCompanyName } from '@shared/displayName';

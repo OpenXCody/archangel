@@ -6,20 +6,18 @@ import { industryLabel, industryPath } from '@shared/industry';
 import { versionPath } from '@shared/versions';
 import CompanyLogo from '../CompanyLogo';
 import { ownCareerLine } from './RecordFacts';
-import { PlantFacts } from './RecordFacts';
 import CountyLine from './CountyLine';
 import { cityState } from '../../lib/places';
 import {
-  DetailFacts,
   DetailHeader,
   DetailSection,
   RecordList,
   RecordRow,
   ShowAll,
-  detailActionClass,
 } from '../layout/Page';
+import { DetailsSection, Figures, StatusPill, figureOf } from '../layout/Facts';
 import { CompanyTag, RecordTags } from '../layout/RecordTag';
-import { type Head, streetAddress, factLinkClass, Footprint, OpenJobsSection, CAREERS_SHOWN } from './parts';
+import { type Head, streetAddress, factLinkClass, MapHero, OpenJobsSection, CAREERS_SHOWN } from './parts';
 
 /**
  * A factory's page. It is about this factory and shows only what is known of
@@ -59,63 +57,50 @@ export default function FactoryDetailView({ data, head }: { data: FactoryDetail;
     [data.id, data.name, located, latitude, longitude]
   );
 
+  const products = data.products?.trim() || null;
+  // What it is, in a sentence: its own description, else what it turns out.
+  const sentence = data.description || products;
+  const openJobs = data.openJobCount ?? jobs.length;
+
   return (
     <>
       <DetailHeader
         {...head}
         kind="Factory"
         title={name}
+        status={<StatusPill status={data.status ?? 'operating'} />}
+        hero={located ? <MapHero points={points} emphasis={data.id} to={`/map?factory=${data.id}`} /> : undefined}
         // The company's mark stands before the name only where no tag under it names the company.
-        mark={companyName && companyIsThisPlant ? <CompanyLogo name={companyName} domain={company?.domain} size={44} /> : undefined}
-        description={data.description}
-        action={
-          located ? (
-            <Link to={`/map?factory=${data.id}`} className={detailActionClass} data-open-map>
-              Open on the map
-            </Link>
-          ) : undefined
-        }
-      >
-        {(place || industry || underConstruction) && (
-          <DetailFacts>
-            {place}
-            {place && industry ? ' · ' : ''}
-            {industry && industryPage ? (
-              <Link to={industryPage} className={factLinkClass}>
-                {industry}
-              </Link>
-            ) : (
-              industry
+        mark={companyName && companyIsThisPlant ? <CompanyLogo name={companyName} domain={company?.domain} size={40} /> : undefined}
+        qualifier={
+          <>
+            {place && <p className="mt-1 text-[15px] text-text-2" data-factory-place>{place}</p>}
+            {/* Who runs it: the company, as a chip with its mark. */}
+            {company && !companyIsThisPlant && (
+              <RecordTags>
+                <CompanyTag company={company} data-factory-company="" />
+              </RecordTags>
             )}
-            {underConstruction ? `${place || industry ? ' · ' : ''}Under construction` : ''}
-          </DetailFacts>
-        )}
-        {/* Who runs it: the company, as the tag every heading names a company with. */}
-        {company && !companyIsThisPlant && (
-          <RecordTags>
-            <CompanyTag company={company} data-factory-company="" />
-          </RecordTags>
-        )}
+          </>
+        }
+        description={sentence}
+      >
+        <Figures
+          figures={[
+            !underConstruction && figureOf(data.workforceSize) ? { value: figureOf(data.workforceSize), label: 'People' } : null,
+            openJobs > 0 && { value: openJobs.toLocaleString('en-US'), label: 'Open jobs', to: '#jobs' },
+            underConstruction && data.openedYear ? { value: String(data.openedYear), label: 'Opens' } : null,
+            !underConstruction && careers.length > 0 && { value: careers.length.toLocaleString('en-US'), label: careers.length === 1 ? 'Career' : 'Careers', to: '#occupations' },
+          ]}
+        />
       </DetailHeader>
-
-      {/* What it is: how many people, what it makes, since when */}
-      <PlantFacts factory={data} />
-
-      {/* Where it is. The town is in the heading; the street is said here, once. */}
-      {located && (
-        <Footprint points={points} emphasis={data.id}>
-          {street && <p className="border-t border-line px-4 py-3 text-sm text-text-2">{street}</p>}
-          {/* The county it stands in, and manufacturing there: official figures, about the county. */}
-          <CountyLine factoryId={data.id} className="border-t border-line px-4 py-3" />
-        </Footprint>
-      )}
 
       {/* Open jobs: said only when there are some */}
       {jobs.length > 0 && <OpenJobsSection jobs={jobs} said={{ factory: true }} total={data.openJobCount} all={`/jobs?plant=${data.id}`} />}
 
       {/* Its own careers: of its open jobs (with how many are open), its company's versions, those recorded for it */}
       {careers.length > 0 && (
-        <DetailSection id="occupations" title="Careers here">
+        <DetailSection id="occupations" title="Careers here" note={careers.length.toLocaleString('en-US')}>
           <RecordList footer={careers.length > CAREERS_SHOWN && <ShowAll open={showAllCareers} total={careers.length} onToggle={() => setShowAllCareers((value) => !value)} />}>
             {(showAllCareers ? careers : careers.slice(0, CAREERS_SHOWN)).map((career) => (
               <RecordRow
@@ -139,6 +124,29 @@ export default function FactoryDetailView({ data, head }: { data: FactoryDetail;
           </RecordList>
         </DetailSection>
       )}
+
+      {/* Details last: what a person looks up, not why they came. */}
+      <DetailsSection
+        rows={[
+          ['Address', street ? [street, place].filter(Boolean).join(', ') : null],
+          ['Opened', !underConstruction && data.openedYear ? String(data.openedYear) : null],
+          [
+            'Industry',
+            industry ? (
+              industryPage ? (
+                <Link to={industryPage} className={factLinkClass}>
+                  {industry}
+                </Link>
+              ) : (
+                industry
+              )
+            ) : null,
+          ],
+          ['Products', data.description && products ? products : null],
+        ]}
+      >
+        {located && <CountyLine factoryId={data.id} />}
+      </DetailsSection>
     </>
   );
 }

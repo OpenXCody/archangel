@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Search, X, Loader2 } from 'lucide-react';
+import { Search, X, Loader2 } from '@/components/ui/icons';
 import { searchApi, type SearchEntityType } from '../../lib/api';
 import CompanyLogo from '../CompanyLogo';
 import { readStored, removeStored, writeStored } from '../../lib/storage';

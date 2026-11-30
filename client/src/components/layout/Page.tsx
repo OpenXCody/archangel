@@ -1,6 +1,6 @@
 import type { ReactNode, ElementType } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from '@/components/ui/icons';
 import { cn, focusRing, labelClass, pageTitleClass, sectionHeadingClass } from '@/lib/utils';
 import { panelClass, panelRowClass } from './Panel';
 
@@ -156,7 +156,7 @@ export function PageHeader({ title, description, eyebrow, icon: Icon, iconClassN
 // ─── The detail page ───────────────────────────────────────────────────────
 
 const EYEBROW = labelClass;
-const BACK = cn('-ml-0.5 inline-flex min-h-11 items-center gap-2 pr-2 text-sm text-text-2 transition-colors hover:text-text-1', focusRing);
+const BACK = cn('inline-flex min-h-10 items-center gap-2 rounded-full bg-surface pl-3 pr-4 text-sm text-text-2 shadow-raise transition-colors hover:text-text-1 [@media(pointer:coarse)]:min-h-11', focusRing);
 
 /**
  * The way back at the top of a page. With `to` it is a link to a named place
@@ -213,26 +213,35 @@ interface DetailHeaderProps {
   markWraps?: boolean;
   /** Quiet lines of facts under the description. */
   children?: ReactNode;
+  /** At the right of the kind's line: a factory's status pill. */
+  status?: ReactNode;
+  /** What leads the card, above the kind: the map framed on the record. */
+  hero?: ReactNode;
   className?: string;
 }
 
 /** The heading block of a detail page. See the template at the top of this file. */
-export function DetailHeader({ back, kind, title, mark, markWraps, qualifier, description, action, edit, longTitle, children, className }: DetailHeaderProps) {
+export function DetailHeader({ back, kind, title, mark, markWraps, qualifier, description, action, edit, longTitle, status, hero, children, className }: DetailHeaderProps) {
   return (
-    <header className={cn('min-w-0', className)} data-detail-header>
-      <div className="-mt-2 mb-1 flex items-center justify-between gap-3">
+    <div className={cn('min-w-0', className)}>
+      <div className="mb-3 flex items-center justify-between gap-3">
         {'to' in back ? <BackLink to={back.to} label={back.label} /> : <BackLink fallback={back.fallback} />}
         {edit}
       </div>
-      <p className={cn(EYEBROW, 'mb-1.5')} data-detail-kind>
-        {kind}
-      </p>
+    <header className="min-w-0 rounded-2xl bg-surface p-4 shadow-raise sm:p-5" data-detail-header>
+      {hero && <div className="-mx-1 -mt-1 mb-4 sm:-mx-2 sm:-mt-2">{hero}</div>}
+      <div className="mb-1.5 flex min-h-6 items-center justify-between gap-3">
+        <p className={EYEBROW} data-detail-kind>
+          {kind}
+        </p>
+        {status}
+      </div>
       <div className={cn('flex min-w-0 items-center gap-3', markWraps && 'flex-wrap gap-y-2')}>
         {mark}
         <h1 className={cn(pageTitleClass, 'min-w-0 break-words [text-wrap:balance]', longTitle && 'max-sm:text-2xl max-sm:leading-8')}>{title}</h1>
       </div>
       {qualifier}
-      {description && <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-text-2">{description}</p>}
+      {description && <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-text-2">{description}</p>}
       {children}
       {action && (
         <div className="mt-4 flex flex-wrap items-center gap-3 empty:hidden" data-detail-action>
@@ -240,6 +249,7 @@ export function DetailHeader({ back, kind, title, mark, markWraps, qualifier, de
         </div>
       )}
     </header>
+    </div>
   );
 }
 
@@ -285,9 +295,9 @@ export function SectionHeading({
   className?: string;
 }) {
   return (
-    <div className={cn('mb-4', className)} data-section-heading>
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+    <div className={cn('mb-2', className)} data-section-heading>
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           <h2 id={id} className={sectionHeadingClass}>
             {title}
           </h2>
@@ -303,14 +313,20 @@ export function SectionHeading({
 /** A titled part of a detail page: its heading at section size, the same on all six. */
 export function DetailSection({ id, title, note, column, action, description, className, children }: DetailSectionProps) {
   return (
-    <section id={id} className={cn('mt-14 scroll-mt-20', className)}>
-      <SectionHeading
-        title={title}
-        note={note}
-        description={description}
-        action={column ? <span className={cn(labelClass, 'shrink-0 self-end')}>{column}</span> : action}
-      />
-      {children}
+    <section id={id} className={cn('mt-3 min-w-0 scroll-mt-20 overflow-clip rounded-2xl bg-surface shadow-raise', className)} data-detail-section>
+      <div className="border-b border-line px-4 py-2.5" data-section-heading>
+        <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+            <h2 className="text-sm font-medium text-text-3">{title}</h2>
+            {note && <span className="text-sm tabular-nums text-text-3 [&_*]:text-text-3">{note}</span>}
+          </div>
+          {column ? <span className="shrink-0 text-sm text-text-3">{column}</span> : action}
+        </div>
+        {description && <p className="mt-0.5 max-w-prose text-sm text-text-2">{description}</p>}
+      </div>
+      <div className="px-4 py-3" data-section-body>
+        {children}
+      </div>
     </section>
   );
 }
@@ -413,7 +429,7 @@ export function RecordRow({
         {lead}
         <span className="min-w-0 flex-1">
           {label && <span className={cn(labelClass, 'mb-0.5 block text-[11px]')}>{label}</span>}
-          <span className={cn('block break-words text-sm leading-snug', quiet ? 'text-text-2' : 'text-text-1')} data-row-title>
+          <span className={cn('block break-words text-base font-medium leading-snug', quiet ? 'text-text-2' : 'text-text-1')} data-row-title>
             {title}
           </span>
           {second && (
@@ -422,13 +438,13 @@ export function RecordRow({
             </span>
           )}
           {subtitle && (
-            <span className={cn('mt-0.5 break-words text-xs text-text-3', whole ? 'block' : 'line-clamp-2')} data-row-line>
+            <span className={cn('mt-0.5 break-words text-sm leading-5 text-text-2', whole ? 'block' : 'line-clamp-2')} data-row-line>
               {subtitle}
             </span>
           )}
         </span>
         {figure != null ? (
-          <span className="shrink-0 text-sm tabular-nums text-text-1">
+          <span className="shrink-0 text-sm tabular-nums text-text-2">
             {figure.toLocaleString()}
             {figureLabel && <span className="sr-only"> {figureLabel}</span>}
           </span>
@@ -464,8 +480,8 @@ export function ShowAll({
       aria-expanded={open}
       className={cn(
         panelRowClass,
-        'min-h-11 justify-between text-sm font-medium text-text-1',
-        alone ? 'mt-2 rounded-lg border border-line' : 'border-t border-line'
+        'min-h-11 justify-between text-sm text-text-1',
+        alone ? 'mt-2 rounded-2xl bg-surface shadow-raise' : 'border-t border-line'
       )}
       data-show-all
     >
@@ -489,7 +505,7 @@ export function PageSection({ title, description, actions, className, children }
   return (
     <section className={cn('mb-12 last:mb-0', className)}>
       {(title || actions) && (
-        <div className="mb-3 flex items-end justify-between gap-3">
+        <div className="mb-2 flex items-end justify-between gap-3 px-1">
           <div className="min-w-0">
             {title && <h2 className={sectionHeadingClass}>{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-text-2">{description}</p>}

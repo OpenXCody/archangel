@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
-import { Loader2, Search } from 'lucide-react';
+import { Loader2, Search } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { errorMessage } from '../../lib/http';
 import { fieldClass } from '../account/parts';

@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Factory, Briefcase, ChevronRight } from 'lucide-react';
+import { Factory, Briefcase, ChevronRight } from '@/components/ui/icons';
 import { type CareerJob, type OwnCareer } from '../../../lib/api';
 import { useMapStore } from '../../../stores/mapStore';
 import { jobRow, type JobListSays } from '../../../lib/jobRow';
@@ -28,8 +28,8 @@ import { jobPath } from '@shared/jobs';
  */
 
 /** A label: a section's name, an eyebrow, the word over a column of figures. */
-export const LABEL = 'text-[12px] font-medium uppercase tracking-[0.08em] text-text-2';
-export const LABEL_SMALL = 'text-[11px] font-medium uppercase tracking-[0.08em] text-text-2';
+export const LABEL = 'text-sm font-medium text-text-3';
+export const LABEL_SMALL = 'text-[13px] font-normal text-text-3';
 
 /** A row of a list: the panel's width, a hairline under every row but the last. Give it its own vertical padding. */
 export const ROW =
@@ -67,7 +67,7 @@ export function Figures({ items }: { items: { label: string; value: number }[] }
       {items.map((item) => (
         <div key={item.label} className="min-w-0 border-l border-line px-4 first:border-l-0 first:pl-0 last:pr-0">
           <dt className={`truncate ${LABEL_SMALL}`}>{item.label}</dt>
-          <dd className="mt-1 truncate text-[28px] font-semibold leading-8 tabular-nums text-text-1">{item.value.toLocaleString()}</dd>
+          <dd className="mt-0.5 truncate text-[22px] font-medium leading-7 tabular-nums text-text-1">{item.value.toLocaleString()}</dd>
         </div>
       ))}
     </dl>
@@ -80,7 +80,7 @@ export function Heading({ title, subtitle, logo }: { title: string; subtitle?: R
     <div className="mb-5 flex items-start gap-3">
       {logo}
       <div className="min-w-0 flex-1">
-        <h2 className="break-words text-xl font-semibold leading-snug tracking-tight text-text-1">{title}</h2>
+        <h2 className="break-words text-lg font-medium leading-snug text-text-1">{title}</h2>
         {subtitle && <div className="mt-1 text-[15px] text-text-2">{subtitle}</div>}
       </div>
     </div>
@@ -113,7 +113,7 @@ export function NodeRow({
     >
       {logo ?? (Icon && <Icon className="h-4 w-4 shrink-0 text-text-2" aria-hidden="true" />)}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] text-text-1">{title}</span>
+        <span className="block truncate text-base font-medium text-text-1">{title}</span>
         {subtitle && <span className={`block truncate text-[13px] ${META_IN_ROW}`}>{subtitle}</span>}
       </span>
       <ChevronRight className="h-4 w-4 shrink-0 text-text-3 transition-colors group-hover:text-text-1" aria-hidden="true" />
@@ -201,7 +201,7 @@ export function JobRows({ jobs, limit, said }: { jobs: CareerJob[]; limit: numbe
           <Link key={job.id} to={jobPath(job)} className={`${ROW} py-2.5`} data-job-head={head.kind}>
             <span className="min-w-0 flex-1">
               {/* A name is said whole: an opening's own name can be a sentence. */}
-              <span className="line-clamp-2 break-words text-[15px] leading-snug text-text-1" data-row-title>
+              <span className="line-clamp-2 break-words text-base font-medium leading-snug text-text-1" data-row-title>
                 {head.text}
               </span>
               {second && (

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { cn, optionTileClass } from '@/lib/utils';
 import { REVIEW_PAGE, distance, useDecideReview, useReviewQueue, type ReviewCandidate, type ReviewDecision, type ReviewItem, type ReviewPlant } from '../../lib/intake';

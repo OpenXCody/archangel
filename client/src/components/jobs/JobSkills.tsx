@@ -32,7 +32,7 @@ import { SkillGroups } from '../route/SkillGroups';
  */
 
 /** A section of the job's page: set apart by a hairline over its heading, so no block floats between two others. */
-export const jobSectionClass = 'mt-10 border-t border-line pt-8';
+export const jobSectionClass = 'mt-3 rounded-2xl bg-surface px-4 py-3 shadow-raise [&_[data-record-list]]:-mx-4 [&_[data-record-list]]:rounded-none [&_[data-record-list]]:shadow-none [&_[data-panel]]:shadow-none';
 
 interface JobSkillsProps {
   job: JobDetail;

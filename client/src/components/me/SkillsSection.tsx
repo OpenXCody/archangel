@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Check, Loader2, Search, X } from 'lucide-react';
+import { Check, Loader2, Search, X } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { skillsApi, type Taxonomy } from '../../lib/api';

@@ -4,7 +4,7 @@ import { toolMaker, toolPath } from '../../lib/tools';
 import { DetailSection, RecordList, RecordRow, ShowAll } from '../layout/Page';
 
 /** How many of a skill's tools are listed before "Show all". */
-const TOOLS_SHOWN = 6;
+const TOOLS_SHOWN = 5;
 
 /**
  * A skill's tools: the product lines it is run on, in the order they are

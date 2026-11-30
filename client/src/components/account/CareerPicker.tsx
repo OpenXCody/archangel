@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Search } from 'lucide-react';
+import { Loader2, Search } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { occupationsApi } from '../../lib/api';
 import { errorMessage } from '../../lib/http';

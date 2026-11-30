@@ -1,4 +1,4 @@
-import { Factory, Wrench } from 'lucide-react';
+import { Factory, Wrench } from '@/components/ui/icons';
 import { type OccupationDetail } from '../../../lib/api';
 import { useMapStore } from '../../../stores/mapStore';
 import { stateName } from '../../../lib/places';

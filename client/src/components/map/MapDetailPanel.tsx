@@ -12,7 +12,7 @@ import {
   ArrowLeft,
   MapPinned,
   Navigation,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { useMapStore, type MapEntityType, type SheetDetent } from '../../stores/mapStore';
 import { PANEL_WIDTH_PX, SHEET_BAR_PX, SHEET_FULL_VH, sheetPeekPx } from './camera';
 import { isNotFound, useSelection } from './selection';

@@ -1,4 +1,4 @@
-import { Factory } from 'lucide-react';
+import { Factory } from '@/components/ui/icons';
 import { type CompanyDetail } from '../../../lib/api';
 import { useMapStore } from '../../../stores/mapStore';
 import { cityState } from '../../../lib/places';

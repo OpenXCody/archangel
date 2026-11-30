@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { AlertCircle, Briefcase, Building2, Factory, Loader2, RotateCw } from 'lucide-react';
+import { AlertCircle, Briefcase, Building2, Factory, Loader2, RotateCw } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';

@@ -4,7 +4,7 @@ import { groupRoute } from '@shared/route';
 import { cn, plural } from '@/lib/utils';
 import { useKept } from '../../lib/kept';
 import { SectionHeading } from '../layout/Page';
-import { panelClass, secondaryActionClass } from '../layout/Panel';
+import { secondaryActionClass } from '../layout/Panel';
 import { Tree, TreeBranch, TreeCard, TreeCardNames, TreeHeading, TreeItem, TreeRoot, TreeToggle, type TreeMark } from '../layout/Tree';
 import { SecondLine } from '../path/SkillTag';
 import { shareOf, type MarkStatus, type PlacedSkill, type SkillMarks } from '../path/model';
@@ -165,15 +165,16 @@ export function SkillGroups({ skills, marks, keepAs, leftOut = [], before }: Ski
   };
 
   return (
-    <section id="skills" aria-labelledby={headingId} className="mt-14 scroll-mt-20" data-skills-section>
+    <section id="skills" aria-labelledby={headingId} className="mt-3 min-w-0 scroll-mt-20 overflow-clip rounded-2xl bg-surface shadow-raise" data-skills-section>
       {before}
       <SectionHeading
+        className="mb-0 border-b border-line px-4 py-1"
         id={headingId}
         title="Skills"
         note={
           // A seeker's one figure, beside the heading; nothing while they hold none.
           share && share.held > 0 ? (
-            <span className="text-[13px] tabular-nums text-text-3" data-held-count>
+            <span className="text-sm tabular-nums text-text-3" data-held-count>
               {share.held} of {share.total} held
             </span>
           ) : undefined
@@ -186,7 +187,7 @@ export function SkillGroups({ skills, marks, keepAs, leftOut = [], before }: Ski
           ) : undefined
         }
       />
-      <div className={panelClass} data-skill-groups="">
+      <div className="min-w-0" data-skill-groups="">
         <Tree across="lg" shape="tree" after data-skill-tree="">
           <TreeRoot data-skills-size="">{plural(skills.length, 'skill', 'skills')}</TreeRoot>
           <TreeBranch aria-label="Skills, as the Atlas places them">

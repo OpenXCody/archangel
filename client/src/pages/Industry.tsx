@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/ui/icons';
 import { industriesApi, type IndustryDetail, type IndustryEmployer } from '../lib/api';
 import { industryBySlug, industryLabel } from '@shared/industry';
 import { stateName, titleCase } from '../lib/places';

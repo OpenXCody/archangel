@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { SearchX } from 'lucide-react';
+import { SearchX } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { cn, plural } from '@/lib/utils';
 import { versionPath } from '@shared/versions';

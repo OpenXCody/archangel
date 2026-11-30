@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { useAdminOverview } from '../../lib/admin';
 import { ADMIN_PAGES, adminPath, type AdminPage } from '../../lib/adminPages';

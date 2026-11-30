@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Search, X, Building2, Briefcase, Loader2, Filter, Check } from 'lucide-react';
+import { Search, X, Building2, Briefcase, Loader2, Filter, Check } from '@/components/ui/icons';
 import { searchApi, type SearchEntityType } from '../../lib/api';
 import { placeSearchAvailable, searchPlaces, type Place } from '../../lib/geocode';
 import { useMapStore, type MapPlace } from '../../stores/mapStore';

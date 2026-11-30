@@ -8,7 +8,7 @@ import maplibregl, {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Maximize2, Minus, Plus } from 'lucide-react';
+import { Loader2, Maximize2, Minus, Plus } from '@/components/ui/icons';
 import { useMapStore, type PinInfo } from '../../stores/mapStore';
 import { currentTheme, type Theme } from '../../lib/theme';
 import { isNotFound } from './selection';
