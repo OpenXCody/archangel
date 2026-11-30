@@ -154,6 +154,8 @@ interface MapStore {
   setNotice: (notice: string | null) => void;
   flyTo: (target: CameraRequest) => void;
   resetView: () => void;
+  /** The country again, nothing chosen, the filters kept: the corner button while a filter is on. */
+  showCountry: () => void;
   clearFlyTo: () => void;
 }
 
@@ -438,6 +440,18 @@ export const useMapStore = create<MapStore>((set, get) => ({
 
   // Reset view — back to the whole country AND clear selection + filters so
   // a persistent selected ring / filter chip doesn't stick around.
+  showCountry: () => set({
+    flyToTarget: { kind: 'us' },
+    selectedEntityType: null,
+    selectedEntityId: null,
+    selectedPlace: null,
+    hoveredFactoryId: null,
+    hoverPoint: null,
+    hoverInfo: null,
+    navigationHistory: [],
+    sidebarOpen: false,
+  }),
+
   resetView: () => set({
     flyToTarget: { kind: 'us' },
     selectedEntityType: null,

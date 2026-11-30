@@ -186,6 +186,8 @@ router.get('/pins', async (req: Request, res: Response) => {
         city: factories.city,
         state: factories.state,
         openJobs: openJobCounts.openJobs,
+        // Its six-digit code, so the map tags it as its page does (shared/tags.ts).
+        naics: factories.naics,
       })
       .from(factories)
       .leftJoin(companies, eq(factories.companyId, companies.id))

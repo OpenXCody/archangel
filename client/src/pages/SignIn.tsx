@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Loader2 } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
-import { cn, optionDetailClass, optionTileClass, optionTitleClass, segmentClass } from '@/lib/utils';
+import { cn, segmentClass } from '@/lib/utils';
 import {
   inviteRoleLabel,
   safeNextPath,
@@ -32,11 +32,6 @@ import { onGroupArrowKeys } from '../lib/roving';
 import { EMAIL_RE } from '../lib/validation';
 
 type Mode = 'sign-in' | 'create';
-/**
- * What a new account is for, as the address says it (`?as=`). It is kept on the
- * account ('work' or 'hire') and decides which tools the person is shown.
- */
-type SignUpAs = 'careers' | 'employer';
 
 const MODES: { value: Mode; label: string }[] = [
   { value: 'sign-in', label: 'Sign in' },
@@ -45,10 +40,6 @@ const MODES: { value: Mode; label: string }[] = [
 
 type FieldName = 'name' | 'email' | 'password';
 
-const PURPOSES: { value: SignUpAs; label: string; detail: string }[] = [
-  { value: 'careers', label: 'Find a career', detail: 'Explore careers, track skills, apply.' },
-  { value: 'employer', label: 'Hire', detail: 'Post jobs, review applicants.' },
-];
 
 /**
  * One page for both signing in and creating an account. A new account says
@@ -99,11 +90,6 @@ export default function SignIn() {
   const mode: Mode = requestedMode === 'create' || (invite && requestedMode !== 'sign-in') ? 'create' : 'sign-in';
   const invited = mode === 'create' ? invite : null;
   const next = safeNextPath(searchParams.get('next'));
-  // Arriving from the employer page says what the account is for.
-  const purpose: SignUpAs =
-    searchParams.get('as') === 'employer' || (searchParams.get('as') === null && next?.startsWith('/employer'))
-      ? 'employer'
-      : 'careers';
 
   const account = useAccount();
   const signIn = useSignIn();
@@ -138,7 +124,7 @@ export default function SignIn() {
     const hiring =
       (invited
         ? invited.role === 'employer' && account.data.isEmployer
-        : (mode === 'create' && purpose === 'employer') || searchParams.get('as') === 'employer') ||
+        : searchParams.get('as') === 'employer') ||
       (!next && (account.data.user.purpose === 'hire' || waiting));
     // A new account with nowhere to return to starts on the person's own page.
     return <Navigate to={hiring ? '/employer' : (next ?? (signUp.isSuccess ? '/me' : '/map'))} replace />;
@@ -180,11 +166,6 @@ export default function SignIn() {
     setSearchParams(params, { replace: true });
   };
 
-  const setPurpose = (value: SignUpAs) => {
-    const params = new URLSearchParams(searchParams);
-    params.set('as', value);
-    setSearchParams(params, { replace: true });
-  };
 
   const clearProblem = (field: FieldName) => {
     if (problems[field]) setProblems((current) => ({ ...current, [field]: undefined }));
@@ -208,7 +189,7 @@ export default function SignIn() {
       return;
     }
     if (invited && inviteToken) signUp.mutate({ name, email: invited.email, password, invite: inviteToken });
-    else if (mode === 'create') signUp.mutate({ name, email, password, purpose: purpose === 'employer' ? 'hire' : 'work' });
+    else if (mode === 'create') signUp.mutate({ name, email, password, purpose: 'work' });
     else signIn.mutate({ email, password });
   };
 
@@ -265,34 +246,7 @@ export default function SignIn() {
                 {invited.invitedBy ? ` by ${invited.invitedBy}` : ''}
               </p>
             )}
-            {mode === 'create' && !invited && (
-              <div
-                role="radiogroup"
-                aria-label="Account purpose"
-                onKeyDown={(event) => onGroupArrowKeys(event, PURPOSES.map((each) => each.value), purpose, setPurpose)}
-                className="grid grid-cols-2 gap-2"
-              >
-                {PURPOSES.map(({ value, label, detail }) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={purpose === value}
-                    tabIndex={purpose === value ? 0 : -1}
-                    onClick={() => setPurpose(value)}
-                    className={cn(
-                      'min-w-0 px-3 py-2.5',
-                      optionTileClass(purpose === value)
-                    )}
-                  >
-                    <span className={cn('block text-sm font-medium', optionTitleClass(purpose === value))}>
-                      {label}
-                    </span>
-                    <span className={cn('mt-0.5 block text-xs', optionDetailClass(purpose === value))}>{detail}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            {/* Every account made here is a person's own: companies come to the product another way. */}
             {mode === 'create' && (
               <Field label="Name" htmlFor="sign-name">
                 <input
@@ -399,19 +353,8 @@ export default function SignIn() {
                 Forgot password?
               </button>
             </p>
-          ) : (
-            <p className="mt-4 text-center text-sm text-text-2" data-forgot-password>
-              {/* Two lines on a phone, so the break falls between the sentences. */}
-              <span className="block sm:inline">Forgot your password?</span> An admin can give you a reset link.
-            </p>
-          ))}
+          ) : null)}
 
-        {/* The theme is kept in the browser, so it can be set without an account: settings shows that part to anyone. */}
-        <p className="mt-6 text-center" data-appearance-link>
-          <Link to="/settings" className={textButtonClass}>
-            Dark or light theme
-          </Link>
-        </p>
       </div>
     </PageContainer>
   );
