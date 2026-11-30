@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, PageSection } from '../layout/Page';
 import { LoadError } from '../account/parts';
 import CompanyLogo from '../CompanyLogo';
+import { ChevronRight } from '@/components/ui/icons';
 import { exploreHref } from './ExploreNav';
 import { LEVEL_NAME } from '../../lib/stages';
 import { publicKeys } from '../../lib/queryKeys';
@@ -43,11 +44,12 @@ function TextLink({ to, children }: { to: string; children: ReactNode }) {
     <Link
       to={to}
       className={cn(
-        '-my-3 inline-flex min-h-11 items-center text-sm text-text-2 transition-colors hover:text-text-1 hover:underline',
+        'inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full bg-surface py-1 pl-3.5 pr-2.5 text-sm text-text-1 shadow-raise transition-colors hover:bg-surface-hover [@media(pointer:coarse)]:min-h-11',
         focusRing
       )}
     >
       {children}
+      <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 text-text-3" />
     </Link>
   );
 }

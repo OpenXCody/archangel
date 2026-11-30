@@ -230,7 +230,7 @@ function Filters({ id }: { id: string }) {
         <h4 id={`${id}-industry`} className={`px-2 pb-1 ${LABEL_SMALL}`}>
           Industry
         </h4>
-        <div className="max-h-[min(304px,36vh)] overflow-y-auto">
+        <div className="max-h-[min(304px,36vh)] overflow-y-auto max-sm:flex max-sm:max-h-none max-sm:flex-wrap max-sm:gap-2 max-sm:px-1">
           {industries.map((industry) => {
             const chosen = filters.industry === industry;
             return (
@@ -239,12 +239,12 @@ function Filters({ id }: { id: string }) {
                 type="button"
                 aria-pressed={chosen}
                 onClick={() => setFilters({ industry: chosen ? null : industry })}
-                className={`map-row map-list-row flex w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-[15px] transition-colors hover:bg-surface-hover ${
-                  chosen ? 'text-text-1' : 'text-text-2'
+                className={`map-row map-list-row flex w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-[15px] transition-colors hover:bg-surface-hover max-sm:w-auto max-sm:rounded-full max-sm:px-3.5 ${
+                  chosen ? 'text-text-1 max-sm:bg-inverse-bg max-sm:text-inverse-text' : 'text-text-2 max-sm:border max-sm:border-line-strong max-sm:text-text-1'
                 }`}
               >
                 <span className="min-w-0 truncate">{industryLabel(industry)}</span>
-                {chosen && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                {chosen && <Check className="h-4 w-4 shrink-0 max-sm:hidden" aria-hidden="true" />}
               </button>
             );
           })}
@@ -632,7 +632,42 @@ export default function MapSearch() {
           </p>
         )}
 
-        {showFilters && <Filters id={filtersId} />}
+        {showFilters && (
+          <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-[var(--header-height)] max-sm:z-[70] max-sm:flex max-sm:flex-col max-sm:bg-surface" data-filters-sheet>
+            <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:hidden">
+              <h2 className="text-lg font-medium text-text-1">Filters</h2>
+              <button
+                type="button"
+                onClick={() => setShowFilters(false)}
+                aria-label="Close filters"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-hover text-text-1"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto max-sm:overscroll-contain">
+              <Filters id={filtersId} />
+            </div>
+            <div className="flex gap-2 border-t border-line px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  useMapStore.getState().setFilters({ industry: null, states: [] });
+                }}
+                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line-strong px-5 text-base font-medium text-text-1"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowFilters(false)}
+                className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl bg-inverse-bg text-base font-medium text-inverse-text"
+              >
+                Show the map
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Results */}
         <div
