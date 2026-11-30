@@ -87,7 +87,7 @@ function CompanyTile({ company, className }: { company: ExploreEmployer; classNa
 function Companies({ companies }: { companies: ExploreEmployer[] }) {
   if (companies.length === 0) return null;
   return (
-    <PageSection title="Companies" actions={<TextLink to={exploreHref('companies')}>All companies</TextLink>} className={SECTION}>
+    <PageSection plain title="Companies" actions={<TextLink to={exploreHref('companies')}>All companies</TextLink>} className={SECTION}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {companies.map((company, i) => (
           // A phone shows six.
@@ -111,7 +111,7 @@ function Industries({ industries, year }: { industries: ExploreIndustry[]; year:
   const byPeople = industries.every((industry) => industry.employment !== null);
   const rows = Math.ceil(industries.length / 2);
   return (
-    <PageSection title="Industries" actions={<TextLink to={exploreHref('industries')}>All industries</TextLink>} className={SECTION}>
+    <PageSection plain title="Industries" actions={<TextLink to={exploreHref('industries')}>All industries</TextLink>} className={SECTION}>
       <div className={CARD}>
       <h3 className={cn(EYEBROW, '-mx-4 mb-1 border-b border-line px-4 pb-2.5 sm:mb-2')}>
         {byPeople ? `People employed${year ? `, ${year}` : ''}` : 'Factories'}
@@ -184,7 +184,7 @@ function CareerCard({ career, className }: { career: ExploreCareer; className?: 
 function Careers({ careers }: { careers: ExploreCareer[] }) {
   if (careers.length === 0) return null;
   return (
-    <PageSection title="Careers" actions={<TextLink to={exploreHref('occupations')}>All careers</TextLink>} className={SECTION}>
+    <PageSection plain title="Careers" actions={<TextLink to={exploreHref('occupations')}>All careers</TextLink>} className={SECTION}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {careers.map((career, i) => (
           // A phone shows three; two columns show an even eight.
@@ -353,7 +353,7 @@ function Plants({ areas, states }: { areas: ExploreArea[]; states: ExploreState[
   // Two areas stand beside the states; more take the width in pairs, and the states follow under them.
   const many = areas.length > 2;
   return (
-    <PageSection title="Factories" actions={<TextLink to={exploreHref('factories')}>All factories</TextLink>} className={SECTION}>
+    <PageSection plain title="Factories" actions={<TextLink to={exploreHref('factories')}>All factories</TextLink>} className={SECTION}>
       <div
         className={cn(
           'grid grid-cols-1 gap-x-6 gap-y-3',
@@ -411,7 +411,7 @@ function ListSkeleton({ rows }: { rows: number }) {
 function OverviewSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading">
-      <PageSection title="Industries" className={SECTION}>
+      <PageSection plain title="Industries" className={SECTION}>
         <div className="grid grid-cols-1 gap-x-12 sm:grid-cols-2">
           <ListSkeleton rows={5} />
           <div className="hidden sm:block">
@@ -419,7 +419,7 @@ function OverviewSkeleton() {
           </div>
         </div>
       </PageSection>
-      <PageSection title="Companies" className={SECTION}>
+      <PageSection plain title="Companies" className={SECTION}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 12 }, (_, i) => (
             <div key={i} className={cn('rounded-xl border border-line bg-bg p-4 sm:p-5', i >= 6 && 'hidden sm:block')}>
@@ -431,7 +431,7 @@ function OverviewSkeleton() {
           ))}
         </div>
       </PageSection>
-      <PageSection title="Careers" className={SECTION}>
+      <PageSection plain title="Careers" className={SECTION}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {Array.from({ length: 9 }, (_, i) => (
             <div

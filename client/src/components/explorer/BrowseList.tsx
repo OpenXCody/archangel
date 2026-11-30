@@ -98,7 +98,7 @@ function useColumnCount(tab: BrowseTab) {
 }
 
 /** The same steps as `columnsAt`, for the stylesheet. */
-const GRID = 'grid grid-cols-1 gap-x-12 lg:grid-cols-2';
+const GRID = 'grid grid-cols-1 gap-x-12 px-4 lg:grid-cols-2';
 const GRID_FACTORIES = `${GRID} xl:grid-cols-3 min-[1600px]:grid-cols-4`;
 
 function VirtualRows({
@@ -157,7 +157,7 @@ function VirtualRows({
   }, [virtualItems, rows.length, hasMore, isLoadingMore, onLoadMore]);
 
   return (
-    <div ref={listRef}>
+    <div ref={listRef} className="overflow-clip rounded-2xl bg-surface shadow-raise">
       <div style={{ height: `${virtualizer.getTotalSize()}px`, width: '100%', position: 'relative' }}>
         {virtualItems.map((virtualRow: VirtualItem) => {
           const row = rows[virtualRow.index];

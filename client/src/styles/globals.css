@@ -1239,3 +1239,16 @@ input {
 [data-section-body] > [data-panel]:last-child,
 [data-section-body] > .shadow-raise:last-child,
 [data-section-body] > .tree-frame:last-child { margin-bottom: -0.75rem; }
+
+/* A section of a page a person works in is one card; a list or a card inside it is the card's own rows. */
+[data-page-section-card] > [data-record-list],
+[data-page-section-card] > [data-panel],
+[data-page-section-card] > .shadow-raise {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  margin-inline: -1rem;
+}
+[data-page-section-card] > :is([data-record-list], [data-panel], .shadow-raise):first-child { margin-top: -1rem; }
+[data-page-section-card] > :is([data-record-list], [data-panel], .shadow-raise):last-child { margin-bottom: -1rem; }

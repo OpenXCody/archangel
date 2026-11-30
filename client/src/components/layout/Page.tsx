@@ -501,9 +501,9 @@ interface PageSectionProps {
   children: ReactNode;
 }
 
-export function PageSection({ title, description, actions, className, children }: PageSectionProps) {
+export function PageSection({ title, description, actions, className, children, plain }: PageSectionProps & { plain?: boolean }) {
   return (
-    <section className={cn('mb-12 last:mb-0', className)}>
+    <section className={cn('mb-8 last:mb-0', className)}>
       {(title || actions) && (
         <div className="mb-2 flex items-end justify-between gap-3 px-1">
           <div className="min-w-0">
@@ -513,7 +513,7 @@ export function PageSection({ title, description, actions, className, children }
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </div>
       )}
-      {children}
+      {plain ? children : <div className="min-w-0 rounded-2xl bg-surface p-4 shadow-raise" data-page-section-card>{children}</div>}
     </section>
   );
 }

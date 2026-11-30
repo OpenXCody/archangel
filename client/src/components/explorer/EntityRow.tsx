@@ -56,7 +56,7 @@ function Row({ to, name, summary, facts, leading, factsLeading, factsEnd, onMous
     >
       {leading}
       <div className="min-w-0 flex-1">
-        <h3 className="truncate text-sm leading-6 text-text-1 group-hover:underline">{name}</h3>
+        <h3 className="truncate text-base font-medium leading-6 text-text-1">{name}</h3>
         {/* A phone has room for eight words a line: there the description gets two. */}
         {summary && <p className="line-clamp-2 text-sm leading-6 text-text-2 sm:line-clamp-1">{summary}</p>}
         {(factsText || factsLeading || factsEnd) && (
