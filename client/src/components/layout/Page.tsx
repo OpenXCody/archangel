@@ -156,7 +156,8 @@ export function PageHeader({ title, description, eyebrow, icon: Icon, iconClassN
 // ─── The detail page ───────────────────────────────────────────────────────
 
 const EYEBROW = labelClass;
-const BACK = cn('inline-flex min-h-10 items-center gap-2 rounded-full bg-surface pl-3 pr-4 text-sm text-text-2 shadow-raise transition-colors hover:text-text-1 [@media(pointer:coarse)]:min-h-11', focusRing);
+// In a browser the way back is the browser's own; the link stands only in the installed app, which has none.
+const BACK = cn('inline-flex min-h-10 items-center gap-2 rounded-lg bg-surface pl-3 pr-4 [@media(display-mode:browser)]:hidden text-sm text-text-2 shadow-raise transition-colors hover:text-text-1 [@media(pointer:coarse)]:min-h-11', focusRing);
 
 /**
  * The way back at the top of a page. With `to` it is a link to a named place
@@ -236,7 +237,7 @@ export function DetailHeader({ back, kind, title, mark, markWraps, qualifier, de
         </p>
         {status}
       </div>
-      <div className={cn('flex min-w-0 items-center gap-3', markWraps && 'flex-wrap gap-y-2')}>
+      <div className={cn('flex min-w-0 items-center gap-3', markWraps && 'flex-col items-start gap-2')}>
         {mark}
         <h1 className={cn(pageTitleClass, 'min-w-0 break-words [text-wrap:balance]', longTitle && 'max-sm:text-2xl max-sm:leading-8')}>{title}</h1>
       </div>
@@ -505,7 +506,7 @@ export function PageSection({ title, description, actions, className, children, 
   return (
     <section className={cn('mb-8 last:mb-0', className)}>
       {(title || actions) && (
-        <div className="mb-2 flex items-end justify-between gap-3 px-1">
+        <div className="mb-2 flex items-center justify-between gap-3 px-1">
           <div className="min-w-0">
             {title && <h2 className={sectionHeadingClass}>{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-text-2">{description}</p>}

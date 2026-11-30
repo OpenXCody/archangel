@@ -64,7 +64,8 @@ const STATE_MAX_ZOOM = 7;
 const AREA_MAX_ZOOM = 11;
 const PLACE_MAX_ZOOM = 14;
 const POINT_ZOOM = 8;
-const POINTS_MAX_ZOOM = 10;
+/** A company's factories are framed no closer than a region, so where they are still reads. */
+const POINTS_MAX_ZOOM = 7;
 
 interface Edges {
   top: number;
@@ -98,7 +99,24 @@ function topControlsPx(): number {
 
 /** Height of the phone sheet in its resting state, in px. */
 export function sheetPeekPx(): number {
-  return Math.round((window.innerHeight * SHEET_PEEK_VH) / 100);
+  return Math.round((viewportUnitPx() * SHEET_PEEK_VH) / 100);
+}
+
+/**
+ * What 100vh is in px: what the sheet's CSS height (32vh) is measured against. On a phone's browser it is the
+ * screen with its toolbars put away, taller than window.innerHeight while they show, so the sheet stood taller
+ * than the camera thought and a state was framed under it.
+ */
+let unitProbe: HTMLDivElement | null = null;
+function viewportUnitPx(): number {
+  if (typeof document === 'undefined') return window.innerHeight;
+  if (!unitProbe) {
+    unitProbe = document.createElement('div');
+    unitProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none';
+    unitProbe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(unitProbe);
+  }
+  return unitProbe.getBoundingClientRect().height || window.innerHeight;
 }
 
 /**

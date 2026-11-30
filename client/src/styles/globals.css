@@ -336,6 +336,17 @@ input {
    * screen, or nearly all of it. While a finger drags it the height is set
    * on the element itself.
    */
+  /*
+   * On a phone the button in the corner steps aside while the search is being typed in or its list or filters are
+   * open: the keyboard moves it up into the list, and the list is what the person is looking at.
+   */
+  @media (pointer: coarse) {
+    .map-view:has([data-map-top-controls][data-expanded]) [data-map-corner-controls],
+    .map-view:has(.map-search-input:focus) [data-map-corner-controls] {
+      display: none;
+    }
+  }
+
   .map-sheet {
     height: 32vh;
     transition: height 0.22s ease;

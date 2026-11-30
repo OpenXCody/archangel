@@ -560,7 +560,7 @@ export default function MapSearch() {
   const expanded = listOpen || showFilters;
 
   return (
-    <div className="absolute left-4 right-4 top-4 z-40 sm:right-auto sm:w-[360px]" ref={rootRef} data-map-top-controls="">
+    <div className={`absolute left-4 right-4 top-4 sm:right-auto sm:w-[360px] ${expanded ? 'z-[60]' : 'z-40'}`} ref={rootRef} data-map-top-controls="" data-expanded={expanded || undefined}>
       <div className="map-overlay map-search-box rounded-2xl shadow-raise">
         {/* The field */}
         <div className="flex items-center gap-1 py-[5px] pl-4 pr-1.5 [@media(pointer:coarse)]:py-[3px]">

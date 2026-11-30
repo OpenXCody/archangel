@@ -188,7 +188,7 @@ export default function Layout() {
                     // Lit, and said to be current, for everything the item stands for, not only its own address.
                     aria-current={isActive ? 'page' : undefined}
                     className={`
-                      flex min-h-11 items-center whitespace-nowrap rounded-full px-2 text-sm font-medium max-[339px]:px-1.5 xs:px-3
+                      flex min-h-11 items-center whitespace-nowrap rounded-lg px-2 text-sm font-medium max-[339px]:px-1.5 xs:px-3
                       transition-colors lg:min-h-0 lg:px-4 lg:py-2
                       ${isActive
                         ? 'bg-surface text-text-1'
@@ -226,7 +226,7 @@ export default function Layout() {
                 aria-label="Search"
                 title={`Search (${SEARCH_SHORTCUT})`}
                 // The narrowest phones (320 px) have room for the view-as sign or for this, not both: the sign stays.
-                className={`flex ${viewer.viewingAs ? 'max-[339px]:hidden' : ''} h-11 min-w-11 items-center justify-center gap-2 px-3 rounded-full sm:h-10
+                className={`flex ${viewer.viewingAs ? 'max-[339px]:hidden' : ''} h-11 min-w-11 items-center justify-center gap-2 px-3 rounded-lg sm:h-10
                   bg-surface
                   text-sm text-text-2 hover:text-text-1
                   transition-colors flex-shrink-0`}

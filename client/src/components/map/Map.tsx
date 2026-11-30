@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import maplibregl, {
   type GeoJSONSource,
   type Map as MapLibreMap,
@@ -722,6 +722,18 @@ export default function Map({ onViewChange }: MapProps) {
     if (points.length > 0) flyTo({ kind: 'points', points });
   }, [filters.company, subjectCompany, mapLoaded, flyTo]);
 
+  // The button that frames the whole view: with a company as the subject it frames that company's factories and
+  // keeps the company chosen; with a career, the country, the career kept; with neither, the country, all cleared.
+  const frameAll = useCallback(() => {
+    const points = (filters.company && subjectCompany ? subjectCompany.factories : [])
+      .filter((f) => f.latitude && f.longitude)
+      .map((f): [number, number] => [parseFloat(f.longitude as string), parseFloat(f.latitude as string)])
+      .filter(([lng, lat]) => Number.isFinite(lng) && Number.isFinite(lat));
+    if (points.length > 0) flyTo({ kind: 'points', points });
+    else if (filters.career) flyTo({ kind: 'us' });
+    else resetView();
+  }, [filters.company, filters.career, subjectCompany, flyTo, resetView]);
+
   // A career's factories are everywhere, so choosing one does not move the
   // camera. The one case: the home view on a desktop, where the panel that
   // has just opened covers the east coast. The country is framed again in
@@ -791,12 +803,13 @@ export default function Map({ onViewChange }: MapProps) {
       {mapLoaded && (
         <div
           className="absolute z-30 flex flex-col gap-2"
+          data-map-corner-controls=""
           style={{ right: coveredRight + 12, bottom: coveredBottom + 16 }}
         >
           <button
             type="button"
-            onClick={resetView}
-            disabled={!awayFromHome && !sidebarOpen}
+            onClick={frameAll}
+            disabled={!awayFromHome && !sidebarOpen && !filters.company && !filters.career}
             className="map-overlay map-overlay-button map-control flex items-center justify-center rounded-lg"
             title="Reset view"
             aria-label="Reset view"
