@@ -119,6 +119,8 @@ function Chips() {
   const openSubject = useMapStore((s) => s.openSubject);
   const selectArea = useMapStore((s) => s.selectArea);
   const activeAreaId = useMapStore((s) => (s.selectedEntityType === 'area' ? s.selectedEntityId : null));
+  const clearSelection = useMapStore((s) => s.clearSelection);
+  const clearArea = () => clearSelection();
 
   const subject = filters.company
     ? { icon: Building2, name: filters.companyName ?? 'Company' }
@@ -162,17 +164,13 @@ function Chips() {
           ))}
         </div>
       )}
-      <div role="group" aria-label="Focus areas" className="flex gap-2">
-        {FOCUS_AREAS.map((area) => (
-          <Chip
-            key={area.id}
-            label={area.name}
-            pressed={area.id === activeAreaId}
-            title={`Go to the ${area.name} focus area`}
-            onPress={() => selectArea(area.id)}
-          />
-        ))}
-      </div>
+      {activeAreaId && (
+        <div role="group" aria-label="Area" className="flex gap-2">
+          {FOCUS_AREAS.filter((area) => area.id === activeAreaId).map((area) => (
+            <Chip key={area.id} label={area.name} pressed title={`Showing ${area.name}`} onPress={() => selectArea(area.id)} onRemove={clearArea} removeLabel={`Stop showing ${area.name}`} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -183,6 +181,8 @@ function Chips() {
  */
 function Filters({ id }: { id: string }) {
   const filters = useMapStore((s) => s.filters);
+  const selectArea = useMapStore((s) => s.selectArea);
+  const activeAreaId = useMapStore((s) => (s.selectedEntityType === 'area' ? s.selectedEntityId : null));
   const setFilters = useMapStore((s) => s.setFilters);
   const [stateQuery, setStateQuery] = useState('');
 
@@ -203,6 +203,29 @@ function Filters({ id }: { id: string }) {
 
   return (
     <div id={id} className="border-t border-line px-2 pb-2 pt-3">
+      <div role="group" aria-labelledby={`${id}-areas`} className="mb-3 border-b border-line pb-3">
+        <h4 id={`${id}-areas`} className={`px-2 pb-2 ${LABEL_SMALL}`}>
+          Areas
+        </h4>
+        <div className="flex flex-wrap gap-2 px-1">
+          {FOCUS_AREAS.map((area) => {
+            const chosen = area.id === activeAreaId;
+            return (
+              <button
+                key={area.id}
+                type="button"
+                aria-pressed={chosen}
+                onClick={() => selectArea(area.id)}
+                className={`map-row inline-flex items-center rounded-full px-3.5 text-[15px] transition-colors ${
+                  chosen ? 'bg-inverse-bg text-inverse-text' : 'border border-line-strong text-text-1 hover:bg-surface-hover'
+                }`}
+              >
+                {area.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <div role="group" aria-labelledby={`${id}-industry`}>
         <h4 id={`${id}-industry`} className={`px-2 pb-1 ${LABEL_SMALL}`}>
           Industry
@@ -325,7 +348,11 @@ export default function MapSearch() {
   // The introduction and any notice are said until the person does something.
   // Whatever they do first (a tap on the map, a key, the wheel) ends the
   // introduction for good in this browser.
-  const caption = notice ?? (introduce && bare ? INTRODUCTION : null);
+  // The field says what it is by its placeholder; nothing is written inside it but a notice.
+  void INTRODUCTION;
+  void introduce;
+  void bare;
+  const caption = notice ?? null;
   useEffect(() => {
     if (!caption) return;
     // A notice raised by this very click or key press must outlive it.
@@ -535,7 +562,7 @@ export default function MapSearch() {
 
   return (
     <div className="absolute left-4 right-4 top-4 z-40 sm:right-auto sm:w-[360px]" ref={rootRef}>
-      <div className="map-overlay map-search-box rounded-lg">
+      <div className="map-overlay map-search-box rounded-2xl shadow-raise">
         {/* The field */}
         <div className="flex items-center gap-1 py-[5px] pl-4 pr-1.5 [@media(pointer:coarse)]:py-[3px]">
           <Search className="mr-2 h-5 w-5 shrink-0 text-text-1" aria-hidden="true" />

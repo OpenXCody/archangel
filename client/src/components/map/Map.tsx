@@ -790,7 +790,7 @@ export default function Map({ onViewChange }: MapProps) {
       {/* Reset view and zoom */}
       {mapLoaded && (
         <div
-          className="absolute z-30 flex flex-col gap-2"
+          className="absolute z-30 flex flex-col gap-2 [@media(pointer:coarse)]:hidden"
           style={{ right: coveredRight + 12, bottom: coveredBottom + 16 }}
         >
           <button

@@ -622,10 +622,10 @@ export function addAppLayers(map: MapLibreMap, slots: BasemapSlots = {}): void {
       'fill-opacity': LOOKS.glow
         ? [
             'interpolate', ['linear'], ['zoom'],
-            3, 0.3,
-            6, ['case', areaSelected, 0.16, 0.13],
-            9, ['case', areaSelected, 0.1, 0.08],
-            13, ['case', areaSelected, 0.07, 0.05],
+            3, ['case', areaSelected, 0.3, 0],
+            6, ['case', areaSelected, 0.16, 0],
+            9, ['case', areaSelected, 0.1, 0],
+            13, ['case', areaSelected, 0.07, 0],
           ]
         : ['case', areaSelected, 0.06, 0],
     },
@@ -640,7 +640,7 @@ export function addAppLayers(map: MapLibreMap, slots: BasemapSlots = {}): void {
         'line-color': color.accent,
         'line-width': ['interpolate', ['linear'], ['zoom'], 3, 4, 8, 12, 13, 18],
         'line-blur': ['interpolate', ['linear'], ['zoom'], 3, 3, 8, 10, 13, 14],
-        'line-opacity': ['case', areaSelected, 0.42, 0.3],
+        'line-opacity': ['case', areaSelected, 0.42, 0],
       },
     }, beforeId);
   }
@@ -653,9 +653,9 @@ export function addAppLayers(map: MapLibreMap, slots: BasemapSlots = {}): void {
       ? {
           'line-color': color.accent,
           'line-width': ['interpolate', ['linear'], ['zoom'], 3, 1.2, 8, 2, 13, 2.6],
-          'line-opacity': 0.95,
+          'line-opacity': ['case', areaSelected, 0.95, 0],
         }
-      : { 'line-color': color.accent, 'line-width': ['case', areaSelected, 2, 1.5] },
+      : { 'line-color': color.accent, 'line-width': 2, 'line-opacity': ['case', areaSelected, 1, 0] },
   }, beforeId);
 
   // Density, far out, on the dark map: a soft glow where factories gather,
