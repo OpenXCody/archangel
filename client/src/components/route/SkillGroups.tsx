@@ -1,11 +1,10 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight } from '@/components/ui/icons';
-import { levelName } from '../../lib/stages';
 import { SkillMark } from '../account/SkillStatusButton';
 import { atlasSections } from '@shared/atlas';
 import { groupRoute } from '@shared/route';
-import { cn, focusRing, segmentClass, segmentedClass } from '@/lib/utils';
+import { cn, focusRing } from '@/lib/utils';
 import { useKept } from '../../lib/kept';
 import { SecondLine } from '../path/SkillTag';
 import { shareOf, type MarkStatus, type PlacedSkill, type SkillMarks } from '../path/model';
@@ -25,11 +24,6 @@ interface Opened {
 
 const CLOSED: Opened = { groups: {}, cards: {}, leftOut: false };
 
-/** The open cards, without those of these skills. */
-function without(cards: Record<string, boolean>, skills: readonly PlacedSkill[]): Record<string, boolean> {
-  const gone = new Set(skills.map((skill) => skill.id));
-  return Object.fromEntries(Object.entries(cards).filter(([skillId]) => !gone.has(skillId)));
-}
 
 interface SkillGroupsProps {
   /** The path's skills, in the route's order (the server's `routeOf`): never reordered here. */
@@ -88,105 +82,51 @@ export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named
       route.map((stop) =>
         stop.kind === 'section'
           ? { key: stop.key, name: stop.group.name, skills: [...stop.skills] }
-          : // A skill no taxonomy placed stands in a group of its own name.
-            { key: stop.key, name: stop.skill.name, skills: [stop.skill] }
+          : { key: stop.key, name: stop.skill.name, skills: [stop.skill] }
       ),
     [route]
   );
-  // The groups as the Atlas places them: Fundamentals, then each field the path reaches, in the wheel's order.
-  const sections = useMemo(() => atlasSections(groups), [groups]);
+  // The parts of the Atlas the path reaches (Fundamentals, then each field in the wheel's order). A part is the
+  // branch: its skills hang straight off it, its groups' order kept, so no group of one skill stands on its own.
+  const parts = useMemo(
+    () =>
+      atlasSections(groups).map((section) => ({
+        key: section.key ?? 'other',
+        name: section.name ?? 'Other',
+        skills: section.groups.flatMap((group) => group.skills),
+      })),
+    [groups]
+  );
   const ready = marks && !marks.pending ? marks : null;
   const share = ready ? shareOf(skills, ready) : null;
 
-  // What is open: every group when the page arrives, and as the person left it when they come Back to it.
-  // Every group arrives open (the owner's decision: a group holds one to three skills more often than not, and a
-  // page of closed groups shows the word "skills" and no skill). A skill's card arrives closed.
-  const arrives: Opened = { ...CLOSED, groups: Object.fromEntries(groups.map((group) => [group.key, true])) };
+  // Every part arrives open; going Back returns the page as it was left (`useKept`).
+  const arrives: Opened = { ...CLOSED, groups: Object.fromEntries(parts.map((part) => [part.key, true])) };
   const [opened, setOpened] = useKept<Opened>(`skills ${keepAs}`, arrives);
-  const allOpen = groups.every((group) => opened.groups[group.key]);
-  const toggleGroup = (group: Group) =>
-    setOpened((current) => {
-      const closing = Boolean(current.groups[group.key]);
-      return {
-        ...current,
-        groups: { ...current.groups, [group.key]: !closing },
-        // A group that closes closes the cards inside it, so it opens again as it arrived.
-        cards: closing ? without(current.cards, group.skills) : current.cards,
-      };
-    });
-  const toggleAll = () =>
-    setOpened((current) => ({
-      ...current,
-      groups: Object.fromEntries(groups.map((group) => [group.key, !allOpen])),
-      cards: allOpen ? {} : current.cards,
-    }));
-  const toggleSkill = (skillId: string) => setOpened((current) => ({ ...current, cards: { ...current.cards, [skillId]: !current.cards[skillId] } }));
+  const allOpen = parts.every((part) => opened.groups[part.key]);
+  const togglePart = (key: string) => setOpened((current) => ({ ...current, groups: { ...current.groups, [key]: !current.groups[key] } }));
+  const toggleAll = () => setOpened((current) => ({ ...current, groups: Object.fromEntries(parts.map((part) => [part.key, !allOpen])) }));
   const toggleLeftOut = () => setOpened((current) => ({ ...current, leftOut: !current.leftOut }));
 
-  // On a job: the posting's own skills first, the whole path a tap away.
-  const [onlyNamed, setOnlyNamed] = useState(Boolean(named && named.size > 0));
-  // Showing the posting's own, each would say "In this posting" again: the switch has said it.
-  const showing = (group: Group) =>
-    onlyNamed && named ? group.skills.filter((skill) => named.has(skill.id)).map((skill) => ({ ...skill, note: null })) : group.skills;
-
-  const groupBlock = (group: Group) => {
-    const shown = showing(group);
-    if (shown.length === 0) return null;
-    const index = groups.indexOf(group);
-    const isOpen = Boolean(opened.groups[group.key]);
-    const held = ready ? shareOf(group.skills, ready).held : 0;
-    const branchId = `${base}-group-${index}`;
-    // The trunk is lit down to the last skill opened, so the line runs to what was picked.
-    const lastOpen = shown.reduce((last, skill, i) => (opened.cards[skill.id] ? i : last), -1);
-    return (
-      <div key={group.key} className="branch-group" data-route-section={group.key} data-open={isOpen || undefined}>
-        <h3>
-          <button
-            type="button"
-            className={cn('branch-group-head', focusRing)}
-            aria-expanded={isOpen}
-            aria-controls={branchId}
-            onClick={() => toggleGroup(group)}
-          >
-            <span className="min-w-0 break-words">{group.name}</span>
-            <span className="shrink-0 text-[13px] font-normal tabular-nums text-text-3" data-group-figure>
-              {held > 0 ? `${held} of ${group.skills.length}` : group.skills.length}
-            </span>
-            {!isOpen && <ChevronDown aria-hidden="true" className="ml-auto h-4 w-4 shrink-0 text-text-3" />}
-          </button>
-        </h3>
-        {isOpen && (
-          <ul id={branchId} className="branch" aria-label={group.name}>
-            {shown.map((skill, i) => (
-              <SkillRow
-                key={skill.id}
-                skill={skill}
-                status={ready ? ready.statusOf(skill.id) : null}
-                open={Boolean(opened.cards[skill.id])}
-                lit={i < lastOpen}
-                detailId={`${base}-skill-${skill.id}`}
-                onToggle={() => toggleSkill(skill.id)}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
-    );
-  };
+  // On a job: the posting's own skills, and the career's whole path one press away at the foot of the list.
+  const hasNamed = Boolean(named && named.size > 0);
+  const [onlyNamed, setOnlyNamed] = useState(hasNamed);
+  const showing = (list: PlacedSkill[]) =>
+    onlyNamed && named ? list.filter((skill) => named.has(skill.id)).map((skill) => ({ ...skill, note: null })) : list;
 
   return (
     <section id="skills" aria-labelledby={headingId} className="mt-3 min-w-0 scroll-mt-20 overflow-clip rounded-2xl bg-surface shadow-raise" data-skills-section>
       {before}
       <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
         <h2 id={headingId} className="text-[15px] font-medium text-text-3">
-          Skills <span className="tabular-nums">· {skills.length}</span>
-          {share && share.held > 0 && (
+          {onlyNamed ? 'Skills in this posting' : 'Skills'} <span className="tabular-nums">· {onlyNamed && named ? named.size : skills.length}</span>
+          {share && share.held > 0 && !onlyNamed && (
             <span className="ml-2 text-sm font-normal tabular-nums text-text-3" data-held-count>
               {share.held} of {share.total} held
             </span>
           )}
         </h2>
-        {groups.length > 1 && (
+        {parts.length > 1 && (
           <button
             type="button"
             aria-expanded={allOpen}
@@ -198,29 +138,31 @@ export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named
           </button>
         )}
       </div>
-      {named && named.size > 0 && (
-        <div className={cn(segmentedClass, 'mx-4 mt-2 flex sm:mx-5')} role="group" aria-label="Which skills">
-          {[true, false].map((only) => (
-            <button
-              key={String(only)}
-              type="button"
-              aria-pressed={onlyNamed === only}
-              onClick={() => setOnlyNamed(only)}
-              className={cn(segmentClass, 'flex-1')}
-            >
-              {only ? `In this posting · ${named.size}` : `All ${skills.length}`}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="min-w-0 px-4 pb-4 sm:px-5" data-skill-groups="" data-skill-tree="">
-        {sections.map((section) => {
-          const blocks = section.groups.map((group) => groupBlock(group)).filter(Boolean);
-          if (blocks.length === 0) return null;
+      <div className="min-w-0 px-4 pb-3 sm:px-5" data-skill-groups="" data-skill-tree="">
+        {parts.map((part, index) => {
+          const shown = showing(part.skills);
+          if (shown.length === 0) return null;
+          const isOpen = Boolean(opened.groups[part.key]);
+          const branchId = `${base}-part-${index}`;
+          const held = ready ? shareOf(part.skills, ready).held : 0;
           return (
-            <div key={section.key ?? 'unplaced'} data-atlas-section={section.key ?? undefined}>
-              {section.name !== null && <p className="branch-part">{section.name}</p>}
-              {blocks}
+            <div key={part.key} className="branch-group" data-atlas-section={part.key} data-open={isOpen || undefined}>
+              <h3>
+                <button type="button" className={cn('branch-group-head', focusRing)} aria-expanded={isOpen} aria-controls={branchId} onClick={() => togglePart(part.key)}>
+                  <span className="min-w-0 break-words">{part.name}</span>
+                  <span className="shrink-0 text-[13px] font-normal tabular-nums text-text-3" data-group-figure>
+                    {held > 0 && !onlyNamed ? `${held} of ${part.skills.length}` : shown.length}
+                  </span>
+                  <ChevronDown aria-hidden="true" className={cn('ml-auto h-4 w-4 shrink-0 text-text-3 transition-transform', isOpen && 'rotate-180')} />
+                </button>
+              </h3>
+              {isOpen && (
+                <ul id={branchId} className="branch" aria-label={part.name}>
+                  {shown.map((skill) => (
+                    <SkillRow key={skill.id} skill={skill} status={ready ? ready.statusOf(skill.id) : null} />
+                  ))}
+                </ul>
+              )}
             </div>
           );
         })}
@@ -230,7 +172,7 @@ export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named
               <button type="button" className={cn('branch-group-head', focusRing)} aria-expanded={opened.leftOut} aria-controls={`${base}-left-out`} onClick={toggleLeftOut}>
                 <span className="min-w-0">Left out of the standard</span>
                 <span className="shrink-0 text-[13px] font-normal tabular-nums text-text-3">{leftOut.length}</span>
-                {!opened.leftOut && <ChevronDown aria-hidden="true" className="ml-auto h-4 w-4 shrink-0 text-text-3" />}
+                <ChevronDown aria-hidden="true" className={cn('ml-auto h-4 w-4 shrink-0 text-text-3 transition-transform', opened.leftOut && 'rotate-180')} />
               </button>
             </h3>
             {opened.leftOut && (
@@ -241,6 +183,17 @@ export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named
           </div>
         )}
       </div>
+      {hasNamed && (
+        <button
+          type="button"
+          onClick={() => setOnlyNamed((only) => !only)}
+          className={cn('flex min-h-12 w-full items-center justify-center gap-1 border-t border-line px-4 text-sm font-medium text-text-1 transition-colors hover:bg-surface-hover', focusRing)}
+          data-skills-scope=""
+        >
+          {onlyNamed ? `All ${skills.length} skills of the career` : `Only the ${named?.size} in this posting`}
+          <ChevronDown aria-hidden="true" className={cn('h-4 w-4 text-text-3', !onlyNamed && 'rotate-180')} />
+        </button>
+      )}
     </section>
   );
 }
@@ -249,38 +202,14 @@ export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named
 const SAID: Record<MarkStatus, string> = { held: ', held', learning: ', learning', none: ', not held' };
 
 /**
- * One skill, hung off its group's trunk by a rounded elbow: its name, the seeker's mark after it where they hold it
- * or are learning it, and its second line (a company's tools, "Added", "In this posting"). Pressed, its elbow lights
- * and what it is opens straight under it, with no frame.
+ * One skill, hung off its part's trunk by a rounded elbow: its name, the seeker's mark after it where they hold it
+ * or are learning it, and its second line (a company's tools, "Added", "In this posting"). It opens the skill's page.
  */
-function SkillRow({
-  skill,
-  status,
-  open,
-  lit,
-  detailId,
-  onToggle,
-}: {
-  skill: PlacedSkill;
-  status: MarkStatus | null;
-  open: boolean;
-  /** The trunk beside this row is lit: a skill further down is open. */
-  lit: boolean;
-  detailId: string;
-  onToggle: () => void;
-}) {
-  const level = levelName(skill.level);
+function SkillRow({ skill, status }: { skill: PlacedSkill; status: MarkStatus | null }) {
   return (
-    <li
-      className="branch-item"
-      data-skill-tag={skill.id}
-      data-status={status ?? undefined}
-      data-added={skill.added || undefined}
-      data-chosen={open || undefined}
-      data-lit={lit || undefined}
-    >
-      <button type="button" className={cn('branch-skill', focusRing)} aria-expanded={open} aria-controls={detailId} onClick={onToggle}>
-        <span className="min-w-0">
+    <li className="branch-item" data-skill-tag={skill.id} data-status={status ?? undefined} data-added={skill.added || undefined}>
+      <Link to={`/skills/${skill.id}`} className={cn('branch-skill', focusRing)}>
+        <span className="min-w-0 flex-1">
           <span className="inline-flex flex-wrap items-center gap-x-2 [overflow-wrap:anywhere]">
             {skill.name}
             {status && status !== 'none' && <SkillMark status={status} />}
@@ -288,28 +217,8 @@ function SkillRow({
           </span>
           <SecondLine skill={skill} />
         </span>
-      </button>
-      {open && (
-        <div id={detailId} className="branch-detail" data-skill-preview={skill.id}>
-          {skill.description && <p data-preview-description="">{skill.description}</p>}
-          {skill.howLearned && (
-            <>
-              <p className="mt-2 text-[12px] font-medium text-text-3">How it is learned</p>
-              <p data-preview-learned="">{skill.howLearned}</p>
-            </>
-          )}
-          {level && (
-            <p className="mt-2 text-[12px] text-text-3" data-preview-level>
-              {level}
-            </p>
-          )}
-          <Link to={`/skills/${skill.id}`} className={cn('mt-2 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-text-1 underline decoration-line-strong underline-offset-4 hover:decoration-text-1', focusRing)} data-preview-open="">
-            <span className="sr-only">{skill.name}: </span>
-            Skill page
-            <ChevronRight aria-hidden="true" className="h-4 w-4 text-text-2" />
-          </Link>
-        </div>
-      )}
+        <ChevronRight aria-hidden="true" className="ml-2 h-4 w-4 shrink-0 text-text-3" />
+      </Link>
     </li>
   );
 }
