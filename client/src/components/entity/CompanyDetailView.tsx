@@ -8,7 +8,7 @@ import { versionLine } from '../../lib/versions';
 import { TOOL_KIND_WORD, toolPath } from '../../lib/tools';
 import CompanyLogo from '../CompanyLogo';
 import { CompanyFamily, ownCareerLine, placeOf } from './RecordFacts';
-import { DetailsSection, Figures, StatusPill, TagChips, figureOf } from '../layout/Facts';
+import { Figures, StatusPill, TagChips, figureOf } from '../layout/Facts';
 import { companyTagPool } from '@shared/tags';
 import { cityState, stateName } from '../../lib/places';
 import {
@@ -132,7 +132,24 @@ export default function CompanyDetailView({ data, head }: { data: CompanyDetail;
             service && serviceCareers.length > 0 ? { value: serviceCareers.length.toLocaleString('en-US'), label: 'Careers', to: '#occupations' } : null,
             figureOf(only ? only.workforceSize : data.totalWorkforce) ? { value: figureOf(only ? only.workforceSize : data.totalWorkforce), label: 'People' } : null,
             (data.openJobCount ?? 0) > 0 ? { value: (data.openJobCount ?? 0).toLocaleString('en-US'), label: 'Open jobs', to: '#jobs' } : null,
-            plants.length > 1 ? { value: plants.length.toLocaleString('en-US'), label: 'Factories', to: '#factories' } : null,
+            plants.length > 1 ? { value: plants.length.toLocaleString('en-US'), label: 'Factories', to: '#factories' } : plants.length === 1 ? { value: '1', label: 'Factory' } : null,
+          ]}
+          // What a person looks up, in the same card as the figures: no card of details of its own.
+          facts={[
+            [
+              'Part of',
+              parent ? (
+                <Link to={`/companies/${parent.slug ?? parent.id}`} className={factLinkClass}>
+                  {formatCompanyName(parent.name)}
+                </Link>
+              ) : null,
+            ],
+            // Headquarters goes unsaid where it is the town already under the name.
+            ['Headquarters', headquarters && !(only && placeOf(headquarters).startsWith(only.city ?? '\u0000')) ? placeOf(headquarters) : null],
+            ['Products', only?.products ?? null],
+            ['Address', only && onlyStreet ? [onlyStreet, cityState(only.city, only.state)].filter(Boolean).join(', ') : null],
+            ['Opened', only?.openedYear ? String(only.openedYear) : null],
+            ['States', !only && byState.length > 1 ? byState.slice(0, 4).map((state) => `${state.name} ${state.count}`).join(' · ') + (byState.length > 4 ? ` · ${byState.length - 4} more` : '') : null],
           ]}
         />
       </DetailHeader>
@@ -231,24 +248,6 @@ export default function CompanyDetailView({ data, head }: { data: CompanyDetail;
         </DetailSection>
       )}
 
-      {/* Details last: what a person looks up, not why they came. */}
-      <DetailsSection
-        rows={[
-          [
-            'Part of',
-            parent ? (
-              <Link to={`/companies/${parent.slug ?? parent.id}`} className={factLinkClass}>
-                {formatCompanyName(parent.name)}
-              </Link>
-            ) : null,
-          ],
-          ['Headquarters', headquarters ? placeOf(headquarters) : null],
-          ['Address', only && onlyStreet ? [onlyStreet, cityState(only.city, only.state)].filter(Boolean).join(', ') : null],
-          ['Products', only?.products ?? null],
-          ['Opened', only?.openedYear ? String(only.openedYear) : null],
-          ['States', !only && byState.length > 1 ? byState.slice(0, 4).map((state) => `${state.name} ${state.count}`).join(' · ') + (byState.length > 4 ? ` · ${byState.length - 4} more` : '') : null],
-        ]}
-      />
     </>
   );
 }

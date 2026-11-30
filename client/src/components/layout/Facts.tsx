@@ -44,14 +44,23 @@ export interface Figure {
 }
 
 /** At most three figures, side by side under a hairline, at the foot of the heading card. */
-export function Figures({ figures, className }: { figures: (Figure | null | false | undefined)[]; className?: string }) {
+export function Figures({
+  figures,
+  facts = [],
+  className,
+}: {
+  figures: (Figure | null | false | undefined)[];
+  /** Facts said in words (what it makes, its address), each a full row under the figures, its label beneath it. */
+  facts?: [string, ReactNode][];
+  className?: string;
+}) {
   const shown = figures.filter((figure): figure is Figure => Boolean(figure)).slice(0, 3);
-  if (shown.length === 0) return null;
+  const said = facts.filter(([, value]) => value !== null && value !== undefined && value !== '' && value !== false);
+  if (shown.length === 0 && said.length === 0) return null;
   return (
-    <div
-      className={cn('-mx-4 -mb-4 mt-4 grid border-t border-line sm:-mx-5 sm:-mb-5', shown.length === 1 ? 'grid-cols-1' : shown.length === 2 ? 'grid-cols-2' : 'grid-cols-3', className)}
-      data-figures
-    >
+    <div className={cn('-mx-4 -mb-4 mt-4 border-t border-line sm:-mx-5 sm:-mb-5', className)} data-figures>
+      {shown.length > 0 && (
+    <div className={cn('grid', shown.length === 1 ? 'grid-cols-1' : shown.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>
       {shown.map((figure, index) => {
         const body = (
           <>
@@ -75,6 +84,14 @@ export function Figures({ figures, className }: { figures: (Figure | null | fals
           </Link>
         );
       })}
+    </div>
+      )}
+      {said.map(([label, value], index) => (
+        <div key={label} className={cn('min-w-0 px-4 py-3 sm:px-5', (index > 0 || shown.length > 0) && 'border-t border-line')} data-fact={label.toLowerCase()}>
+          <div className="break-words text-base leading-snug text-text-1">{value}</div>
+          <div className="mt-0.5 text-[13px] leading-4 text-text-3">{label}</div>
+        </div>
+      ))}
     </div>
   );
 }
