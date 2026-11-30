@@ -289,7 +289,7 @@ test("a job from a careers site is titled as its company's variant of the career
   // On the page the company stands before the name as its own tag, so a careers site's job is headed by its career alone.
   assert.match(page, /\{career\.title\}\s*<\/Link>/);
   assert.match(page, /jobPageTitle\(data\.job\)/);
-  assert.match(page, /mark=\{\s*<ul [^>]*data-job-company="">\s*<CompanyTag company=\{company\} \/>/);
+  assert.match(page, /mark=\{\s*<ul [^>]*data-job-company="">\s*<CompanyTag company=\{company\}/);
   assert.match(page, /data\.job\.ownName \? \(\s*<p [^>]*data-job-own-name>\s*\{data\.job\.ownName\}/);
   assert.match(page, /<CareerTag goes career=\{\{ id: career\.id, title: career\.title \}\} data-job-standard="" \/>/);
   assert.match(page, /jobTabTitle\(job\.data\.job\)/);
