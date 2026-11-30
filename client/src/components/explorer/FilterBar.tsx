@@ -3,6 +3,7 @@ import { ChevronDown } from '@/components/ui/icons';
 import { US_STATES, type StateCode } from '@shared/states';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
 import { industryLabel } from '@shared/industry';
+import { TAGS, tagBySlug } from '@shared/tags';
 import { SERVICES, serviceShortName, type ServiceKey } from '@shared/military';
 import { SegmentedChoice } from '../account/parts';
 import { cn, focusRing } from '@/lib/utils';
@@ -87,8 +88,6 @@ interface FilterBarProps {
   onSortChange: (value: string) => void;
   filters: FilterState;
   onFilterChange: (filters: FilterState) => void;
-  /** Industries to offer, by the name a factory carries; shown by their short names. */
-  industries?: string[];
   /** Skills: the domains to offer, each with its groups. Careers: the domains that are some career's home. */
   domains?: DomainChoice[];
   /** Leads the bar (the Skills list's switch to the Atlas). On a phone it shares the first line with the sort, and the filters follow. */
@@ -160,19 +159,17 @@ export default function FilterBar({
   onSortChange,
   filters,
   onFilterChange,
-  industries = [],
   domains = [],
   leading,
 }: FilterBarProps) {
   const sortOptions = SORT_OPTIONS[activeTab];
   const stateOptions = useMemo(() => US_STATES.map((s) => ({ value: s.code as string, label: s.name as string })), []);
-  // A value arriving by link may not be in the fetched list: keep it choosable.
-  const withCurrent = (values: string[], current: string | undefined, label: (value: string) => string = (value) => value) =>
-    (current && !values.includes(current) ? [...values, current] : values)
-      .map((value) => ({ value, label: label(value) }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  // An industry is offered, and reads once chosen, by its short name ("Food", not "Food Manufacturing").
-  const industryOptions = useMemo(() => withCurrent(industries, filters.industry, industryLabel), [industries, filters.industry]);
+  // An industry is a tag, offered in the tags' order. One of the 21 an old link names stays choosable by its short name.
+  const industryOptions = useMemo(() => {
+    const tags = TAGS.filter((tag) => tag.slug !== 'other').map((tag) => ({ value: tag.slug, label: tag.name }));
+    const current = filters.industry;
+    return current && !tagBySlug(current) ? [...tags, { value: current, label: industryLabel(current) }] : tags;
+  }, [filters.industry]);
   // Domains and groups keep the taxonomy's order. A group is offered once its domain is chosen.
   const domainOptions = useMemo(() => domains.map((domain) => ({ value: domain.slug, label: domain.name })), [domains]);
   const groupOptions = useMemo(

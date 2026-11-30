@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Company, Factory, Occupation, Skill } from '../../lib/api';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
-import { shownIndustry } from '@shared/industry';
+import { factoryTags, tagLabel } from '@shared/tags';
 import { kindLine } from '@shared/military';
 import { Skeleton } from '@/components/ui/skeleton';
 import CompanyLogo from '../CompanyLogo';
@@ -24,6 +24,9 @@ import { recordQuery } from '../../lib/queries';
  */
 
 export type BrowseEntity = Company | Factory | Occupation | Skill;
+
+/** What it makes, as its tags: two at most, joined. */
+const tagsLine = (refs: ReturnType<typeof factoryTags>): string | null => refs.slice(0, 2).map(tagLabel).join(' · ') || null;
 
 const count = (n: number | null | undefined, one: string, many: string): string | null => (n ? plural(n, one, many) : null);
 
@@ -80,8 +83,8 @@ function CompanyRow({ data, onMouseEnter }: Props<Company>) {
       to={`/companies/${data.slug ?? data.id}`}
       name={name}
       leading={<CompanyLogo name={name} domain={data.domain} size={32} />}
-      // The industry most of its factories are in, when they carry one.
-      facts={[companyFigure({ people: data.people, openJobs: data.openJobCount, factories: data.factoryCount }), shownIndustry(data.industry)]}
+      // What it makes: its tags (its own, checked by hand, else its leading industry's).
+      facts={[companyFigure({ people: data.people, openJobs: data.openJobCount, factories: data.factoryCount }), tagsLine(factoryTags({ subsector: data.industry, companyName: data.name }))]}
       onMouseEnter={onMouseEnter}
     />
   );
@@ -100,7 +103,7 @@ function FactoryRow({ data, onMouseEnter }: Props<Factory>) {
       to={`/factories/${data.id}`}
       name={name}
       factsLeading={company && data.companyDomain ? <CompanyLogo name={company} domain={data.companyDomain} size={20} className="rounded" /> : null}
-      facts={[named ? null : company, place]}
+      facts={[named ? null : company, place, tagsLine(factoryTags({ naics: data.naics, subsector: data.industry, companyName: data.companyName }))]}
       factsEnd={data.workforceSize ? `${data.workforceSize.toLocaleString()} people` : null}
       onMouseEnter={onMouseEnter}
     />

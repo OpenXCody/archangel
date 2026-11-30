@@ -12,6 +12,7 @@ import { answerRefusal, changeRecord, recordAdded, removeRecord } from '../lib/r
 import { rowsOf } from '../lib/rows.js';
 import { sourcesOf } from '../lib/sources.js';
 import { ownCareers } from '../lib/careers.js';
+import { factoryUnderTag, filterTag } from '../lib/tags.js';
 import { adminSetFacts } from '../lib/provenance.js';
 import { refuseDeleteWithJobs } from '../lib/writes.js';
 
@@ -51,7 +52,11 @@ router.get('/', async (req: Request, res: Response) => {
       conditions.push(eq(factories.companyId, company as string));
     }
 
-    if (industry) {
+    const tag = filterTag(industry);
+    if (tag) {
+      // A tag (`?industry=aircraft`): the factory's own, read as `factoryTags` reads it (server/lib/tags.ts).
+      conditions.push(factoryUnderTag('factories', tag));
+    } else if (industry) {
       // A factory's industry is its NAICS description; older rows carry it as a specialization.
       conditions.push(or(eq(factories.primaryNaicsDescription, industry as string), eq(factories.specialization, industry as string)));
     }
@@ -89,6 +94,7 @@ router.get('/', async (req: Request, res: Response) => {
         companyDomain: sql<string | null>`(SELECT domain FROM companies WHERE companies.id = factories.company_id)`,
         specialization: factories.specialization,
         industry: factories.primaryNaicsDescription,
+        naics: factories.naics,
         city: factories.city,
         description: factories.description,
         latitude: factories.latitude,

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { packPins, unpackPins, type PinSource } from '../../shared/pins.js';
-import { industryLabel, everydayIndustry } from '../../shared/industry.js';
+import { industryLabel } from '../../shared/industry.js';
 import { formatCompanyName, formatFactoryName } from '../../shared/displayName.js';
 import { milesBetween, focusArea, FOCUS_AREAS } from '../../shared/scope.js';
 import { pageLimit, pageOffset } from '../../server/lib/paging.js';
@@ -51,14 +51,8 @@ test('a row without usable coordinates is left off the map', () => {
 });
 
 test('industries are said in plain words, the same everywhere', () => {
-  assert.equal(industryLabel('Fabricated Metal Product Manufacturing'), 'Metal parts');
-  assert.equal(industryLabel('Nonmetallic Mineral Product Manufacturing'), 'Glass and cement');
-  // A factory's own code says what it makes in everyday words; without one, its subsector's short name.
-  assert.equal(everydayIndustry('336411', 'Transportation Equipment Manufacturing'), 'Aerospace');
-  assert.equal(everydayIndustry('336111', 'Transportation Equipment Manufacturing'), 'Automotive');
-  assert.equal(everydayIndustry('334413', 'Computer and Electronic Product Manufacturing'), 'Semiconductors');
-  assert.equal(everydayIndustry(null, 'Transportation Equipment Manufacturing'), 'Vehicles and aerospace');
-  assert.equal(everydayIndustry(null, 'Widget Manufacturing'), null);
+  assert.equal(industryLabel('Fabricated Metal Product Manufacturing'), 'Fabricated metal products');
+  assert.equal(industryLabel('Nonmetallic Mineral Product Manufacturing'), 'Glass, cement and minerals');
   assert.equal(industryLabel('Textile Mills'), 'Textile mills');
   assert.equal(industryLabel('Widget Manufacturing'), 'Widget', 'an unknown subsector loses only its last word');
   assert.equal(industryLabel('Aerospace & Defense'), 'Aerospace & Defense');

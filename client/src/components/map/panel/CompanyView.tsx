@@ -4,7 +4,7 @@ import { useMapStore } from '../../../stores/mapStore';
 import { cityState } from '../../../lib/places';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
 import CompanyLogo from '../../CompanyLogo';
-import { leadingIndustry, shownIndustry } from '@shared/industry';
+import { companyTagPool, factoryTags, tagLabel } from '@shared/tags';
 import { Heading, Section, JobRows, CareerRows, More, RowList, NodeRow, PageLinks, ListLink, Figures, SECONDARY_BUTTON, ownCareerLine } from './parts';
 
 export default function CompanyView({ company }: { company: CompanyDetail }) {
@@ -28,7 +28,7 @@ export default function CompanyView({ company }: { company: CompanyDetail }) {
         title={name}
         logo={<CompanyLogo name={name} domain={company.domain} size={44} />}
         // The industry most of its factories are in.
-        subtitle={shownIndustry(leadingIndustry(plants.map((plant) => plant.industry))) ?? undefined}
+        subtitle={companyTagPool(plants.map((plant) => ({ naics: plant.naics, subsector: plant.industry, companyName: company.name }))).slice(0, 2).map(tagLabel).join(' · ') || undefined}
       />
       {/* The way on, at the top, named for where it goes; what the company is, with it. */}
       <PageLinks links={[{ to: `/companies/${company.slug || company.id}`, label: 'Company page' }]} />
@@ -67,7 +67,7 @@ export default function CompanyView({ company }: { company: CompanyDetail }) {
                 key={plant.id}
                 icon={Factory}
                 title={formatFactoryName(plant.name)}
-                subtitle={[cityState(plant.city, plant.state), shownIndustry(plant.industry)].filter(Boolean).join(' · ') || undefined}
+                subtitle={[cityState(plant.city, plant.state), factoryTags({ naics: plant.naics, subsector: plant.industry, companyName: company.name }).slice(0, 1).map(tagLabel)[0]].filter(Boolean).join(' · ') || undefined}
                 onPress={() => {
                   selectFactory(plant.id);
                   if (plant.latitude && plant.longitude) {

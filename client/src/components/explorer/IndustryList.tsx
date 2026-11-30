@@ -3,7 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { industriesApi, type IndustryList as Industries } from '../../lib/api';
 import { industryLabel } from '@shared/industry';
-import { cn } from '@/lib/utils';
+import { cn, focusRing } from '@/lib/utils';
+import { ChevronRight } from '@/components/ui/icons';
+import { TAGS } from '@shared/tags';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, detailActionClass } from '../layout/Page';
 import { LoadError } from '../account/parts';
@@ -75,7 +77,40 @@ function Loading() {
  * the address (?state=TX, ?area=austin). Above the list: manufacturing as a
  * whole in that place.
  */
+/**
+ * The Industries tab: the tags, each with what puts a factory under it and its sub-tags, each opening the map
+ * narrowed to it. The 21 official subsectors and their figures (`OfficialIndustries`) stay reachable at their own
+ * addresses (/industries/<slug>), and are listed no longer here.
+ */
 export default function IndustryList() {
+  useEffect(() => {
+    document.title = 'Industries · Archangel';
+  }, []);
+  return (
+    <ul className="mt-2 max-w-3xl overflow-hidden rounded-2xl bg-surface shadow-raise sm:mt-4" data-industries-view>
+      {TAGS.filter((tag) => tag.slug !== 'other').map((tag) => (
+        <li key={tag.slug} className="border-t border-line first:border-t-0">
+          <Link
+            to={`/map?industry=${encodeURIComponent(tag.slug)}`}
+            className={cn('flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-surface-hover sm:px-5', focusRing)}
+            data-tag={tag.slug}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-medium text-text-1">{tag.name}</span>
+              <span className="mt-0.5 block text-sm leading-snug text-text-2">{tag.definition}</span>
+              {tag.subs.length > 0 && (
+                <span className="mt-1.5 block text-[13px] leading-snug text-text-3">{tag.subs.map((sub) => sub.name).join(' · ')}</span>
+              )}
+            </span>
+            <ChevronRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-text-3" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function OfficialIndustries() {
   const [params] = useSearchParams();
   const place = readPlace(params);
   const where = placeQuery(place);

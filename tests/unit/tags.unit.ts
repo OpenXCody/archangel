@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { INDUSTRIES } from '../../shared/industry.js';
+import { filterTag, tagCaseSql, tagCodeCases } from '../../server/lib/tags.js';
 import { COMPANY_TAGS, TAGS, TAG_BY_CODE, TAG_BY_SUBSECTOR, factoryTags, companyTagPool, tagBySlug, tagLabel, type TagRef } from '../../shared/tags.js';
 
 /*
@@ -94,4 +95,26 @@ test("a company's tags are its factories', the most common first", () => {
     { naics: '336414', companyName: 'X' },
   ]);
   assert.deepEqual(labels(pool), ['Aircraft', 'Space']);
+});
+
+test("the server's SQL reads a factory's code as TAG_BY_CODE does: every prefix, longest first", () => {
+  const sqlText = tagCaseSql('f.naics');
+  const whens = [...sqlText.matchAll(/WHEN f\.naics LIKE '(\d+)%' THEN '([a-z-]+)'/g)].map((m) => [m[1], m[2]]);
+  // Every prefix of the table, with its tag, and nothing else.
+  assert.deepEqual(
+    [...whens].sort((a, b) => a[0].localeCompare(b[0])),
+    TAG_BY_CODE.map(([prefix, ref]) => [prefix, ref.tag]).sort((a, b) => a[0].localeCompare(b[0]))
+  );
+  assert.deepEqual(whens, tagCodeCases());
+  // Longest first, so the first WHEN that matches is the longest prefix, as `factoryTags` picks it.
+  for (let i = 1; i < whens.length; i++) assert.ok(whens[i - 1][0].length >= whens[i][0].length, `${whens[i - 1][0]} before ${whens[i][0]}`);
+  for (const [prefix] of TAG_BY_CODE) {
+    const code = prefix.padEnd(6, '9');
+    const first = whens.find(([p]) => code.startsWith(p));
+    assert.equal(first?.[1], factoryTags({ naics: code })[0]?.tag, code);
+  }
+  // A filter takes a tag's slug, never "Other", and nothing else.
+  assert.equal(filterTag('aircraft'), 'aircraft');
+  assert.equal(filterTag('other'), null);
+  assert.equal(filterTag('Transportation Equipment Manufacturing'), null);
 });

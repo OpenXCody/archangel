@@ -19,7 +19,7 @@ export interface RelatedFactory {
   specialization: string | null;
   /** What the site makes, from its industry classification. */
   industry?: string | null;
-  /** Its own NAICS code, where it means one industry: what it makes, in everyday words (`everydayIndustry`). */
+  /** Its own NAICS code, where it means one industry: what it makes, read as its tags (`factoryTags` in `shared/tags.ts`). */
   naics?: string | null;
   city?: string | null;
   state: string | null;
@@ -345,7 +345,7 @@ export interface Factory {
   state: string | null;
   /** What the site makes, from its industry classification. */
   industry?: string | null;
-  /** Its own NAICS code, where it means one industry: what it makes, in everyday words (`everydayIndustry`). */
+  /** Its own NAICS code, where it means one industry: what it makes, read as its tags (`factoryTags` in `shared/tags.ts`). */
   naics?: string | null;
   /** People working at the site, when a source says how many. */
   workforceSize: number | null;

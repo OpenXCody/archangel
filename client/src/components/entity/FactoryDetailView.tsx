@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type FactoryDetail } from '../../lib/api';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
-import { everydayIndustry, industryLabel, industryPath } from '@shared/industry';
+import { industryPath } from '@shared/industry';
 import { versionPath } from '@shared/versions';
 import CompanyLogo from '../CompanyLogo';
 import { ownCareerLine } from './RecordFacts';
@@ -16,7 +16,7 @@ import {
   ShowAll,
 } from '../layout/Page';
 import { DetailsSection, Figures, StatusPill, TagChips, figureOf } from '../layout/Facts';
-import { factoryTags } from '@shared/tags';
+import { factoryTags, tagLabel } from '@shared/tags';
 import { CompanyTag, RecordTags } from '../layout/RecordTag';
 import { type Head, streetAddress, factLinkClass, MapHero, OpenJobsSection, CAREERS_SHOWN } from './parts';
 
@@ -36,7 +36,9 @@ export default function FactoryDetailView({ data, head }: { data: FactoryDetail;
   const company = data.company;
   const companyName = company ? formatCompanyName(company.name) : null;
   const place = cityState(data.city, data.state);
-  const industry = everydayIndustry(data.naics, data.industry) ?? (data.industry ? industryLabel(data.industry) : data.specialization);
+  // What it makes: its first tag, or nothing.
+  const firstTag = factoryTags({ naics: data.naics, subsector: data.industry, companyName: data.company?.name })[0];
+  const industry = firstTag ? tagLabel(firstTag) : null;
   // The factory's industry is a page of its own, for the factory's state.
   const industryPage = industryPath(data.industry, { state: data.state });
   const underConstruction = data.status === 'under construction';

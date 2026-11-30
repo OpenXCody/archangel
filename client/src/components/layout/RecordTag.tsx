@@ -68,7 +68,7 @@ export function RecordTags({ children, className, ...rest }: { children: ReactNo
 }
 
 /** A company, by its mark and name. */
-export function CompanyTag({ company, ...rest }: { company: { id: string; slug?: string | null; name: string; domain?: string | null } } & Record<`data-${string}`, string | undefined>) {
+export function CompanyTag({ company, className, ...rest }: { company: { id: string; slug?: string | null; name: string; domain?: string | null }; className?: string } & Record<`data-${string}`, string | undefined>) {
   const name = formatCompanyName(company.name);
   return (
     <RecordTag
@@ -77,6 +77,7 @@ export function CompanyTag({ company, ...rest }: { company: { id: string; slug?:
       lead={<CompanyLogo name={name} domain={company.domain} size={26} />}
       name={name}
       trail={<ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-text-3" />}
+      className={className}
       {...rest}
     />
   );
@@ -87,7 +88,7 @@ export function CompanyTag({ company, ...rest }: { company: { id: string; slug?:
  * the factory is then named without the company a second time ("Des Moines Works · Ankeny, IA"), and by its place
  * alone where its name says nothing more than the company and the town ("Bastrop, TX").
  */
-export function FactoryTag({ factory, beside }: { factory: { id: string; name: string; city?: string | null; state?: string | null }; beside?: string | null }) {
+export function FactoryTag({ factory, beside, className, trail }: { factory: { id: string; name: string; city?: string | null; state?: string | null }; beside?: string | null; className?: string; trail?: ReactNode }) {
   const place = cityState(factory.city, factory.state);
   const name = beside ? factoryNameBesideCompany(factory, beside) : formatFactoryName(factory.name);
   // A factory named for its town alone says the town once.
@@ -99,6 +100,8 @@ export function FactoryTag({ factory, beside }: { factory: { id: string; name: s
       // With no town on record there is only the name to go by.
       name={said ?? (factory.city?.trim() ? place : formatFactoryName(factory.name))}
       detail={said && place ? place : undefined}
+      className={className}
+      trail={trail}
     />
   );
 }

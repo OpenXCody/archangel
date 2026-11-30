@@ -5,14 +5,13 @@ import {
   type ExploreArea,
   type ExploreCareer,
   type ExploreEmployer,
-  type ExploreIndustry,
   type ExploreOverview as Overview,
   type ExploreSkillDomain,
   type ExploreState,
 } from '../../lib/api';
 import { formatCompanyName } from '@shared/displayName';
 import { FOCUS_AREAS } from '@shared/scope';
-import { industryLabel, shownIndustry } from '@shared/industry';
+import { factoryTags, tagLabel, TAGS } from '@shared/tags';
 import { cn, companyFigure, focusRing, plural } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, PageSection } from '../layout/Page';
@@ -44,7 +43,7 @@ function TextLink({ to, children }: { to: string; children: ReactNode }) {
     <Link
       to={to}
       className={cn(
-        'inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full bg-surface py-1 pl-3.5 pr-2.5 text-sm text-text-1 shadow-raise transition-colors hover:bg-surface-hover [@media(pointer:coarse)]:min-h-11',
+        'inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg bg-surface py-1 pl-3 pr-2.5 text-sm text-text-1 shadow-raise transition-colors hover:bg-surface-hover [@media(pointer:coarse)]:min-h-11',
         focusRing
       )}
     >
@@ -60,8 +59,8 @@ function TextLink({ to, children }: { to: string; children: ReactNode }) {
 
 function CompanyTile({ company, className }: { company: ExploreEmployer; className?: string }) {
   const name = formatCompanyName(company.name);
-  // The industry most of its factories are in.
-  const industry = shownIndustry(company.industry);
+  // What it makes: its tags (its own, checked by hand, else its leading industry's), two at most.
+  const industry = factoryTags({ subsector: company.industry, companyName: company.name }).slice(0, 2).map(tagLabel).join(' · ') || null;
   return (
     <Link to={`/companies/${company.slug ?? company.id}`} className={cn(TILE, 'flex-col p-4 sm:p-5', className)}>
       <CompanyLogo name={name} domain={company.domain} size={40} />
@@ -102,33 +101,24 @@ function Companies({ companies }: { companies: ExploreEmployer[] }) {
 // Industries
 // ---------------------------------------------------------------------------
 
-/**
- * The largest industries, each to its own page: by people employed where
- * the official figure is published, else by the factories listed.
- */
-function Industries({ industries, year }: { industries: ExploreIndustry[]; year: number | null }) {
-  if (industries.length === 0) return null;
-  const byPeople = industries.every((industry) => industry.employment !== null);
-  const rows = Math.ceil(industries.length / 2);
+/** What factories make, as the tags say it: each tag with its definition, opening the map filtered to it. */
+function Industries() {
+  const tags = TAGS.filter((tag) => tag.slug !== 'other');
+  const rows = Math.ceil(tags.length / 2);
   return (
     <PageSection plain title="Industries" actions={<TextLink to={exploreHref('industries')}>All industries</TextLink>} className={SECTION}>
       <div className={CARD}>
-      <h3 className={cn(EYEBROW, '-mx-4 mb-1 border-b border-line px-4 pb-2.5 sm:mb-2')}>
-        {byPeople ? `People employed${year ? `, ${year}` : ''}` : 'Factories'}
-      </h3>
-      {/* One column on a phone; from there, ranked down the first column, then down the second. */}
+      {/* One column on a phone; from there, down the first column, then down the second. */}
       <ul
         className="grid grid-cols-1 gap-x-12 sm:grid-flow-col sm:grid-cols-2"
         style={{ gridTemplateRows: `repeat(${rows}, auto)` }}
       >
-        {industries.map((industry, i) => (
-          // A phone lists the first six.
-          <li key={industry.slug} className={cn('min-w-0', i >= 6 && 'hidden sm:block')}>
-            <Link to={`/industries/${industry.slug}`} className={LIST_ROW}>
-              <span className="min-w-0 truncate text-text-1 group-hover:underline">{industryLabel(industry.name)}</span>
-              <span className="shrink-0 text-xs tabular-nums text-text-3">
-                {(byPeople ? (industry.employment ?? 0) : industry.plants).toLocaleString()}
-              </span>
+        {tags.map((tag, i) => (
+          // A phone lists the first five; All industries has them all.
+          <li key={tag.slug} className={cn('min-w-0', i >= 5 && 'hidden sm:block')}>
+            <Link to={`/map?industry=${encodeURIComponent(tag.slug)}`} className={cn(LIST_ROW, 'flex-col items-start justify-start gap-0.5')}>
+              <span className="min-w-0 max-w-full truncate text-text-1 group-hover:underline">{tag.name}</span>
+              <span className="min-w-0 max-w-full text-xs leading-snug text-text-3">{tag.definition}</span>
             </Link>
           </li>
         ))}
@@ -480,7 +470,7 @@ export default function ExploreOverview() {
       ) : data ? (
         <>
           {/* The tabs' words, in the tabs' order. */}
-          <Industries industries={data.industries ?? []} year={data.industriesYear ?? null} />
+          <Industries />
           <Companies companies={data.employers} />
           <Plants areas={data.areas} states={data.states} />
           <Careers careers={data.careers} />
