@@ -15,7 +15,8 @@ import {
   RecordRow,
   ShowAll,
 } from '../layout/Page';
-import { DetailsSection, Figures, StatusPill, figureOf } from '../layout/Facts';
+import { DetailsSection, Figures, StatusPill, TagChips, figureOf } from '../layout/Facts';
+import { factoryTags } from '@shared/tags';
 import { CompanyTag, RecordTags } from '../layout/RecordTag';
 import { type Head, streetAddress, factLinkClass, MapHero, OpenJobsSection, CAREERS_SHOWN } from './parts';
 
@@ -81,6 +82,7 @@ export default function FactoryDetailView({ data, head }: { data: FactoryDetail;
                 <CompanyTag company={company} data-factory-company="" />
               </RecordTags>
             )}
+            <TagChips tags={factoryTags({ naics: data.naics, subsector: data.industry, companyName: company?.name })} />
           </>
         }
         description={sentence}

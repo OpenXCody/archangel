@@ -10,6 +10,7 @@
  * A pin carries exactly what the map draws and the hover card shows; anything
  * more belongs to the factory's page.
  */
+import { factoryTags } from './tags.js';
 
 /** [name, tier]. Tier 2: featured employer. 1: established company. 0: other. */
 export type PinCompany = [name: string, tier: number];
@@ -58,6 +59,8 @@ export interface PinProperties {
   companyName: string | null;
   tier: number;
   industry: string | null;
+  /** Its tags as one string the map can test: "|aircraft|space|military|" (shared/tags.ts). */
+  tags: string;
   city: string | null;
   state: string | null;
   openJobs: number;
@@ -110,6 +113,8 @@ export function unpackPins(payload: PinsPayload): GeoJSON.FeatureCollection<GeoJ
   const features = payload.pins.map(
     ([id, lng, lat, company, name, industry, city, state, openJobs]): GeoJSON.Feature<GeoJSON.Point, PinProperties> => {
       const owner = company >= 0 ? payload.companies[company] : undefined;
+      const subsector = industry >= 0 ? (payload.industries[industry] ?? null) : null;
+      const tags = factoryTags({ subsector, companyName: owner ? owner[0] : null });
       return {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [lng, lat] },
@@ -118,7 +123,8 @@ export function unpackPins(payload: PinsPayload): GeoJSON.FeatureCollection<GeoJ
           name,
           companyName: owner ? owner[0] : null,
           tier: owner ? owner[1] : 0,
-          industry: industry >= 0 ? (payload.industries[industry] ?? null) : null,
+          industry: subsector,
+          tags: tags.length > 0 ? `|${[...new Set(tags.map((ref) => ref.tag))].join('|')}|` : '',
           city,
           state,
           openJobs,

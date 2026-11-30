@@ -2,14 +2,14 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type CompanyDetail } from '../../lib/api';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
-import { everydayIndustry, industryByName, industryPath } from '@shared/industry';
 import { versionPath } from '@shared/versions';
 import { factoryNameUnderCompany } from '@shared/factoryName';
 import { versionLine } from '../../lib/versions';
 import { TOOL_KIND_WORD, toolPath } from '../../lib/tools';
 import CompanyLogo from '../CompanyLogo';
 import { CompanyFamily, ownCareerLine, placeOf } from './RecordFacts';
-import { DetailsSection, Figures, StatusPill, figureOf } from '../layout/Facts';
+import { DetailsSection, Figures, StatusPill, TagChips, figureOf } from '../layout/Facts';
+import { companyTagPool } from '@shared/tags';
 import { cityState, stateName } from '../../lib/places';
 import {
   DetailHeader,
@@ -81,20 +81,6 @@ export default function CompanyDetailView({ data, head }: { data: CompanyDetail;
   // A company's industries are the ones its factories are in (the 21), the one
   // with most of its factories first. Each is a page of its own; where the factories
   // are all in one state, that state's page of it.
-  // In everyday words (Aerospace, Semiconductors), each leading to the subsector's page it belongs to.
-  const industries = useMemo(() => {
-    const counts = new Map<string, { count: number; subsector: string }>();
-    for (const plant of plants) {
-      const industry = industryByName(plant.industry);
-      const word = everydayIndustry(plant.naics, plant.industry);
-      if (!industry || !word) continue;
-      const entry = counts.get(word) ?? { count: 0, subsector: industry.name };
-      entry.count += 1;
-      counts.set(word, entry);
-    }
-    return [...counts.entries()].sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0])).map(([word, entry]) => ({ word, subsector: entry.subsector }));
-  }, [plants]);
-  const oneState = byState.length === 1 ? byState[0].code : null;
 
   // Its own careers, as the server orders them: those of its open jobs (with how many are open), then the
   // ones it has its own version of, then those recorded at its factories. A career it has a version of opens
@@ -136,20 +122,7 @@ export default function CompanyDetailView({ data, head }: { data: CompanyDetail;
         qualifier={
           <>
             {only && cityState(only.city, only.state) && <p className="mt-1 text-[15px] text-text-2">{cityState(only.city, only.state)}</p>}
-            {industries.length > 0 && (
-              <ul className="mt-3 flex flex-wrap gap-1.5" data-company-industries>
-                {industries.slice(0, 2).map((industry) => (
-                  <li key={industry.word}>
-                    <Link
-                      to={industryPath(industry.subsector, { state: oneState }) ?? '/industries'}
-                      className="inline-flex min-h-8 items-center rounded-lg bg-surface-hover px-2.5 text-sm text-text-1 [@media(pointer:coarse)]:min-h-10"
-                    >
-                      {industry.word}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <TagChips tags={companyTagPool(plants.map((plant) => ({ naics: plant.naics, subsector: plant.industry, companyName: data.name })))} />
           </>
         }
         description={data.description}

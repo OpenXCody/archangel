@@ -1,3 +1,4 @@
+import { TAGS, tagBySlug } from '@shared/tags';
 import {
   useState,
   useEffect,
@@ -33,7 +34,6 @@ import {
 } from '../search/results';
 import { LABEL_SMALL } from './panel/parts';
 import { stateName } from '../../lib/places';
-import { useExploreFacets } from '../../lib/queries';
 import { publicKeys } from '../../lib/queryKeys';
 
 /** The sentence a first visit is given, once. */
@@ -145,11 +145,11 @@ function Chips() {
           )}
           {filters.industry && (
             <Chip
-              label={industryLabel(filters.industry)}
+              label={(tagBySlug(filters.industry)?.name ?? industryLabel(filters.industry))}
               pressed
-              title={`Only ${industryLabel(filters.industry)} factories`}
+              title={`Only ${(tagBySlug(filters.industry)?.name ?? industryLabel(filters.industry))} factories`}
               onRemove={() => setFilters({ industry: null })}
-              removeLabel={`Show every industry, not only ${industryLabel(filters.industry)}`}
+              removeLabel={`Show every industry, not only ${(tagBySlug(filters.industry)?.name ?? industryLabel(filters.industry))}`}
             />
           )}
           {filters.states.map((code) => (
@@ -186,9 +186,6 @@ function Filters({ id }: { id: string }) {
   const setFilters = useMapStore((s) => s.setFilters);
   const [stateQuery, setStateQuery] = useState('');
 
-  // The industries factories are filed under, from the same list Explore filters by.
-  const { data: facets } = useExploreFacets();
-  const industries = facets?.factoryIndustries ?? [];
 
   const q = stateQuery.trim().toLowerCase();
   const matchingStates = q
@@ -231,24 +228,26 @@ function Filters({ id }: { id: string }) {
           Industry
         </h4>
         <div className="max-h-[min(304px,36vh)] overflow-y-auto max-sm:flex max-sm:max-h-none max-sm:flex-wrap max-sm:gap-2 max-sm:px-1">
-          {industries.map((industry) => {
+          {TAGS.filter((tag) => tag.slug !== 'other').map((tag) => {
+            const industry = tag.slug;
             const chosen = filters.industry === industry;
             return (
               <button
                 key={industry}
                 type="button"
                 aria-pressed={chosen}
+                title={tag.definition}
                 onClick={() => setFilters({ industry: chosen ? null : industry })}
                 className={`map-row map-list-row flex w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-[15px] transition-colors hover:bg-surface-hover max-sm:w-auto max-sm:rounded-full max-sm:px-3.5 ${
                   chosen ? 'text-text-1 max-sm:bg-inverse-bg max-sm:text-inverse-text' : 'text-text-2 max-sm:border max-sm:border-line-strong max-sm:text-text-1'
                 }`}
               >
-                <span className="min-w-0 truncate">{industryLabel(industry)}</span>
+                <span className="min-w-0 truncate">{tag.name}</span>
                 {chosen && <Check className="h-4 w-4 shrink-0 max-sm:hidden" aria-hidden="true" />}
               </button>
             );
           })}
-          {facets && industries.length === 0 && <p className="px-2 py-2 text-[15px] text-text-2">No industries listed.</p>}
+
         </div>
       </div>
 

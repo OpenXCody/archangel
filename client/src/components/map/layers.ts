@@ -25,6 +25,7 @@
  * No layer here uses text, so the map needs no glyph server, which keeps the
  * keyless plain style free of anything that could fail to load.
  */
+import { tagBySlug } from '@shared/tags';
 import type { Theme } from '../../lib/theme';
 import type {
   ExpressionSpecification,
@@ -494,7 +495,8 @@ export function setPinView(map: MapLibreMap, view: PinView): void {
   // Which pins exist at all.
   const tests: ExpressionSpecification[] = [];
   if (view.states.length > 0) tests.push(['in', ['get', 'state'], ['literal', view.states]]);
-  if (view.industry) tests.push(['==', ['get', 'industry'], view.industry]);
+  // The filter holds a tag (Aircraft, Space) or, from an older link, one of the 21 subsectors.
+  if (view.industry) tests.push(tagBySlug(view.industry) ? ['in', `|${view.industry}|`, ['get', 'tags']] : ['==', ['get', 'industry'], view.industry]);
   if (view.companyPlants) {
     tests.push(
       view.companyPlants.length > 0

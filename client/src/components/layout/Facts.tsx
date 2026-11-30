@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from '@/components/ui/icons';
 import { cn, focusRing } from '@/lib/utils';
 import { DetailSection } from './Page';
+import { tagBySlug, tagLabel, type TagRef } from '@shared/tags';
 
 /*
  * The parts of a record's heading card and its last card:
@@ -99,5 +100,27 @@ export function DetailsSection({ rows, children }: { rows: [string, ReactNode][]
       </dl>
       {children && <div className={cn('text-sm text-text-2 empty:hidden', shown.length > 0 && '-mx-4 mt-3 border-t border-line px-4 pt-3')}>{children}</div>}
     </DetailSection>
+  );
+}
+
+/** What a record makes, as tags: each opens the map narrowed to it. Three at most. */
+export function TagChips({ tags, className }: { tags: TagRef[]; className?: string }) {
+  const shown = tags.slice(0, 3);
+  if (shown.length === 0) return null;
+  return (
+    <ul className={cn('mt-3 flex flex-wrap gap-1.5', className)} data-tags>
+      {shown.map((ref) => (
+        <li key={`${ref.tag}/${ref.sub ?? ''}`}>
+          <Link
+            to={`/map?industry=${encodeURIComponent(ref.tag)}`}
+            title={tagBySlug(ref.tag)?.definition}
+            className={cn('inline-flex min-h-8 items-center rounded-lg bg-surface-hover px-2.5 text-sm text-text-1 [@media(pointer:coarse)]:min-h-10', focusRing)}
+            data-tag={ref.tag}
+          >
+            {tagLabel(ref)}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

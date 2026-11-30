@@ -40,7 +40,7 @@ test('pins survive the trip to the map', () => {
   const { features } = unpackPins(JSON.parse(JSON.stringify(packed)));
   assert.equal(features.length, 3);
   assert.deepEqual(features[0].geometry.coordinates, [-97.74306, 30.26715], 'coordinates are rounded to five places');
-  assert.deepEqual(features[1].properties, { id: 'b', name: 'Second', companyName: 'Acme', tier: 2, industry: 'Food Manufacturing', city: 'Austin', state: 'TX', openJobs: 3 });
+  assert.deepEqual(features[1].properties, { id: 'b', name: 'Second', companyName: 'Acme', tier: 2, industry: 'Food Manufacturing', tags: '|consumer-goods|', city: 'Austin', state: 'TX', openJobs: 3 });
   assert.equal(features[2].properties.companyName, null);
   assert.equal(features[2].properties.industry, null);
   assert.equal(features[2].properties.tier, 0);
