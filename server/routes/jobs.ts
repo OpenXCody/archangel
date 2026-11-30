@@ -179,6 +179,9 @@ router.get(
 interface JobPathSkill extends SkillPlace {
   id: string;
   name: string;
+  /** What it is, and how it is learned: what its card says when it is opened. */
+  description: string | null;
+  howLearned: string | null;
   /** The job's own words name it: the posting's text was read to ask for it. Always false on a job posted here by hand. */
   named: boolean;
   /** On a job posted here by hand, a skill the company marked as good to have and not needed. False everywhere else. */
@@ -249,9 +252,9 @@ async function readJobPath(
   if (all.length === 0) return { of, skills: [], alsoNamed: [] };
 
   const place = placeSql('s');
-  const rows = rowsOf<{ id: string; name: string; held: boolean; level: unknown; group_slug: unknown; group_name: unknown; domain_slug: unknown; domain_name: unknown }>(
+  const rows = rowsOf<{ id: string; name: string; description: string | null; how_learned: string | null; held: boolean; level: unknown; group_slug: unknown; group_name: unknown; domain_slug: unknown; domain_name: unknown }>(
     await db.execute(sql`
-      SELECT s.id, s.name, ${place.columns},
+      SELECT s.id, s.name, s.description, s.how_learned, ${place.columns},
              ${userId ? sql`EXISTS (SELECT 1 FROM user_skills us WHERE us.skill_id = s.id AND us.user_id = ${userId} AND us.status = 'held')` : sql`false`} AS held
       FROM skills s
       ${place.joins}
@@ -266,6 +269,9 @@ async function readJobPath(
     const skill: JobPathSkill = {
       id,
       name: String(row.name),
+      // What the skill's card says when it is opened, as on a career's page.
+      description: row.description ?? null,
+      howLearned: row.how_learned ?? null,
       ...placeOf(row),
       named: namedIds.has(id),
       optional: !job.fromSource && optional.has(id),

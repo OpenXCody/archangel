@@ -125,6 +125,9 @@ export interface JobSkill {
 export interface JobPathSkill {
   id: string;
   name: string;
+  /** What it is, and how it is learned: what its card says when it is opened. */
+  description: string | null;
+  howLearned: string | null;
   level: SkillLevel | null;
   group: TaxonomyRef | null;
   domain: TaxonomyRef | null;
