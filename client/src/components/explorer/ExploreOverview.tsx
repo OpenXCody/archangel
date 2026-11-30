@@ -24,12 +24,14 @@ import { publicKeys } from '../../lib/queryKeys';
 import { useExploreOverview } from '../../lib/queries';
 
 const TILE = cn(
-  'group flex min-w-0 rounded-xl border border-line bg-bg transition-colors',
-  'hover:border-line-strong hover:bg-surface-hover',
+  'group flex min-w-0 rounded-2xl bg-surface shadow-raise transition-colors',
+  'hover:bg-surface-hover',
   focusRing
 );
-const SECTION = 'mb-12 sm:mb-16';
-const EYEBROW = 'text-[11px] font-medium uppercase tracking-[0.08em] text-text-2';
+const SECTION = 'mb-8 sm:mb-10';
+const EYEBROW = 'text-sm font-medium text-text-3';
+/** What a list stands in: one card, its label inside it over a hairline. */
+const CARD = 'min-w-0 rounded-2xl bg-surface px-4 pb-1.5 pt-3 shadow-raise';
 /** A row in a typographic list: a full-width link, tall enough to tap. */
 const LIST_ROW = cn(
   'group flex min-h-11 items-baseline justify-between gap-4 py-2.5 text-[15px] leading-snug sm:min-h-0 sm:py-1.5',
@@ -108,7 +110,8 @@ function Industries({ industries, year }: { industries: ExploreIndustry[]; year:
   const rows = Math.ceil(industries.length / 2);
   return (
     <PageSection title="Industries" actions={<TextLink to={exploreHref('industries')}>All industries</TextLink>} className={SECTION}>
-      <h3 className={cn(EYEBROW, 'mb-1 border-b border-line pb-2.5 sm:mb-2')}>
+      <div className={CARD}>
+      <h3 className={cn(EYEBROW, '-mx-4 mb-1 border-b border-line px-4 pb-2.5 sm:mb-2')}>
         {byPeople ? `People employed${year ? `, ${year}` : ''}` : 'Factories'}
       </h3>
       {/* One column on a phone; from there, ranked down the first column, then down the second. */}
@@ -128,6 +131,7 @@ function Industries({ industries, year }: { industries: ExploreIndustry[]; year:
           </li>
         ))}
       </ul>
+      </div>
     </PageSection>
   );
 }
@@ -212,11 +216,11 @@ function Skills({ domains }: { domains: ExploreSkillDomain[] }) {
       }
       className={SECTION}
     >
-      <div className="grid grid-cols-1 gap-x-12 gap-y-8 pt-1 sm:grid-cols-2 sm:gap-y-10 sm:pt-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {domains.map((domain, d) => (
           // A phone lists the first four domains.
-          <div key={domain.slug} className={cn('min-w-0', d >= 4 && 'hidden sm:block')}>
-            <h3 className={cn(EYEBROW, 'mb-1 border-b border-line pb-2.5 sm:mb-2')}>{domain.name}</h3>
+          <div key={domain.slug} className={cn(CARD, d >= 4 && 'hidden sm:block')}>
+            <h3 className={cn(EYEBROW, '-mx-4 mb-1 border-b border-line px-4 pb-2.5 sm:mb-2')}>{domain.name}</h3>
             <ul>
               {domain.skills.map((skill, i) => (
                 // A phone lists the first four of each domain.
@@ -350,7 +354,7 @@ function Plants({ areas, states }: { areas: ExploreArea[]; states: ExploreState[
     <PageSection title="Factories" actions={<TextLink to={exploreHref('factories')}>All factories</TextLink>} className={SECTION}>
       <div
         className={cn(
-          'grid grid-cols-1 gap-x-12 gap-y-8',
+          'grid grid-cols-1 gap-x-6 gap-y-3',
           !many && areas.length > 0 && states.length > 0 && 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'
         )}
       >
@@ -362,8 +366,8 @@ function Plants({ areas, states }: { areas: ExploreArea[]; states: ExploreState[
           </div>
         )}
         {states.length > 0 && (
-          <div className="min-w-0">
-            <h3 className={cn(EYEBROW, 'mb-1 border-b border-line pb-2.5 sm:mb-2')}>By state</h3>
+          <div className={CARD}>
+            <h3 className={cn(EYEBROW, '-mx-4 mb-1 border-b border-line px-4 pb-2.5 sm:mb-2')}>By state</h3>
             {/* Ranked down the first column, then down the second. */}
             <ul className="grid grid-flow-col grid-cols-2 gap-x-8 sm:gap-x-12" style={{ gridTemplateRows: `repeat(${rows}, auto)` }}>
               {states.map((state) => (

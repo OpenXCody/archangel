@@ -128,7 +128,7 @@ export default function CompanyLogo({ name, domain, size = 32, className, image 
           className={cn(
             'absolute inset-0 h-full w-full',
             look === 'full' ? 'object-cover' : 'object-contain',
-            look === 'mono' && 'dark:invert',
+            look === 'mono' && 'dark:brightness-0 dark:invert',
             settled?.ok ? 'opacity-100' : 'opacity-0'
           )}
         />
