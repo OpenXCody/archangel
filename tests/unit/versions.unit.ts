@@ -63,7 +63,7 @@ test('no migration, and nothing under data/, ever writes a version of a career',
     for (const insert of text.match(/INSERT INTO company_career_tools[^;]*;/g) ?? []) assert.match(insert, /FROM company_career_tools/, insert);
     assert.doesNotMatch(text, /INSERT INTO company_career_(skills|makes)|INSERT INTO company_careers\b|UPDATE company_career|INSERT INTO company_career_tools[^;]*VALUES/);
   };
-  for (const name of readdirSync('migrations')) {
+  for (const name of readdirSync('migrations').filter((file) => file.endsWith('.sql'))) {
     if (name === MIGRATION) continue;
     if (name === '0103_tools.sql') {
       carries(readFileSync(`migrations/${name}`, 'utf8'));
