@@ -41,7 +41,7 @@ export const segmentedClass = 'rounded-xl bg-surface p-[3px] shadow-raise';
 
 /** One choice of a segmented control: the chosen one is the inverse pair, the rest are secondary ink on nothing. */
 export const segmentClass = (selected: boolean): string =>
-  selected ? 'rounded-[9px] bg-inverse-bg font-medium text-inverse-text' : 'rounded-[9px] text-text-2 hover:text-text-1';
+  selected ? '[@media(pointer:coarse)]:min-h-10 rounded-[9px] bg-inverse-bg font-medium text-inverse-text' : '[@media(pointer:coarse)]:min-h-10 rounded-[9px] text-text-2 hover:text-text-1';
 
 /**
  * An option tile (Appearance, This account is for, View as): the chosen one
