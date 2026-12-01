@@ -89,7 +89,13 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   '0103_tools.sql',
 
   // The points 0065, 0082 and 0102 took from sources whose answers may not be kept, put right (data/employers/points-replaced.json).
-  '0104_points_replaced.sql'];
+  '0104_points_replaced.sql',
+  // Companies described as a whole in place of the one site a Texas research file described (data/companies/descriptions.json).
+  '0105_company_descriptions.sql',
+  // Four Texas factories employers' postings name, held under companies of their own that are the employers' (an old
+  // name, a business bought), moved to the employer (data/employers/texas-hubs-4.json); then the 51 Texas places the
+  // postings waited at, decided by the data (data/employers/places.json): 7 pointed at a factory, 44 left.
+  '0106_texas_hubs_4.sql', '0107_posting_places_3.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

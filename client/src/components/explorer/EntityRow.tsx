@@ -84,7 +84,7 @@ function CompanyRow({ data, onMouseEnter }: Props<Company>) {
       name={name}
       leading={<CompanyLogo name={name} domain={data.domain} size={32} />}
       // What it makes: its tags (its own, checked by hand, else its leading industry's).
-      facts={[companyFigure({ people: data.people, openJobs: data.openJobCount, factories: data.factoryCount }), tagsLine(factoryTags({ subsector: data.industry, companyName: data.name }))]}
+      facts={[companyFigure({ people: data.people, counted: data.counted, openJobs: data.openJobCount, factories: data.factoryCount }), tagsLine(factoryTags({ subsector: data.industry, companyName: data.name }))]}
       onMouseEnter={onMouseEnter}
     />
   );

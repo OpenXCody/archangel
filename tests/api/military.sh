@@ -223,6 +223,14 @@ check "nor moved to it"                            400 "$(req a PUT /factories/$
 check "a service has no version of a civilian career" 400 "$(req a POST /companies/$NAVY/careers "{\"occupationId\":\"$CIVIL\"}")" 'is a military service'
 expect "none of it was written"                    "0 0 0 0" "$(sql "SELECT (SELECT COUNT(*) FROM company_members WHERE company_id = '$NAVY') || ' ' || (SELECT COUNT(*) FROM factories WHERE company_id = '$NAVY') || ' ' || (SELECT COUNT(*) FROM company_careers WHERE company_id = '$NAVY') || ' ' || (SELECT COUNT(*) FROM company_requests WHERE company_id = '$NAVY')")"
 expect "and the civilian career lists no service"  0 "$(req anon GET /occupations/$CIVIL | j 'versions.filter((v) => /^U\.S\. /.test(v.companyName || v.name || "")).length')"
+# Nor is a company merged with a service, either way: the service would take its factories (and jobs, people).
+WORKS=$(req a POST /companies "{\"name\":\"E2E Mil Coord Works $RUN\",\"factory\":{\"state\":\"TX\",\"city\":\"Waco\",\"latitude\":31.55,\"longitude\":-97.15}}" | j id)
+check "a company with a factory is not merged into a service" 409 "$(req a POST /admin/records/company/$WORKS/merge "{\"into\":\"$NAVY\"}")" 'is a military service'
+check "nor a service into it"                      409 "$(req a POST /admin/records/company/$NAVY/merge "{\"into\":\"$WORKS\"}")" 'is a military service'
+expect "both stand as they were"                   "1 0" "$(sql "SELECT (SELECT COUNT(*) FROM factories WHERE company_id = '$WORKS') || ' ' || (SELECT COUNT(*) FROM factories f JOIN companies c ON c.id = f.company_id WHERE c.service IS NOT NULL)")"
+expect "the Merge picker of a company offers no service" 0 "$(req a GET "/admin/records/company?q=$(enc 'Navy')&service=0" | j 'records.filter((r) => r.id === "'$NAVY'").length')"
+expect "though the plain search finds it"          1 "$(req a GET "/admin/records/company?q=$(enc 'Navy')" | j 'records.filter((r) => r.id === "'$NAVY'").length')"
+check "the test company is removed"                200 "$(req a DELETE /companies/$WORKS)"
 # An admin's writes keep a military career where it is: on no ladder at either end, nobody's goal, and never
 # merged with a civilian career (which would hand it that career's goals, jobs, industries and ladder).
 LADDER=$(req anon GET /occupations/$CIVIL | j 'leadsTo.map((c) => c.id).join(",")')

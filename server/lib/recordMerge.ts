@@ -8,6 +8,7 @@ import { recordMerged } from './provenance.js';
 import { mergeTools } from './tools.js';
 import { mergeVersionSkills, moveVersions } from './versions.js';
 import { mergePlants } from './plantPairs.js';
+import { notAnEmployerHere } from './military.js';
 
 /**
  * Merging one record into another of its kind. A company, a career or a
@@ -73,6 +74,16 @@ export async function mergeRecords(kind: RecordKind, fromId: string, intoId: str
       const [keptService] = await tx.select({ service: companies.service }).from(companies).where(eq(companies.id, intoId)).limit(1);
       if (gone.service && keptService?.service && keptService.service !== gone.service) {
         throw new RecordRefusal(409, 'These are two different military services. They cannot be merged.');
+      }
+      // A service has no factories, jobs, members, requests or versions of careers (`notAnEmployerHere`): a company
+      // that has any is not merged with one, whichever way, or the service would take them.
+      if (Boolean(gone.service) !== Boolean(keptService?.service)) {
+        const employerId = gone.service ? intoId : fromId;
+        const serviceName = gone.service ? gone.name : (locked.find((row) => row.id === intoId)?.name ?? 'This company');
+        const employer = await attachedTo(tx, 'company', employerId);
+        const [asked] = rowsOf<{ n: number }>(await tx.execute(sql`SELECT COUNT(*)::int AS n FROM company_requests WHERE company_id = ${employerId}`));
+        const held = ['factories', 'jobs', 'members', 'requests', 'versions'].some((key) => Number(employer[key] ?? 0) > 0) || Number(asked?.n ?? 0) > 0;
+        if (held) throw new RecordRefusal(409, notAnEmployerHere(serviceName));
       }
       await tx.execute(sql`UPDATE occupations SET service_company_id = ${intoId} WHERE service_company_id = ${fromId}`);
       await tx.execute(sql`UPDATE factories SET company_id = ${intoId} WHERE company_id = ${fromId}`);

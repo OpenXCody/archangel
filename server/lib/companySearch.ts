@@ -71,6 +71,8 @@ export interface FoundCompany {
   factoryCount: number;
   /** People at its factories where a headcount is recorded (null when none is), and its open jobs. */
   people: number | null;
+  /** How many of its factories the people are summed over. */
+  counted: number;
   openJobs: number;
   /** Where its plants are: "Austin, TX" for one, the states with the most for several. */
   where: string | null;
@@ -91,6 +93,7 @@ interface Row {
   industry: string | null;
   factory_count: number;
   people: number | null;
+  counted: number | null;
   open_jobs: number | null;
   city: string | null;
   states: string[] | null;
@@ -148,13 +151,13 @@ export async function searchCompanies(term: CompanyTerm, limit: number): Promise
     ${keyedFrom(candidates)}, matched AS MATERIALIZED (${matched}),
     counted AS (
       SELECT m.*, COUNT(*) OVER ()::int AS total,
-             COALESCE(cs.factories, 0) AS factory_count, cs.factories, cs.people, cs.open_jobs
+             COALESCE(cs.factories, 0) AS factory_count, cs.factories, cs.counted, cs.people, cs.open_jobs
         FROM matched m
         LEFT JOIN LATERAL (${companyStandings({ of: sql`m.id` })}) cs ON TRUE
     ), shown AS (
       SELECT * FROM counted m ORDER BY ${order} LIMIT ${limit}
     )
-    SELECT m.id, m.name, m.slug, m.industry, m.total, m.factory_count, m.people, m.open_jobs,
+    SELECT m.id, m.name, m.slug, m.industry, m.total, m.factory_count, m.counted, m.people, m.open_jobs,
            (SELECT f.city FROM factories f WHERE f.company_id = m.id AND ${factoryInScope('f')} ORDER BY f.id LIMIT 1) AS city,
            (SELECT array_agg(s.state ORDER BY s.n DESC, s.state)
               FROM (SELECT f.state, COUNT(*) AS n FROM factories f
@@ -216,6 +219,7 @@ function toCompany(row: Row): FoundCompany {
     industry: row.industry,
     factoryCount: row.factory_count,
     people: row.people === null || Number(row.people) <= 0 ? null : Number(row.people),
+    counted: Number(row.counted) || 0,
     openJobs: Number(row.open_jobs) || 0,
     where: whereOf(row),
   };

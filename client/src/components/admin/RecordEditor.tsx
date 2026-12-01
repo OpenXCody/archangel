@@ -136,7 +136,15 @@ function MergeSection({ record }: { record: RecordView }) {
           Merge into
         </label>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,28rem)_auto]">
-          <RecordPicker id="merge-into" kind={record.kind} value={into} onChange={setInto} excludeId={record.id} />
+          <RecordPicker
+            id="merge-into"
+            kind={record.kind}
+            value={into}
+            onChange={setInto}
+            excludeId={record.id}
+            // A company is never merged into a military service: the service would take its factories, jobs and people.
+            noServices={record.kind === 'company' && !record.fields.service}
+          />
           <Button
             type="button"
             variant="outline"

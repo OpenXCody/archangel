@@ -1816,6 +1816,18 @@ test('settings offers the theme to a visitor', async ({ page }) => {
   await assertHealthyLayout(page, '/settings:visitor');
 });
 
+test('the map draws on the plain canvas when MapTiler cannot be reached', async ({ page }) => {
+  // A network that blocks MapTiler, then one that drops only its tiles.json: neither leaves a spinner over an empty map.
+  for (const blocked of [/api\.maptiler\.com/, /api\.maptiler\.com\/.*tiles\.json/]) {
+    await page.unrouteAll();
+    await page.route(blocked, (route) => route.abort());
+    await page.goto('/map?state=TX', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('status', { name: 'Loading the map' }), `${blocked}: the map stops waiting`).toHaveCount(0, { timeout: 12_000 });
+    await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+    await expect(page.getByText('Failed to initialize map')).toHaveCount(0);
+  }
+});
+
 test('a read that gets no answer gives up and says so', async ({ page, baseURL, request }) => {
   // Writes: it makes an account with one goal and deletes it. Never against a deployed copy.
   test.skip(!/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(baseURL ?? ''), 'creates an account: local only');
@@ -2820,6 +2832,18 @@ test("a seeker's career on the Atlas: filled in on /atlas, a small plate on Prof
       expect(strokes.held, 'what is held is bright').toBe(strokes.bright);
       await expect(goal.locator('[data-goal-held]')).toContainText(`${kept} of ${total}`);
       await assertHealthyLayout(page, '/me goal plate');
+      // A goal is added from Profile at any time, not only on a page with nothing on it: the field under the goals.
+      // No link on Profile sends a person to a list where nothing can be added.
+      const others = (await (await page.request.get(`${API}/occupations?limit=5`)).json()) as { data: Array<{ id: string; title: string }> };
+      const second = others.data.find((each) => each.id !== career.id)!;
+      await page.locator('#add-goal').fill(second.title);
+      await page.locator('[data-add-goal] [role="option"]').filter({ hasText: second.title }).first().click();
+      await expect(page.locator(`[data-goal="${second.id}"] [data-goal-link]`)).toBeFocused();
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(page.locator('[data-goal]')).toHaveCount(2);
+      await expect(page.locator('a[href="/explore?tab=occupations"]')).toHaveCount(0);
+      await page.request.delete(`${API}/me/goals/${second.id}`);
+      await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(goal.locator('[data-goal-plate-link]')).toHaveAttribute('href', `/occupations/${career.id}#skills`);
       await goal.locator('[data-goal-plate-link]').click();
       await expect(page).toHaveURL(new RegExp(`/occupations/${career.id}#skills$`));

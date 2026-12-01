@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { checkRows, buildSql as notTheirsSql } from '../../scripts/build-not-theirs-sql.mjs';
 import { checkPlaces, cityKey, researchPlants, sourcesForSql, buildSql as placesSql } from '../../scripts/build-posting-places-sql.mjs';
 import { MIGRATIONS } from '../../scripts/migrate.mjs';
+import { layDescriptions } from '../../scripts/build-descriptions-sql.mjs';
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) as T;
 const RESEARCH = 'data/employers/posting-employers.json';
@@ -16,8 +17,9 @@ const EMPLOYERS_MIGRATION = 'migrations/0065_posting_employers.sql';
 const NOT_THEIRS = 'data/employers/not-theirs.json';
 const NOT_THEIRS_MIGRATION = 'migrations/0066_rows_not_theirs.sql';
 const PLACES = 'data/employers/places.json';
-// The latest migration the places file built: 0067 first, 0081 now (GE Aerospace's Evendale). An applied one is never edited.
-const PLACES_MIGRATION = 'migrations/0081_posting_places_2.sql';
+// The latest migration the places file built: 0067 first, 0081 (GE Aerospace's Evendale), 0107 now (the 51 Texas places
+// that waited on production on 2026-12-01). An applied one is never edited.
+const PLACES_MIGRATION = 'migrations/0107_posting_places_3.sql';
 
 interface Plant {
   name: string;
@@ -59,11 +61,15 @@ const loadParts = (sql: string) => {
   const { protect, ...data } = JSON.parse(sql.slice(at + '$el_data$'.length, end)) as { protect: string[] };
   return { text: sql.slice(0, at) + sql.slice(end), data, protect };
 };
+// The companies described as a whole since (data/companies/descriptions.json, 0105): the builder loads them with that
+// description, so the stored data is compared with it laid over.
+const described = JSON.parse(readFileSync('data/companies/descriptions.json', 'utf8'));
 
 test('the research file loads as the migration says, and the builder changes nothing in it', () => {
   const out = execFileSync('node', ['scripts/build-employers-sql.mjs', ...KNOWN_AT_0065, RESEARCH], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
   const run = `run: node scripts/build-employers-sql.mjs ${KNOWN_AT_0065.join(' ')} --out ${EMPLOYERS_MIGRATION} ${RESEARCH}`;
   const [stored, now] = [loadParts(readFileSync(EMPLOYERS_MIGRATION, 'utf8')), loadParts(out)];
+  stored.data = layDescriptions(stored.data, described);
   assert.equal(stored.text, now.text, run);
   assert.deepEqual(stored.data, now.data, run);
   const protectedNow = new Set(now.protect);
@@ -167,6 +173,9 @@ test('the three stand in order in the runner\'s list, after the migrations they 
   assert.ok(at('0067_posting_places.sql') < at('0068_skill_taxonomy_4.sql'));
   // The places decided again stand after everything production had, in their own place.
   assert.ok(at('0078_military_paths_2.sql') < at('0081_posting_places_2.sql'));
+  // Decided again after the research file that moves the factories four of them point at (texas-hubs-4.json, 0106).
+  assert.equal(at('0107_posting_places_3.sql'), at('0106_texas_hubs_4.sql') + 1);
+  assert.ok(at('0105_company_descriptions.sql') < at('0106_texas_hubs_4.sql'));
 });
 
 test('GE Aerospace\'s Evendale is pointed at the factory filed under its mailing town, so a posting there and at Lynn is two jobs', () => {

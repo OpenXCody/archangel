@@ -70,6 +70,9 @@ let resumeCamera: { center: [number, number]; zoom: number } | null = null;
 /** Below this zoom a state reads as a shape and can be hovered and selected. */
 const STATE_SELECT_MAX_ZOOM = 6.5;
 
+/** How long MapTiler's basemap may take to load, its retries included, before the map is drawn on the plain canvas. */
+const BASEMAP_WAIT_MS = 8000;
+
 
 /**
  * How far from a pin's edge a pointer still counts as on it. A mouse is
@@ -274,6 +277,20 @@ export default function Map({ onViewChange }: MapProps) {
     // Set once the basemap has failed for good: draw on the plain canvas so
     // the data stays usable instead of showing an error screen.
     let basemapUnavailable = false;
+    // The basemap gets BASEMAP_WAIT_MS from the first try to load, retries included; then the map is drawn on
+    // the plain canvas. `retryTimer` is a retry waiting to start, cancelled when the wait runs out first.
+    let loadTimer: ReturnType<typeof setTimeout> | undefined;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let basemapLoaded = false;
+    const drawPlain = () => {
+      if (basemapLoaded || basemapUnavailable) return;
+      clearTimeout(loadTimer);
+      clearTimeout(retryTimer);
+      basemapUnavailable = true;
+      map.current?.remove();
+      map.current = null;
+      initMap();
+    };
 
     const initMap = () => {
       // Get key fresh each attempt. No key: draw on the plain canvas
@@ -325,28 +342,30 @@ export default function Map({ onViewChange }: MapProps) {
         collapseAttribution(currentMap);
       }
 
-      // Handle map errors with auto-retry
+      // The basemap is MapTiler's: any error before the map has loaded (the style refused, a network that
+      // drops or blocks MapTiler, its tiles.json unreachable) is the basemap failing. It is tried again a few
+      // times, then the map is drawn on the plain canvas, so states, focus areas and pins are always drawn.
+      // An error after it has loaded (one tile) is left alone.
+      let loaded = false;
+      if (!keyless && loadTimer === undefined) loadTimer = setTimeout(drawPlain, BASEMAP_WAIT_MS);
       currentMap.on('error', (e) => {
         console.error('Map error:', e);
-        // The plain style is inline: there is no style request to retry.
-        if (keyless) return;
-        const isStyleError = e.error?.message?.includes('style') ||
-                            e.error?.message?.includes('Style') ||
-                            e.error?.message?.includes('401');
-        if (isStyleError && retryCount < maxRetries) {
-          retryCount++;
-          map.current?.remove();
-          map.current = null;
-          setTimeout(initMap, 500);
-        } else if (isStyleError) {
-          basemapUnavailable = true;
-          map.current?.remove();
-          map.current = null;
-          initMap();
+        // The plain style is inline: there is no style request to retry. One failure per try is enough.
+        if (keyless || loaded || map.current !== currentMap) return;
+        if (retryCount >= maxRetries) {
+          drawPlain();
+          return;
         }
+        retryCount++;
+        map.current.remove();
+        map.current = null;
+        retryTimer = setTimeout(initMap, 500);
       });
 
       currentMap.on('load', () => {
+        loaded = true;
+        if (!keyless) basemapLoaded = true;
+        clearTimeout(loadTimer);
         // Force a resize once the style loads in case container dimensions
         // weren't final when the map was created (lazy-loaded route, fonts
         // settling, etc.). Critically, we must also re-fit after resize -
@@ -590,6 +609,8 @@ export default function Map({ onViewChange }: MapProps) {
 
     return () => {
       clearTimeout(initTimer);
+      clearTimeout(loadTimer);
+      clearTimeout(retryTimer);
       if (map.current) {
         if (window.__archangelMap === map.current) delete window.__archangelMap;
         const center = map.current.getCenter();

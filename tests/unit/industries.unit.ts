@@ -132,3 +132,14 @@ test('the industry tables are created before they are filled', () => {
   const rows = (MIGRATIONS as string[]).indexOf('0036_industry_stats.sql');
   assert.ok(schema !== -1 && rows === schema + 1);
 });
+
+test('a company\'s people recorded at only some of its factories say so, wherever a row of companies says its size', async () => {
+  const { companyFigure } = await import('../../client/src/lib/utils.ts');
+  assert.equal(companyFigure({ people: 236, counted: 1, factories: 86, openJobs: 4 }), '236 people at 1 of 86 factories');
+  assert.equal(companyFigure({ people: 1200, counted: 2, factories: 2 }), '1,200 people');
+  assert.equal(companyFigure({ people: 50, counted: 1, factories: 1 }), '50 people');
+  // Unknown is not zero: the next figure the list is ranked on.
+  assert.equal(companyFigure({ people: null, counted: 0, factories: 3, openJobs: 2 }), '2 open jobs');
+  assert.equal(companyFigure({ people: null, counted: 0, factories: 3 }), '3 factories');
+  assert.equal(companyFigure({}), null);
+});

@@ -116,6 +116,8 @@ router.get('/', handle(async (req: Request, res: Response) => {
       totalWorkforce: sql<number>`COALESCE(cs.people, 0)::int`,
       // People is null where no factory of the company has a recorded headcount: unknown, never zero.
       people: sql<number | null>`cs.people`,
+      // How many of its factories have a headcount: the people above are theirs alone.
+      counted: sql<number>`COALESCE(cs.counted, 0)::int`,
       openJobCount: sql<number>`COALESCE(cs.open_jobs, 0)::int`,
     })
     .from(companies)
@@ -229,7 +231,7 @@ router.get('/:id', handle(async (req: Request, res: Response) => {
   // In the order every list of companies has.
   const subsidiaries = rowsOf<Row>(
     await db.execute(sql`
-      SELECT c.id, c.name, c.slug, c.domain, c.industry, cs.factories, cs.people, cs.open_jobs
+      SELECT c.id, c.name, c.slug, c.domain, c.industry, cs.factories, cs.counted, cs.people, cs.open_jobs
       FROM companies c
       LEFT JOIN LATERAL (${companyStandings({ of: sql`c.id` })}) cs ON TRUE
       WHERE c.parent_company_id = ${id}
@@ -243,6 +245,7 @@ router.get('/:id', handle(async (req: Request, res: Response) => {
     industry: text(r.industry),
     factoryCount: int(r.factories),
     people: standingOf(r).people,
+    counted: standingOf(r).counted,
     openJobCount: int(r.open_jobs),
   }));
 

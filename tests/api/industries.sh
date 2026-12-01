@@ -260,6 +260,7 @@ ranked() { j "o.$1.filter(c=>c.name.startsWith('E2E Industry Rank ')).map(c=>c.n
 R=$(get '/companies?search=E2E%20Industry%20Rank&limit=20')
 expect "the Companies list: people, then open jobs, then factories, then name" "$ORDER" "$(printf '%s' "$R" | ranked data)"
 expect "a row carries the three figures, an unknown headcount null" "900 0 1|null 2 1|null 0 3|null 0 1" "$(printf '%s' "$R" | j "o.data.slice(0,4).map(c=>c.people+' '+c.openJobCount+' '+c.factoryCount).join('|')")"
+expect "and how many of its factories its people are summed over" "1 0 0" "$(printf '%s' "$R" | j "o.data.slice(0,3).map(c=>c.counted).join(' ')")"
 expect "an old sort in the address changes nothing" "$ORDER" "$(get '/companies?search=E2E%20Industry%20Rank&limit=20&sort=factoryCount&order=desc' | ranked data)"
 expect "paged in the same order"              "Sites,Tie A" "$(get '/companies?search=E2E%20Industry%20Rank&limit=2&offset=2' | ranked data)"
 expect "the whole list opens on people, never on a company with none while one has some" true "$(get '/companies?limit=50' | j 'o.data.every((c,i,a)=>i===0||(a[i-1].people??-1)>=(c.people??-1))')"
@@ -267,6 +268,7 @@ R=$(get "/map/states/$RST/overview")
 # The panel lists twelve, and the state has other companies of one factory whose names sort before "E2E": the first three are held.
 expect "a state's panel, by what is in the state" "People,Jobs,Sites" "$(printf '%s' "$R" | ranked topCompanies | cut -d, -f1-3)"
 expect "its rows carry people, open jobs and factories there" "900 0 1|null 2 1|null 0 3" "$(printf '%s' "$R" | j "o.topCompanies.filter(c=>c.name.startsWith('E2E Industry Rank ')).slice(0,3).map(c=>c.people+' '+c.openJobs+' '+c.factories).join('|')")"
+expect "and how many of those factories have a headcount" "1 0 0" "$(printf '%s' "$R" | j "o.topCompanies.filter(c=>c.name.startsWith('E2E Industry Rank ')).slice(0,3).map(c=>c.counted).join(' ')")"
 expect "a town's panel (any box on the map)"  "$ORDER" "$(get '/map/bounds/overview?west=-157.9&south=21.3&east=-157.8&north=21.32' | ranked topCompanies)"
 expect "a focus area's panel is in the same order" true "$(get '/map/areas/austin/overview' | j 'o.topCompanies.every((c,i,a)=>i===0||(a[i-1].people??-1)>(c.people??-1)||((a[i-1].people??-1)===(c.people??-1)&&(a[i-1].openJobs>c.openJobs||(a[i-1].openJobs===c.openJobs&&(a[i-1].factories>c.factories||(a[i-1].factories===c.factories&&a[i-1].name<c.name))))))')"
 R=$(get "/industries/$SLUG?state=$RST")

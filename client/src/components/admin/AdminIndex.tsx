@@ -17,8 +17,13 @@ export function useWaitingCounts(): Partial<Record<AdminPage, number | undefined
   return {
     review: useReviewTotal(),
     access: requests === undefined || toAdd === undefined ? undefined : requests + toAdd,
+    // Employers' boards whose jobs are not being kept in step: Activity, Postings marks each.
+    activity: overview.data?.staleBoards,
   };
 }
+
+/** What a page's count is of: on Activity, boards gone stale; elsewhere, what waits for a decision. */
+export const countWord = (page: AdminPage): string => (page === 'activity' ? 'stale' : 'waiting');
 
 /**
  * The landing page of Admin Tools: each thing a person comes to do as one
@@ -40,12 +45,12 @@ export default function AdminIndex() {
                   <span className="mt-0.5 block text-sm text-text-2">{page.says}</span>
                   {/* On a phone the count is a line of its own: beside the words it would squeeze them. */}
                   {count ? (
-                    <span className="mt-1 block text-sm font-semibold tabular-nums text-text-1 sm:hidden">{count.toLocaleString('en-US')} waiting</span>
+                    <span className="mt-1 block text-sm font-semibold tabular-nums text-text-1 sm:hidden">{count.toLocaleString('en-US')} {countWord(page.slug)}</span>
                   ) : null}
                 </span>
                 {count ? (
                   <span className="hidden shrink-0 text-right text-sm tabular-nums text-text-1 sm:block" data-admin-waiting={page.slug}>
-                    <span className="font-semibold">{count.toLocaleString('en-US')}</span> <span className="text-text-2">waiting</span>
+                    <span className="font-semibold">{count.toLocaleString('en-US')}</span> <span className="text-text-2">{countWord(page.slug)}</span>
                   </span>
                 ) : null}
                 <ChevronRight className="h-4 w-4 shrink-0 text-text-3" aria-hidden="true" />

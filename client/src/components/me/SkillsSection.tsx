@@ -30,7 +30,9 @@ import { SkillGroupBox, SkillGroupBoxes } from '../path/SkillGroupBox';
 import { shareOf, type SkillMarks } from '../path/model';
 import { useTaxonomy } from '../../lib/queries';
 import { publicKeys } from '../../lib/queryKeys';
-import { linkClass } from './parts';
+
+/** The field that adds a skill: what an empty list's button points at. */
+const ADD_SKILL_ID = 'add-skill';
 
 export default function SkillsSection() {
   const skills = useMySkills();
@@ -79,9 +81,9 @@ export default function SkillsSection() {
         ) : listed.length === 0 ? (
           hasSuggestions ? null : <CardNote>
             None yet.{' '}
-            <Link to="/explore?tab=occupations" className={linkClass}>
-              Mark skills on a career's path
-            </Link>
+            <button type="button" onClick={() => document.getElementById(ADD_SKILL_ID)?.focus()} className={textButtonClass}>
+              Add a skill
+            </button>
           </CardNote>
         ) : (
           <MySkillGroups skills={listed} taxonomy={taxonomy.data} marks={marks} />
@@ -242,6 +244,7 @@ function SkillSearch({ mySkills, onAdd, disabled }: SkillSearchProps) {
           type="text"
           role="searchbox"
           enterKeyHint="search"
+          id={ADD_SKILL_ID}
           aria-label="Search skills to add"
           placeholder="Add a skill"
           autoComplete="off"

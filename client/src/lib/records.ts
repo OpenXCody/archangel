@@ -277,8 +277,8 @@ export const AUDIT_KINDS: { kind: string; label: string }[] = [
 const HISTORY_PAGE = 30;
 
 const recordsApi = {
-  search: (kind: RecordKind, q: string) =>
-    request<{ records: FoundRecord[] }>(`/admin/records/${kind}${queryString({ q })}`).then((r) => r.records),
+  search: (kind: RecordKind, q: string, noServices = false) =>
+    request<{ records: FoundRecord[] }>(`/admin/records/${kind}${queryString({ q, service: noServices ? '0' : undefined })}`).then((r) => r.records),
   similar: (kind: RecordKind, params: { name: string; exclude?: string; company?: string; lat?: number; lng?: number }) =>
     request<{ records: FoundRecord[] }>(`/admin/records/${kind}/similar${queryString(params)}`).then((r) => r.records),
   get: (kind: RecordKind, id: string) => request<RecordView>(`/admin/records/${kind}/${id}`),
@@ -303,10 +303,10 @@ const recordsApi = {
 };
 
 /** Records of one kind by name, from two letters. */
-export function useRecordSearch(kind: RecordKind, q: string) {
+export function useRecordSearch(kind: RecordKind, q: string, noServices = false) {
   return useQuery({
-    queryKey: accountKeys.adminRecordSearch(kind, q),
-    queryFn: () => recordsApi.search(kind, q),
+    queryKey: accountKeys.adminRecordSearch(kind, q, noServices),
+    queryFn: () => recordsApi.search(kind, q, noServices),
     enabled: q.length >= 2,
     staleTime: 0,
     retry: retryUnlessClientError,

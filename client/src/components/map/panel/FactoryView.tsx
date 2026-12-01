@@ -47,8 +47,10 @@ export default function FactoryView({ factory }: { factory: FactoryDetail }) {
         subtitle={
           (place || industry || address) && (
             <>
-              {(place || industry) && <p>{[place, industry].filter(Boolean).join(' · ')}</p>}
-              <StatusPill status={factory.status ?? 'operating'} className="mt-2" />
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {(place || industry) && <span>{[place, industry].filter(Boolean).join(' · ')}</span>}
+                <StatusPill status={factory.status ?? 'operating'} />
+              </p>
               {address && <p className="mt-0.5 text-[13px] text-text-3">{address}</p>}
             </>
           )

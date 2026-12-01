@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { MIGRATIONS } from '../../scripts/migrate.mjs';
+import { layDescriptions } from '../../scripts/build-descriptions-sql.mjs';
 // @ts-expect-error a plain script, no types
 import { SUBSECTORS } from '../../scripts/build-employers-sql.mjs';
 
@@ -71,11 +72,15 @@ const loadParts = (sql: string) => {
   const { protect, ...data } = JSON.parse(sql.slice(at + '$el_data$'.length, end)) as { protect: string[] };
   return { text: sql.slice(0, at) + sql.slice(end), data, protect };
 };
+// The companies described as a whole since (data/companies/descriptions.json, 0105): the builder loads them with that
+// description, so the stored data is compared with it laid over.
+const described = JSON.parse(readFileSync('data/companies/descriptions.json', 'utf8'));
 
 test('0082 is what the builder makes of the file, with the files known when it was generated', () => {
   const out = execFileSync('node', ['scripts/build-employers-sql.mjs', ...KNOWN_AT_0082, RESEARCH], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
   const run = `run: node scripts/build-employers-sql.mjs --out ${MIGRATION} ${RESEARCH}`;
   const [stored, now] = [loadParts(readFileSync(MIGRATION, 'utf8')), loadParts(out)];
+  stored.data = layDescriptions(stored.data, described);
   assert.equal(stored.text, now.text, run);
   assert.deepEqual(stored.data, now.data, run);
   const protectedNow = new Set(now.protect);

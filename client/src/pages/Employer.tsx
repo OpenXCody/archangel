@@ -654,7 +654,7 @@ function CompanySearch({ memberships, instant }: { memberships: EmployerCompany[
                           </a>
                           <p className="mt-0.5 break-words text-xs text-text-3">
                             {[
-                              companyFigure({ people: company.people, openJobs: company.openJobs, factories: company.factoryCount }),
+                              companyFigure({ people: company.people, counted: company.counted, openJobs: company.openJobs, factories: company.factoryCount }),
                               company.where,
                             ]
                               .filter(Boolean)

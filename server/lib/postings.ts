@@ -28,6 +28,10 @@ export interface PostingSource {
   openJobs: number;
   /** Places its postings name where we list no plant of the company. */
   waitingPlaces: number;
+  /** When a run last read the board's listing to its end (the only listing that keeps its jobs alive); null when none has. */
+  lastComplete: string | null;
+  /** No listing read to its end in the last STALE_HOURS: its open jobs are not being kept in step and will expire. */
+  stale: boolean;
   run: {
     id: number;
     startedAt: string;
@@ -49,6 +53,23 @@ export interface PostingSource {
   } | null;
 }
 
+/** A board with no listing read to its end for this long is stale (the daily run should read every board each day). */
+export const STALE_HOURS = 48;
+
+/** When each board's listing was last read to its end, by a run that stands (not undone or failed). */
+const LAST_COMPLETE = sql`(SELECT max(c.started_at) FROM intake_runs c
+  WHERE c.source = s.slug AND c.state = 'applied' AND (c.counts->>'complete') = 'true')`;
+
+/** How many boards are stale: the count beside Activity on Admin Tools' index. */
+export async function staleBoardCount(): Promise<number> {
+  const [row] = rowsOf<{ stale: number }>(
+    await db.execute(sql`
+      SELECT count(*)::int AS stale FROM intake_sources s
+      WHERE s.kind = 'job' AND coalesce(${LAST_COMPLETE} > now() - make_interval(hours => ${STALE_HOURS}), false) = false`)
+  );
+  return row?.stale ?? 0;
+}
+
 const figure = (counts: Record<string, unknown>, key: string): number | null => (typeof counts[key] === 'number' ? (counts[key] as number) : null);
 
 /** Every employer whose postings have been run, by name, with its latest run. */
@@ -61,6 +82,8 @@ export async function postingSources(): Promise<PostingSource[]> {
     system: string | null;
     open_jobs: number;
     waiting_places: number;
+    last_complete: string | Date | null;
+    stale: boolean;
     run_id: number | string | null;
     started_at: string | Date | null;
     state: string | null;
@@ -71,6 +94,8 @@ export async function postingSources(): Promise<PostingSource[]> {
       SELECT s.slug, s.publisher AS employer, s.name, s.company, s.system,
              (SELECT count(*)::int FROM jobs j WHERE j.source = s.slug AND j.status = 'open' AND j.expires_at > now()) AS open_jobs,
              (SELECT count(*)::int FROM posting_places p WHERE p.source = s.slug AND p.status = 'waiting') AS waiting_places,
+             ${LAST_COMPLETE} AS last_complete,
+             coalesce(${LAST_COMPLETE} > now() - make_interval(hours => ${STALE_HOURS}), false) = false AS stale,
              r.id AS run_id, r.started_at, r.state, r.note, r.counts
       FROM intake_sources s
       LEFT JOIN LATERAL (SELECT * FROM intake_runs r WHERE r.source = s.slug ORDER BY r.id DESC LIMIT 1) r ON true
@@ -86,6 +111,8 @@ export async function postingSources(): Promise<PostingSource[]> {
       system: row.system,
       openJobs: row.open_jobs,
       waitingPlaces: row.waiting_places,
+      lastComplete: row.last_complete === null ? null : new Date(row.last_complete).toISOString(),
+      stale: row.stale,
       run:
         row.run_id === null || row.started_at === null
           ? null

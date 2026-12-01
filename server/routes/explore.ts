@@ -93,7 +93,7 @@ async function loadEmployers() {
            (SELECT mode() WITHIN GROUP (ORDER BY f.primary_naics_description COLLATE "C")
               FROM factories f
              WHERE f.company_id = c.id AND ${factoryInScope('f')} AND f.primary_naics_description IN (${INDUSTRY_NAME_LIST})) AS industry,
-           cs.factories AS site_count, cs.factories, cs.people, cs.open_jobs,
+           cs.factories AS site_count, cs.factories, cs.counted, cs.people, cs.open_jobs,
            (SELECT COUNT(DISTINCT f.state)::int FROM factories f WHERE f.company_id = c.id AND ${factoryInScope('f')}) AS state_count
     FROM companies c
     INNER JOIN LATERAL (${companyStandings({ of: sql`c.id` })}) cs ON TRUE
@@ -110,6 +110,7 @@ async function loadEmployers() {
     siteCount: int(r.site_count),
     stateCount: int(r.state_count),
     people: standingOf(r).people,
+    counted: standingOf(r).counted,
     openJobs: standingOf(r).openJobs,
   }));
 }
