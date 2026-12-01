@@ -207,18 +207,21 @@ function Filters({ id }: { id: string }) {
   };
 
   // One kind of row for every choice: its name, and a check where it is chosen. No pills.
+  // A choice is a tile with an edge, so it reads as something to press; the chosen one takes the ink edge and a check.
   const row = (chosen: boolean) =>
-    `map-row flex w-full min-w-0 items-center justify-between gap-2 rounded-lg px-3 text-left text-[15px] transition-colors hover:bg-surface-hover ${
-      chosen ? 'bg-surface-hover font-medium text-text-1' : 'text-text-2'
+    `flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-3 text-left text-[15px] text-text-1 transition-colors ${
+      chosen ? 'border-text-1 bg-surface-hover font-medium' : 'border-line hover:border-line-strong'
     }`;
+  // A section's name: small, spaced capitals, quieter than every choice under it.
+  const heading = 'px-1 pb-2 text-[12px] font-medium uppercase tracking-[0.08em] text-text-3';
 
   return (
-    <div id={id} className="border-t border-line px-2 pb-3 pt-3">
+    <div id={id} className="border-t border-line px-3 pb-4 pt-4">
       <div role="group" aria-labelledby={`${id}-industry`}>
-        <h4 id={`${id}-industry`} className={`px-3 pb-1.5 ${LABEL_SMALL}`}>
+        <h4 id={`${id}-industry`} className={heading}>
           Industry
         </h4>
-        <div className="grid grid-cols-2 gap-x-1">
+        <div className="grid grid-cols-2 gap-2">
           {shownTags.map((tag) => {
             const chosen = filters.industry === tag.slug;
             return (
@@ -241,19 +244,19 @@ function Filters({ id }: { id: string }) {
             type="button"
             aria-expanded={allIndustries}
             onClick={() => setAllIndustries((all) => !all)}
-            className="map-row mt-0.5 flex items-center gap-1 rounded-lg px-3 text-[15px] font-medium text-text-1 hover:bg-surface-hover"
+            className="mt-2 flex min-h-10 items-center gap-1 px-1 text-sm text-text-2 hover:text-text-1"
           >
-            {allIndustries ? 'Fewer' : `All ${allTags.length} industries`}
+            {allIndustries ? 'Show fewer' : `Show all ${allTags.length}`}
             <ChevronDown aria-hidden="true" className={`h-4 w-4 text-text-3 ${allIndustries ? 'rotate-180' : ''}`} />
           </button>
         )}
       </div>
 
-      <div role="group" aria-labelledby={`${id}-areas`} className="mt-4">
-        <h4 id={`${id}-areas`} className={`px-3 pb-1.5 ${LABEL_SMALL}`}>
+      <div role="group" aria-labelledby={`${id}-areas`} className="mt-6">
+        <h4 id={`${id}-areas`} className={heading}>
           Area
         </h4>
-        <div className="grid grid-cols-2 gap-x-1">
+        <div className="grid grid-cols-2 gap-2">
           {FOCUS_AREAS.map((area) => {
             const chosen = area.id === activeAreaId;
             return (
@@ -266,8 +269,8 @@ function Filters({ id }: { id: string }) {
         </div>
       </div>
 
-      <div role="group" aria-labelledby={`${id}-states`} className="mt-4 px-1">
-        <h4 id={`${id}-states`} className={`px-2 pb-1.5 ${LABEL_SMALL}`}>
+      <div role="group" aria-labelledby={`${id}-states`} className="mt-6">
+        <h4 id={`${id}-states`} className={heading}>
           States
         </h4>
         <input
@@ -646,7 +649,7 @@ export default function MapSearch() {
         {showFilters && (
           <div className="max-sm:fixed max-sm:inset-x-0 max-sm:top-[var(--header-height)] max-sm:z-[70] max-sm:flex max-sm:h-[calc(100dvh-var(--header-height))] max-sm:flex-col max-sm:bg-surface" data-filters-sheet>
             <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:hidden">
-              <h2 className="text-lg font-medium text-text-1">Filters</h2>
+              <h2 className="text-[17px] font-semibold text-text-1">Filters</h2>
               <button
                 type="button"
                 onClick={() => setShowFilters(false)}
@@ -659,20 +662,20 @@ export default function MapSearch() {
             <div className="max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto max-sm:overscroll-contain">
               <Filters id={filtersId} />
             </div>
-            <div className="flex gap-2 border-t border-line px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:hidden">
+            <div className="flex items-center justify-between gap-3 border-t border-line px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 sm:hidden">
               <button
                 type="button"
                 onClick={() => {
                   useMapStore.getState().setFilters({ industry: null, states: [] });
                 }}
-                className="inline-flex min-h-12 items-center justify-center rounded-lg px-4 text-base font-medium text-text-2"
+                className="-ml-2 inline-flex min-h-11 items-center justify-center rounded-lg px-2 text-[15px] text-text-2 hover:text-text-1"
               >
                 Clear
               </button>
               <button
                 type="button"
                 onClick={() => setShowFilters(false)}
-                className="inline-flex min-h-12 flex-1 items-center justify-center rounded-lg bg-inverse-bg text-base font-medium text-inverse-text"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-inverse-bg px-6 text-[15px] font-medium text-inverse-text"
               >
                 Done
               </button>
