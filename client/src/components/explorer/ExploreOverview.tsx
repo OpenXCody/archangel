@@ -71,7 +71,7 @@ function CompanyTile({ company, className }: { company: ExploreEmployer; classNa
       {industry && <p className="mt-1 line-clamp-2 text-xs leading-snug text-text-3">{industry}</p>}
       {/* Pinned to the foot, so the figures of a row of tiles sit on one line. */}
       <p className="mt-auto pt-3 text-sm text-text-2">
-        <span className="whitespace-nowrap">{companyFigure({ people: company.people, counted: company.counted, openJobs: company.openJobs, factories: company.siteCount })}</span>
+        <span>{companyFigure({ people: company.people, counted: company.counted, openJobs: company.openJobs, factories: company.siteCount })}</span>
         {/* The two figures may part at the space between them, on the narrowest phones. */}
         {company.stateCount > 0 && ' '}
         {company.stateCount > 0 && (

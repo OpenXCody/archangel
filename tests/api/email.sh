@@ -371,7 +371,8 @@ check "and can post for it"           200 "$(req s4 GET /auth/me)" '"isEmployer"
 # A factory of that company: marked added with the factory, which the email names and links.
 OUT=$(req s4 POST /employer/company-requests "{\"companyId\":\"$CD\",\"place\":\"Waco, TX\"}")
 check "a member asks for a factory"   201 "$OUT"; CR=$(printf '%s' "$OUT" | j request.id)
-FD=$(sql "SELECT id FROM factories WHERE company_id='$CD' ORDER BY id LIMIT 1")
+OUT=$(req adm POST /factories "{\"companyId\":\"$CD\",\"name\":\"$FORGE Waco\",\"city\":\"Waco\",\"state\":\"TX\",\"latitude\":31.55,\"longitude\":-97.15}")
+check "the admin adds the factory"    201 "$OUT"; FD=$(printf '%s' "$OUT" | j id)
 check "marked added with the factory that was added" 200 "$(req adm PATCH /admin/company-requests/$CR "{\"decision\":\"add\",\"factoryId\":\"$FD\"}")" '"status":"added"'
 expect "the email links that factory's page" 1 "$(mail s4 'A factory of' "m.text.includes('$APP_URL/factories/$FD') ? 1 : 0")"
 
