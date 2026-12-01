@@ -261,6 +261,11 @@ function PersonPanel({ id, person, isSelf }: { id: string; person: AdminUser; is
   // Only another admin's role is this admin's to change; the first admin's is nobody else's.
   const roleLocked = person.isAdmin && (isSelf || person.isFirstAdmin);
   const deleteLocked = isSelf || (person.isAdmin && person.isFirstAdmin);
+  // Nobody else resets the first admin's password or ends their sessions; another admin's link is emailed to
+  // them alone, so it is offered only while mail is on, and never shown here.
+  const signInLocked = !isSelf && person.isAdmin && person.isFirstAdmin;
+  const linkEmailedOnly = !isSelf && person.isAdmin;
+  const canReset = !signInLocked && (!linkEmailedOnly || emailOn);
   const going = [
     person.applications > 0 && `${person.applications} ${person.applications === 1 ? 'application' : 'applications'}`,
     person.memberships.length > 0 && `${person.memberships.length} company ${person.memberships.length === 1 ? 'membership' : 'memberships'}`,
@@ -457,9 +462,11 @@ function PersonPanel({ id, person, isSelf }: { id: string; person: AdminUser; is
         <ErrorNote error={addMembership.error ?? (asking ? null : decideMembership.error)} className="mt-2" />
       </div>
 
+      {!signInLocked && (
       <div data-password-reset>
         <p className={panelLabelClass}>Sign-in</p>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {canReset && (
           <Button
             type="button"
             variant="outline"
@@ -467,13 +474,20 @@ function PersonPanel({ id, person, isSelf }: { id: string; person: AdminUser; is
             aria-disabled={resetLink.isPending}
             aria-busy={resetLink.isPending}
             onClick={() => {
-              if (!resetLink.isPending) resetLink.mutate(person.id);
+              if (resetLink.isPending) return;
+              resetLink.mutate(person.id, {
+                // Another admin's link is not shown: say where it went.
+                onSuccess: (created) => {
+                  if (!created.link) notice.say(created.emailed ? `Emailed a reset link to ${person.name}.` : `The email to ${person.name} could not be sent.`);
+                },
+              });
             }}
             className={cn('h-9', outlineButtonClass, busyButtonClass)}
           >
             {resetLink.isPending && <Loader2 className="animate-spin" />}
             Password reset link
           </Button>
+          )}
           <Button
             type="button"
             variant="outline"
@@ -501,11 +515,17 @@ function PersonPanel({ id, person, isSelf }: { id: string; person: AdminUser; is
           </Button>
         </div>
         <p className="mt-2 text-xs text-text-3">
-          {emailOn ? 'A reset link is emailed to the person, and shown here once.' : 'No email is sent. A reset link is passed on by hand.'}{' '}
+          {linkEmailedOnly
+            ? emailOn
+              ? 'A reset link is emailed to them alone.'
+              : 'An admin’s reset link is only emailed, and email is off.'
+            : emailOn
+              ? 'A reset link is emailed to the person, and shown here once.'
+              : 'No email is sent. A reset link is passed on by hand.'}{' '}
           {isSelf ? '' : 'Signing out ends every session; the password stays.'}
         </p>
         {/* Shown once: only its hash is kept, so closing this panel loses it. A new one replaces it. */}
-        {resetLink.data && (
+        {resetLink.data?.link && (
           <div className="mt-3 max-w-xl">
             <CopyLinkField
               id={resetLinkId}
@@ -519,6 +539,7 @@ function PersonPanel({ id, person, isSelf }: { id: string; person: AdminUser; is
         )}
         <ErrorNote error={resetLink.error ?? signOut.error} className="mt-2" />
       </div>
+      )}
 
       {!deleteLocked && (
         <div>

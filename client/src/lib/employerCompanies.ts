@@ -19,6 +19,8 @@ export interface FoundCompany {
   industry: string | null;
   factoryCount: number;
   people?: number | null;
+  /** How many of its factories the people are summed over (fewer than its factories: the figure is partial). */
+  counted?: number;
   openJobs?: number;
   /** Where its factories are: "Austin, TX" for one, the states with the most for several. */
   where: string | null;
@@ -141,8 +143,11 @@ export function useAdminCompanyRequests(enabled = true) {
 export function useAnswerCompanyRequest() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...answer }: { id: string; decision: 'add' | 'decline'; companyId?: string }) =>
-      request<{ status: CompanyRequestStatus }>(`/admin/company-requests/${id}`, { method: 'PATCH', body: answer }),
+    mutationFn: ({ id, ...answer }: { id: string; decision: 'add' | 'decline'; companyId?: string; factoryId?: string }) =>
+      request<{ status: CompanyRequestStatus; factory?: { id: string; name: string; path: string } }>(`/admin/company-requests/${id}`, {
+        method: 'PATCH',
+        body: answer,
+      }),
     onSettled: () =>
       invalidate(queryClient, accountKeys.admin, accountKeys.account, accountKeys.employer, accountKeys.news),
   });

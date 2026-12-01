@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { formatFactoryName } from '@shared/displayName';
 import { Loader2 } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -9,6 +11,10 @@ import { ErrorNote, busyButtonClass, outlineButtonClass, rowClass, Dot } from '.
 import { formatOnDay } from '../../lib/dates';
 import Panel from './Panel';
 import CompanyPicker from './CompanyPicker';
+import PlantPicker from '../jobs/PlantPicker';
+import { recordQuery } from '../../lib/queries';
+import type { EmployerFactory } from '../../lib/employer';
+import { useAdminNotice } from './AdminNotice';
 
 /**
  * Requests to add what is not in the data: a company (from someone who could
@@ -17,8 +23,10 @@ import CompanyPicker from './CompanyPicker';
  * when there is one.
  *
  * A company is added under Add (with its first factory), then chosen here:
- * that gives the person access to it. A factory is added under Add and the
- * request marked added. Either can be declined. The person is told by email.
+ * that gives the person access to it. A factory is added under Add, then
+ * chosen here from the company's factories and the request marked added: the
+ * email names that factory and links its page. Either can be declined. The
+ * person is told by email.
  */
 export default function CompanyRequests() {
   const requests = useAdminCompanyRequests();
@@ -47,14 +55,39 @@ export default function CompanyRequests() {
 
 function RequestRow({ request }: { request: AdminCompanyRequest }) {
   const answer = useAnswerCompanyRequest();
+  const notice = useAdminNotice();
   const [company, setCompany] = useState<AdminCompany | null>(null);
+  const [factoryId, setFactoryId] = useState('');
   const plant = request.companyId !== null;
   const pickerId = `company-request-${request.id}`;
   const doing = (decision: 'add' | 'decline') => answer.isPending && answer.variables?.decision === decision;
 
+  // A factory request is answered with the factory that was added: one of the company's, those in the town asked for first.
+  const record = useQuery({ ...recordQuery('companies', request.companyId), enabled: plant });
+  const town = request.place.split(',')[0]?.trim().toLowerCase() ?? '';
+  const factories: EmployerFactory[] = useMemo(
+    () =>
+      (record.data?.factories ?? [])
+        .map((factory) => ({ id: factory.id, companyId: request.companyId ?? '', name: formatFactoryName(factory.name), city: factory.city ?? null, state: factory.state }))
+        .sort((a, b) => Number((b.city ?? '').toLowerCase() === town) - Number((a.city ?? '').toLowerCase() === town)),
+    [record.data, request.companyId, town]
+  );
+  const chosen = factories.find((factory) => factory.id === factoryId);
+
   const add = () => {
-    if (answer.isPending || (!plant && !company)) return;
-    answer.mutate({ id: request.id, decision: 'add', companyId: company?.id });
+    if (answer.isPending || (!plant && !company) || (plant && !factoryId)) return;
+    answer.mutate(
+      { id: request.id, decision: 'add', companyId: company?.id, factoryId: plant ? factoryId : undefined },
+      {
+        onSuccess: (outcome) => {
+          if (outcome.factory) {
+            notice.say(`Marked added: ${formatFactoryName(outcome.factory.name)}. ${request.userName} is told.`, {
+              links: [{ label: 'Factory page', to: outcome.factory.path }],
+            });
+          }
+        },
+      }
+    );
   };
 
   return (
@@ -92,6 +125,14 @@ function RequestRow({ request }: { request: AdminCompanyRequest }) {
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        {plant && (
+          <div className="min-w-0 flex-1 basis-56">
+            <label htmlFor={pickerId} className="sr-only">
+              The factory that was added
+            </label>
+            <PlantPicker id={pickerId} factories={factories} value={factoryId} onChange={setFactoryId} />
+          </div>
+        )}
         {!plant && (
           <div className="min-w-0 flex-1 basis-56">
             <label htmlFor={pickerId} className="sr-only">
@@ -104,9 +145,15 @@ function RequestRow({ request }: { request: AdminCompanyRequest }) {
           type="button"
           size="sm"
           aria-busy={doing('add')}
-          aria-disabled={answer.isPending || (!plant && !company)}
+          aria-disabled={answer.isPending || (!plant && !company) || (plant && !factoryId)}
           onClick={add}
-          aria-label={plant ? `Mark the factory for ${request.name} as added` : `Give ${request.userName} access to the chosen company`}
+          aria-label={
+            plant
+              ? chosen
+                ? `Mark ${chosen.name} as the factory added for ${request.name}`
+                : `Choose the factory added for ${request.name} first`
+              : `Give ${request.userName} access to the chosen company`
+          }
           className={cn('h-[42px] px-4', busyButtonClass)}
         >
           {doing('add') && <Loader2 className="animate-spin" />}

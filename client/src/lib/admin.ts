@@ -23,6 +23,8 @@ export interface AdminOverview {
   draftPaths: number;
   /** Matches a source's run was not sure of, waiting for a person. */
   waitingMatches: number;
+  /** Employers' boards no run has read to the end in the last two days: their open jobs are not kept in step. */
+  staleBoards: number;
 }
 
 export interface AdminMembership {
@@ -166,8 +168,8 @@ export const RESET_HOURS = 24;
 
 /** A new password reset link. The token exists in this response only. */
 export interface CreatedResetLink {
-  /** The path of the link: `/sign-in?reset=<token>`. */
-  link: string;
+  /** The path of the link: `/sign-in?reset=<token>`. Absent for another admin: theirs is emailed to them alone. */
+  link?: string;
   expiresAt: string;
   /** The link was also emailed to the person. */
   emailed: boolean;

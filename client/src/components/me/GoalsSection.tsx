@@ -29,7 +29,18 @@ import { ShareRing } from '../path/HeldShare';
 import { SkillsLine } from '../path/SkillsLine';
 import { accountKeys } from '../../lib/queryKeys';
 import { reachOrClosest } from '@shared/reach';
-import { linkClass, RemovedRow } from './parts';
+import CareerPicker from '../account/CareerPicker';
+import { RemovedRow } from './parts';
+
+/** The id of the field that adds a goal: what an empty list's button and a new goal's focus point at. */
+const ADD_GOAL_ID = 'add-goal';
+
+/** Put the focus on a goal's name once its row is drawn (the list is read again after the goal is added). */
+function focusGoal(occupationId: string, tries = 20) {
+  const link = document.querySelector<HTMLElement>(`[data-goal="${CSS.escape(occupationId)}"] [data-goal-link]`);
+  if (link) link.focus();
+  else if (tries > 0) window.setTimeout(() => focusGoal(occupationId, tries - 1), 100);
+}
 
 export default function GoalsSection() {
   const queryClient = useQueryClient();
@@ -46,7 +57,27 @@ export default function GoalsSection() {
   const statusById = useMemo(() => new Map((mySkills.data ?? []).map((skill) => [skill.skillId, skill.status])), [mySkills.data]);
   const statusOf = useCallback((skillId: string) => statusById.get(skillId), [statusById]);
 
-  const refreshSuggestions = () => void queryClient.invalidateQueries({ queryKey: accountKeys.suggestedSkills });
+  const refreshSuggestions = () => {
+    void queryClient.invalidateQueries({ queryKey: accountKeys.suggestedSkills });
+    // Careers within reach leave out the person's goals.
+    void queryClient.invalidateQueries({ queryKey: accountKeys.reach });
+  };
+  // A goal is added at any time: from the field under the list, or from a career within reach.
+  const goalIds = new Set((goals.data ?? []).map((goal) => goal.occupationId));
+  const setGoal = (occupationId: string) => {
+    if (goalIds.has(occupationId)) {
+      focusGoal(occupationId);
+      return;
+    }
+    if (addGoal.isPending) return;
+    addGoal.mutate(occupationId, {
+      onSuccess: () => {
+        setRemoved((current) => current.filter((each) => each.occupationId !== occupationId));
+        refreshSuggestions();
+        focusGoal(occupationId);
+      },
+    });
+  };
   const removedIds = new Set(removed.map((goal) => goal.occupationId));
   const listed = [
     ...(goals.data ?? []).filter((goal) => !removedIds.has(goal.occupationId)),
@@ -62,9 +93,9 @@ export default function GoalsSection() {
       ) : listed.length === 0 ? (
         <CardNote>
           None yet.{' '}
-          <Link to="/explore?tab=occupations" className={linkClass}>
-            Browse careers
-          </Link>
+          <button type="button" onClick={() => document.getElementById(ADD_GOAL_ID)?.focus()} className={textButtonClass}>
+            Choose a career
+          </button>
         </CardNote>
       ) : (
         <>
@@ -154,8 +185,16 @@ export default function GoalsSection() {
         </ul>
         </>
       )}
+      {!goals.isPending && !goals.isError && (
+        <div className="mt-4" data-add-goal>
+          <label htmlFor={ADD_GOAL_ID} className="mb-1.5 block text-[13px] text-text-3">
+            Add a goal
+          </label>
+          <CareerPicker id={ADD_GOAL_ID} value={null} onChange={(career) => career && setGoal(career.id)} disabled={addGoal.isPending} flip />
+        </div>
+      )}
       <ErrorNote error={removeGoal.error ?? addGoal.error} className="mt-2" />
-      <CareersInReach />
+      <CareersInReach onSetGoal={setGoal} busyId={addGoal.isPending ? addGoal.variables : undefined} />
     </PageSection>
   );
 }
@@ -175,7 +214,7 @@ const REACH_SHOWN = 4;
  * until there is something to show: a person with no held skills sees no
  * heading and no placeholder.
  */
-function CareersInReach() {
+function CareersInReach({ onSetGoal, busyId }: { onSetGoal: (occupationId: string) => void; busyId?: string }) {
   const reach = useCareersInReach();
   const [showAll, setShowAll] = useState(false);
 
@@ -212,12 +251,24 @@ function CareersInReach() {
               </span>
             </div>
             <NextSkills next={career.next} className="mt-0.5" />
-            {/* Where the work is: the jobs open for it now. */}
-            {(career.openJobs ?? 0) > 0 && (
-              <Link to={`/jobs?career=${career.id}`} className="mt-0.5 inline-block py-1 text-xs text-text-2 underline hover:text-text-1" data-reach-jobs>
-                {plural(career.openJobs ?? 0, 'open job', 'open jobs')}
-              </Link>
-            )}
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-4">
+              {/* Where the work is: the jobs open for it now. */}
+              {(career.openJobs ?? 0) > 0 && (
+                <Link to={`/jobs?career=${career.id}`} className="inline-block py-1 text-xs text-text-2 underline hover:text-text-1" data-reach-jobs>
+                  {plural(career.openJobs ?? 0, 'open job', 'open jobs')}
+                </Link>
+              )}
+              <button
+                type="button"
+                aria-busy={busyId === career.id}
+                aria-label={`Set ${career.title} as a goal`}
+                onClick={() => onSetGoal(career.id)}
+                className={cn('min-h-8 py-1 text-xs text-text-2 underline transition-colors hover:text-text-1', focusRing)}
+                data-reach-goal
+              >
+                Set as goal
+              </button>
+            </div>
           </li>
         ))}
       </ul>

@@ -276,6 +276,12 @@ export function normalizeCompanyName(rawName: string): string {
   return cleanCompanyName(trimmed);
 }
 
+/** A legal form at the end of a name, after a comma or a space. */
+const LEGAL_SUFFIX = /(?:,\s*|\s+)(?:INC\.?|INCORPORATED|LLC|L\.L\.C\.?|LTD\.?|LIMITED|CORP\.?|CORPORATION|CO\.?|COMPANY)$/i;
+
+/** What a name must not end on once its legal form is gone: "&", "and", "of", "the", a comma or a dash. */
+const DANGLING_END = /(?:\s*[&,-]|\s+(?:AND|OF|THE))$/i;
+
 /**
  * Clean up a company name that didn't match any rules
  * - Remove common suffixes (INC, LLC, CORP, etc.)
@@ -286,13 +292,23 @@ function cleanCompanyName(name: string): string {
   if (!name) return name;
 
   let cleaned = name
-    // Remove common legal suffixes
-    .replace(/,?\s*(INC\.?|INCORPORATED|LLC|L\.L\.C\.?|LTD\.?|LIMITED|CORP\.?|CORPORATION|CO\.?|COMPANY)$/gi, '')
-    // Remove "THE" prefix
+    // Remove "THE" prefix, and a registry's trailing one ("BAMA CO THE", "ACME CO, THE")
     .replace(/^THE\s+/i, '')
-    // Clean up extra whitespace
+    .replace(/(?:,\s*|\s+)THE$/i, '')
     .replace(/\s+/g, ' ')
     .trim();
+  // Remove legal suffixes, as whole words only: a suffix stands after a comma or a space, so a name
+  // that merely ends in the letters ("TYCO", "GRACO", "ATLAS COPCO", "AGCO") keeps them. Repeated for
+  // a name that carries two ("ACME CO INC").
+  for (let before = ''; before !== cleaned; ) {
+    before = cleaned;
+    cleaned = cleaned.replace(LEGAL_SUFFIX, '').trim();
+  }
+  // A name is never left hanging on a joining word or a mark ("BENJAMIN MOORE & CO" is Benjamin Moore).
+  for (let before = ''; before !== cleaned; ) {
+    before = cleaned;
+    cleaned = cleaned.replace(DANGLING_END, '').trim();
+  }
 
   // Convert to title case
   cleaned = toTitleCase(cleaned);

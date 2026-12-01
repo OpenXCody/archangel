@@ -433,10 +433,16 @@ expect "the list marks the first admin" "$FIRST" "$(req a GET '/admin/users?role
 check "a later admin cannot demote the first" 409 "$(req b PATCH /admin/users/$FIRST '{"isAdmin":false}')" 'first admin'
 check "nor delete the first"          409 "$(req b DELETE /admin/users/$FIRST)" 'first admin'
 expect "the first admin is still one" t "$(sql "SELECT is_admin FROM users WHERE id='$FIRST'")"
+# Nor take the first admin's sign-in: no reset link for it from another admin, and no signing it out.
+check "a later admin makes no reset link for the first" 403 "$(req b POST /admin/users/$FIRST/reset-link)" 'first admin'
+check "nor signs the first out"       403 "$(req b POST /admin/users/$FIRST/sign-out)" 'first admin'
+expect "and no link was made"         0 "$(sql "SELECT count(*) FROM password_resets WHERE user_id='$FIRST' AND used_at IS NULL AND created_by='$BID'")"
+# Another admin's link is emailed to them alone (refused when mail is off): never in the answer, never on screen.
+expect "another admin's reset link is never in the answer" undefined "$(req a POST /admin/users/$BID/reset-link | j link)"
 check "a later admin's role can be removed" 200 "$(req a PATCH /admin/users/$BID '{"isAdmin":false}')" '"isAdmin":false'
 expect "and the date goes with it"    t "$(sql "SELECT admin_since IS NULL FROM users WHERE id='$BID'")"
-expect "role changes are on record"   'admin role removed,made admin' "$(req a GET '/admin/audit?kind=person' | j "entries.filter((e) => e.recordId === '$BID').map((e) => e.action).join(',')")"
-check "a reset link is on record"     201 "$(req a POST /admin/users/$PID/reset-link)"
+expect "role changes are on record"   'admin role removed,made admin' "$(req a GET '/admin/audit?kind=person' | j "entries.filter((e) => e.recordId === '$BID' && e.action !== 'password reset link').map((e) => e.action).join(',')")"
+check "a person's reset link is in the answer" 201 "$(req a POST /admin/users/$PID/reset-link)" '"link":"/sign-in?reset='
 expect "as a line, without the link"  'password reset link null' "$(req a GET '/admin/audit?kind=person' | j "entries.filter((e) => e.recordId === '$PID').map((e) => e.action + ' ' + JSON.stringify(e.detail))[0]")"
 OUT=$(req a DELETE /admin/users/$PID)
 check "delete a person"               200 "$OUT"

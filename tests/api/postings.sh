@@ -464,6 +464,13 @@ check "the employers' runs"                 200 "$OUT" '"slug":"postings-e2e-acm
 expect "read, kept, added, changed, closed, waiting" 'read 11 9 8 0 0 2 1' "$(printf '%s' "$OUT" | j "sources.filter((x) => x.slug === 'postings-e2e-acme').map((x) => [x.run.outcome, x.run.read, x.run.kept, x.run.added, x.run.changed, x.run.closed, x.run.waiting, x.waitingPlaces].join(' '))[0]")"
 expect "a refusal, with what refused"       'refused|api.lever.co/robots.txt answered 403' "$(printf '%s' "$OUT" | j "sources.filter((x) => x.slug === 'postings-e2e-refused').map((x) => x.run.outcome + '|' + x.run.why)[0]")"
 expect "a company we do not list"           'not listed' "$(printf '%s' "$OUT" | j "sources.find((x) => x.slug === 'postings-e2e-ghost').run.outcome")"
+expect "a board read to its end today is not stale" 'false true' "$(printf '%s' "$OUT" | j "sources.filter((x) => x.slug === 'postings-e2e-acme').map((x) => [x.stale, x.lastComplete !== null].join(' '))[0]")"
+expect "a board never read to its end is stale" 'true null' "$(printf '%s' "$OUT" | j "sources.filter((x) => x.slug === 'postings-e2e-refused').map((x) => [x.stale, String(x.lastComplete)].join(' '))[0]")"
+STALE0=$(( $(req a GET /admin/overview | j staleBoards) ))
+sql "UPDATE intake_runs SET started_at = started_at - interval '3 days' WHERE source = 'postings-e2e-acme'" >/dev/null
+expect "a board whose last full listing is three days old is stale" 'true' "$(req a GET /admin/postings | j "sources.find((x) => x.slug === 'postings-e2e-acme').stale")"
+expect "and the overview counts it beside Activity" "$(( STALE0 + 1 ))" "$(req a GET /admin/overview | j staleBoards)"
+sql "UPDATE intake_runs SET started_at = started_at + interval '3 days' WHERE source = 'postings-e2e-acme'" >/dev/null
 expect "employers' postings are not among the sources of plants" 'undefined' "$(req a GET /admin/intake/sources | j "sources.find((x) => x.slug.startsWith('postings-'))")"
 WAITING0=$(( $(req a GET /admin/overview | j waitingPlaces) ))
 OUT=$(req a GET /admin/postings/places)

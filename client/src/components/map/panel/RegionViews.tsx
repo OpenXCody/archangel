@@ -85,7 +85,7 @@ function RegionBody({
                   <CompanyLogo name={name} domain={c.domain} size={32} />
                   <span className="min-w-0 flex-1 truncate text-[15px] text-text-1">{name}</span>
                   {/* Its people here where known, else its open jobs here, else its factories here: what the list is ranked on. */}
-                  <span className={`shrink-0 text-[13px] tabular-nums ${META_IN_ROW}`}>{companyFigure({ people: c.people, openJobs: c.openJobs, factories: c.factories ?? c.count })}</span>
+                  <span className={`shrink-0 text-[13px] tabular-nums ${META_IN_ROW}`}>{companyFigure({ people: c.people, counted: c.counted, openJobs: c.openJobs, factories: c.factories ?? c.count })}</span>
                 </button>
               );
             })}

@@ -67,9 +67,17 @@ export function plural(n: number, one: string, many: string): string {
  * people where a headcount is recorded, else its open jobs, else its
  * factories. The same three figures, in the same order, that rank the list
  * (`byCompanyStanding` on the server). Null when there is nothing to say.
+ *
+ * People recorded at only some of its factories (`counted` of `factories`)
+ * say so ("236 people at 1 of 86 factories"), so a partial sum is never read
+ * as the company's size.
  */
-export function companyFigure(company: { people?: number | null; openJobs?: number | null; factories?: number | null }): string | null {
-  if (company.people) return `${company.people.toLocaleString()} people`;
+export function companyFigure(company: { people?: number | null; counted?: number | null; openJobs?: number | null; factories?: number | null }): string | null {
+  if (company.people) {
+    const people = `${company.people.toLocaleString()} people`;
+    const { counted, factories } = company;
+    return counted && factories && counted < factories ? `${people} at ${counted.toLocaleString()} of ${plural(factories, 'factory', 'factories')}` : people;
+  }
   if (company.openJobs) return plural(company.openJobs, 'open job', 'open jobs');
   if (company.factories) return plural(company.factories, 'factory', 'factories');
   return null;

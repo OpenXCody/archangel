@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { and, desc, eq, gt, or, sql } from 'drizzle-orm';
-import { db, users, companies, companyMembers, companyRequests } from '../db/index.js';
+import { db, users, companies, companyMembers, companyRequests, factories } from '../db/index.js';
 import { isService, notAnEmployerHere } from '../lib/military.js';
 import { canManageCompany, cleanText, handle } from '../lib/auth.js';
 import { HOSTNAME, isUuid } from '../lib/writes.js';
 import { accessDecided, companyAddRequested, companyRequestAnswered } from '../lib/notices.js';
 import { recordAudit } from '../lib/audit.js';
 import { uuidParam } from '../middleware/validateUuid.js';
+import { formatFactoryName } from '../../shared/displayName.js';
 
 /**
  * Requests to add what is not in the data: a company (asked for by a person
@@ -194,7 +195,8 @@ adminCompanyRequestsRouter.get(
 // PATCH /:id { decision: 'add', companyId? } | { decision: 'decline' }
 // - add, for a company: `companyId` is the company now in the data. The
 //   person becomes an active member of it and is told as for any approval.
-// - add, for a plant: the plant is in the data now; the person is told.
+// - add, for a plant: `factoryId` is the company's factory now in the data
+//   (400 with `field: 'factoryId'` without one); the person is told which, with its page.
 // - decline: the request is refused and the person is told.
 // Only a request that is still waiting changes, so two answers send one email.
 adminCompanyRequestsRouter.patch(
@@ -231,6 +233,15 @@ adminCompanyRequestsRouter.patch(
     }
 
     if (plant) {
+      // Marked added only with the factory that was added: one of this company's, so the email can name it.
+      const factoryId: unknown = req.body?.factoryId;
+      if (!isUuid(factoryId)) return res.status(400).json({ error: 'Choose the factory that was added.', field: 'factoryId' });
+      const [factory] = await db
+        .select({ id: factories.id, name: factories.name })
+        .from(factories)
+        .where(and(eq(factories.id, factoryId), eq(factories.companyId, request.companyId!)))
+        .limit(1);
+      if (!factory) return res.status(400).json({ error: `That is not a factory of ${request.name}.`, field: 'factoryId' });
       const changed = await db
         .update(companyRequests)
         .set({ status: 'added', decidedAt, decidedBy: admin.id, addedCompanyId: request.companyId })
@@ -243,10 +254,19 @@ adminCompanyRequestsRouter.patch(
         recordId: request.companyId,
         recordName: request.name,
         action: 'factory request marked added',
-        detail: { place: request.place, askedBy: request.userId },
+        detail: { place: request.place, askedBy: request.userId, factory: factory.id, factoryName: factory.name },
       });
-      await companyRequestAnswered({ userId: request.userId, name: request.name, place: request.place, plant, outcome: 'added', byUserId: admin.id });
-      return res.json({ status: 'added' });
+      const path = `/factories/${factory.id}`;
+      await companyRequestAnswered({
+        userId: request.userId,
+        name: request.name,
+        place: request.place,
+        plant,
+        outcome: 'added',
+        byUserId: admin.id,
+        factory: { name: formatFactoryName(factory.name), path },
+      });
+      return res.json({ status: 'added', factory: { id: factory.id, name: factory.name, path } });
     }
 
     const companyId: unknown = req.body?.companyId;

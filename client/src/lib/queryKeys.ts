@@ -56,7 +56,7 @@ export const accountKeys = {
   adminCompaniesFor: (q: string) => ['admin', 'companies', q] as const,
   adminCompanyRequests: ['admin', 'company-requests'] as const,
   adminRecords: ['admin', 'records'] as const,
-  adminRecordSearch: (kind: string, q: string) => ['admin', 'records', 'search', kind, q] as const,
+  adminRecordSearch: (kind: string, q: string, noServices = false) => ['admin', 'records', 'search', kind, q, noServices ? 'no services' : 'all'] as const,
   adminRecordSimilar: (kind: string, params: object) => ['admin', 'records', 'similar', kind, params] as const,
   /** `recordsChanged` in records.ts reads this key's shape: 'one' third, the id fifth. */
   adminRecord: (kind: string, id: string) => ['admin', 'records', 'one', kind, id] as const,

@@ -58,7 +58,7 @@ async function buildOverview(inSet: (factoryTable: string) => SQL) {
     .where(sql`${inSet('factories')} AND ${factoryInScope()}`);
 
   const topCompanies = await db.execute(sql`
-    SELECT c.id, c.name, c.domain, c.featured, here.factories AS count, here.factories, here.people, here.open_jobs,
+    SELECT c.id, c.name, c.domain, c.featured, here.factories AS count, here.factories, here.counted, here.people, here.open_jobs,
            (SELECT COUNT(*)::int FROM factories site WHERE site.company_id = c.id) AS sites
     FROM (${companyStandings({ inSet })}) here
     INNER JOIN companies c ON c.id = here.company_id

@@ -368,6 +368,12 @@ check "ask for another"               201 "$OUT"; CR=$(printf '%s' "$OUT" | j re
 check "the admin gives access to the company added" 200 "$(req adm PATCH /admin/company-requests/$CR "{\"decision\":\"add\",\"companyId\":\"$CD\"}")" '"status":"added"'
 expect "the person is told as for an approval" 1 "$(mail s4 'You can now post jobs for')"
 check "and can post for it"           200 "$(req s4 GET /auth/me)" '"isEmployer":true'
+# A factory of that company: marked added with the factory, which the email names and links.
+OUT=$(req s4 POST /employer/company-requests "{\"companyId\":\"$CD\",\"place\":\"Waco, TX\"}")
+check "a member asks for a factory"   201 "$OUT"; CR=$(printf '%s' "$OUT" | j request.id)
+FD=$(sql "SELECT id FROM factories WHERE company_id='$CD' ORDER BY id LIMIT 1")
+check "marked added with the factory that was added" 200 "$(req adm PATCH /admin/company-requests/$CR "{\"decision\":\"add\",\"factoryId\":\"$FD\"}")" '"status":"added"'
+expect "the email links that factory's page" 1 "$(mail s4 'A factory of' "m.text.includes('$APP_URL/factories/$FD') ? 1 : 0")"
 
 expect "every link in every email starts at APP_URL" 0 "$(tail -n +"$((START + 1))" "$OUTBOX" | node -e '
   const base = process.argv[1];

@@ -154,3 +154,23 @@ test('the migration list is in order, with no name twice', () => {
   assert.equal(new Set(MIGRATIONS).size, MIGRATIONS.length);
   for (const name of MIGRATIONS) assert.match(name, /^\d{4}_[a-z0-9_]+\.sql$/);
 });
+
+test('a legal form is taken off a company name only as a whole word, and no name is left hanging', async () => {
+  const { normalizeCompanyName } = await import('../../shared/companyNormalization.ts');
+  const cases: [string, string][] = [
+    ['TYCO', 'Tyco'],
+    ['GRACO', 'Graco'],
+    ['GRACO INC', 'Graco'],
+    ['HARSCO CORP', 'Harsco'],
+    ['ATLAS COPCO', 'Atlas Copco'],
+    ['BENJAMIN MOORE & CO', 'Benjamin Moore'],
+    ['LEVI STRAUSS & CO', 'Levi Strauss'],
+    ['BAMA CO THE', 'Bama'],
+    ['ACME CO INC', 'Acme'],
+    ['ACME, INC.', 'Acme'],
+  ];
+  for (const [raw, name] of cases) assert.equal(normalizeCompanyName(raw), name, raw);
+  for (const raw of ['AGCO', 'SONOCO', 'NIBCO', 'WESTVACO', 'AMOCO', 'ASARCO', 'WITCO']) {
+    assert.equal(normalizeCompanyName(raw).toUpperCase(), raw, `${raw} keeps its last letters`);
+  }
+});

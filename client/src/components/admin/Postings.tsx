@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatFactoryName } from '@shared/displayName';
 import { useDecidePlace, usePostingSources, useWaitingPlaces, type PostingSource, type WaitingPlace } from '../../lib/postings';
-import { formatDayCapital } from '../../lib/dates';
+import { formatDay, formatDayCapital } from '../../lib/dates';
 import { cityState, titleCase } from '../../lib/places';
 import { CardNote, Dot, ErrorNote, LoadError, RowsSkeleton, busyButtonClass, fieldClass, outlineButtonClass, rowClass, textButtonClass } from '../account/parts';
 import Panel from './Panel';
@@ -238,7 +238,18 @@ export function PostingRuns() {
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
                 <p className="min-w-0 break-words text-sm text-text-1">{source.employer}</p>
                 <p className="shrink-0 text-xs tabular-nums text-text-3">
-                  {source.run ? formatDayCapital(source.run.startedAt) : ''}
+                  {source.stale ? (
+                    // A board no run has read to its end in two days: its jobs are not kept in step, and will expire.
+                    <span className="text-text-1" data-board-stale="">
+                      {source.lastComplete ? `Last read ${formatDay(source.lastComplete)}` : 'Never read in full'}
+                      <Dot />
+                      stale
+                    </span>
+                  ) : source.run ? (
+                    formatDayCapital(source.run.startedAt)
+                  ) : (
+                    ''
+                  )}
                   {source.openJobs > 0 && (
                     <>
                       <Dot />

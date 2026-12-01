@@ -262,6 +262,8 @@ export interface Company {
   totalWorkforce?: number | null;
   /** People at its factories whose headcount is recorded; null when none is. */
   people?: number | null;
+  /** How many of its factories the people are summed over (fewer than its factories: the figure is partial). */
+  counted?: number;
   openJobCount?: number;
 }
 
@@ -696,6 +698,8 @@ export interface TopCompany {
   sites: number;
   /** Here: people at its factories whose headcount is recorded (null when none is), its open jobs and its factories. */
   people?: number | null;
+  /** How many of its factories the people are summed over (fewer than its factories: the figure is partial). */
+  counted?: number;
   openJobs?: number;
   factories?: number;
 }
@@ -789,6 +793,8 @@ export interface ExploreEmployer {
   stateCount: number;
   /** People at its factories whose headcount is recorded (null when none is), and its open jobs. */
   people?: number | null;
+  /** How many of its factories the people are summed over (fewer than its factories: the figure is partial). */
+  counted?: number;
   openJobs?: number;
 }
 

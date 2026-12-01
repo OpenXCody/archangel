@@ -34,6 +34,10 @@ export interface PostingSource {
   system: string | null;
   openJobs: number;
   waitingPlaces: number;
+  /** When a run last read the board's listing to its end; null when none has. */
+  lastComplete: string | null;
+  /** No listing read to its end in two days: its open jobs are not kept in step, and expire. */
+  stale: boolean;
   run: PostingRun | null;
 }
 

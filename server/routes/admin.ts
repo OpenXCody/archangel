@@ -10,6 +10,7 @@ import { mergeRecords } from '../lib/recordMerge.js';
 import { searchRecords, similarRecords } from '../lib/recordSearch.js';
 import { RESET_HOURS, resetPath } from '../lib/passwordResets.js';
 import { accessDecided, emailAtDomain, sendAdminResetLink, sendInvite } from '../lib/notices.js';
+import { emailEnabled } from '../lib/email.js';
 import { uuidParam } from '../middleware/validateUuid.js';
 import { jobIsOpen } from '../lib/openJobs.js';
 import { isUuid } from '../lib/writes.js';
@@ -18,7 +19,7 @@ import { rowsOf } from '../lib/rows.js';
 import { containing, likeLiteral } from '../lib/like.js';
 import { dataQuality } from '../lib/quality.js';
 import { decideReview, intakeSources, reviewQueue, waitingMatches } from '../lib/intake.js';
-import { decidePlace, postingSources, waitingPlaceCount, waitingPlaces } from '../lib/postings.js';
+import { decidePlace, postingSources, staleBoardCount, waitingPlaceCount, waitingPlaces } from '../lib/postings.js';
 import { pairList, plantPair, plantsNear, setApart } from '../lib/plantPairs.js';
 import { stateCode } from '../lib/writes.js';
 
@@ -44,8 +45,9 @@ router.get(
       })
       .from(sql`(SELECT 1) AS one`);
     // Matches a source's run was not sure of, and places employers' postings name where we list
-    // no plant of theirs: waiting for a person, under Data.
-    res.json({ ...row, waitingMatches: await waitingMatches(), waitingPlaces: await waitingPlaceCount() });
+    // no plant of theirs: waiting for a person, under Data. Boards no run has read to the end in two days
+    // (their jobs are not kept in step, and expire): beside Activity.
+    res.json({ ...row, waitingMatches: await waitingMatches(), waitingPlaces: await waitingPlaceCount(), staleBoards: await staleBoardCount() });
   })
 );
 
@@ -335,6 +337,8 @@ router.get(
 
 const LAST_ADMIN = 'The last admin cannot be removed.';
 const FIRST_ADMIN = 'The first admin’s role and account cannot be removed by another admin.';
+const FIRST_ADMIN_SIGN_IN = 'The first admin’s sign-in cannot be reset or ended by another admin.';
+const ADMIN_LINK_NEEDS_MAIL = 'Another admin’s reset link is only emailed to them, and email is off. They can change their password in settings.';
 
 // PATCH /api/admin/users/:id { isAdmin?, name?, email? } - give or take the
 // admin role, or correct the person's name or email address.
@@ -449,6 +453,8 @@ router.post(
     const { id } = req.params;
     const [person] = await db.select({ email: users.email }).from(users).where(and(eq(users.id, id), eq(users.kind, 'person'))).limit(1);
     if (!person) return res.status(404).json({ error: 'Person not found' });
+    // The first admin's sessions are theirs alone to end, as their role is.
+    if (id !== req.user!.id && id === (await firstAdminId(db))) return res.status(403).json({ error: FIRST_ADMIN_SIGN_IN });
     const own = id === req.user!.id ? currentSessionHash(req) : null;
     const ended = await db
       .delete(sessions)
@@ -465,24 +471,39 @@ router.post(
 // person chooses a new password. It replaces any link of theirs not yet used.
 // The token is in this response and nowhere else. `link` is a path on this
 // site, like an invite's `path`: the page showing it knows its own origin.
+// Another admin's link is never in the response: it is emailed to them alone,
+// and refused while mail is off; the first admin's is not another admin's to
+// make (403), so no admin can take over another's account.
 router.post(
   '/users/:id/reset-link',
   handle(async (req, res) => {
     const { id } = req.params;
     const token = newToken();
     const expiresAt = new Date(Date.now() + RESET_HOURS * 60 * 60 * 1000);
+    const self = id === req.user!.id;
     const created = await db.transaction(async (tx) => {
       // Locked, so the person cannot be deleted, nor a second link made, in between.
-      const [person] = await tx.select({ id: users.id, email: users.email }).from(users).where(and(eq(users.id, id), eq(users.kind, 'person'))).limit(1).for('update');
+      const [person] = await tx
+        .select({ id: users.id, email: users.email, isAdmin: users.isAdmin })
+        .from(users)
+        .where(and(eq(users.id, id), eq(users.kind, 'person')))
+        .limit(1)
+        .for('update');
       if (!person) return null;
+      if (!self && person.id === (await firstAdminId(tx))) return 'first' as const;
+      if (!self && person.isAdmin && !emailEnabled()) return 'no mail' as const;
       await tx.delete(passwordResets).where(and(eq(passwordResets.userId, id), isNull(passwordResets.usedAt)));
       await tx.insert(passwordResets).values({ userId: id, tokenHash: hashToken(token), createdBy: req.user!.id, expiresAt });
       await recordAudit(tx, { actor: req.user!, kind: 'person', recordId: id, recordName: person.email, action: 'password reset link' });
       return person;
     });
     if (!created) return res.status(404).json({ error: 'Person not found' });
+    if (created === 'first') return res.status(403).json({ error: FIRST_ADMIN_SIGN_IN });
+    if (created === 'no mail') return res.status(409).json({ error: ADMIN_LINK_NEEDS_MAIL });
     // When mail is on the link also goes to the person; `emailed` says whether it did.
     const emailed = await sendAdminResetLink({ email: created.email, token });
+    // Another admin's link went to their own address and nowhere else.
+    if (!self && created.isAdmin) return res.status(201).json({ expiresAt, emailed });
     res.status(201).json({ link: resetPath(token), expiresAt, emailed });
   })
 );
@@ -800,7 +821,8 @@ router.get(
   handle(async (req, res) => {
     const kind = kindParam(req.params.kind);
     if (!kind) return res.status(404).json({ error: 'Not Found' });
-    res.json({ records: await searchRecords(kind, cleanText(req.query.q, 100) ?? '') });
+    // `service=0`: no military service (the Merge picker of a company that is not one: a service takes no employer's records).
+    res.json({ records: await searchRecords(kind, cleanText(req.query.q, 100) ?? '', 8, { services: req.query.service === '0' ? false : undefined }) });
   })
 );
 

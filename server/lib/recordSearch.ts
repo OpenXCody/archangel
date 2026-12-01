@@ -69,7 +69,7 @@ function aliasIs(kind: RecordKind, term: string): SQL {
 }
 
 /** Records of one kind whose name, or other name, contains the term. Names that start with it come first. */
-export async function searchRecords(kind: RecordKind, term: string, limit = 8): Promise<FoundRecord[]> {
+export async function searchRecords(kind: RecordKind, term: string, limit = 8, options: { services?: boolean } = {}): Promise<FoundRecord[]> {
   const q = term.trim();
   if (q.length < 2) return [];
   const contains = containing(q);
@@ -85,7 +85,8 @@ export async function searchRecords(kind: RecordKind, term: string, limit = 8): 
     await db.execute(sql`
       SELECT ${FOUND_COLUMNS[kind]}
       FROM ${FOUND_TABLE[kind]}
-      WHERE ${FOUND_NAME[kind]} ILIKE ${contains} OR ${alias}
+      WHERE (${FOUND_NAME[kind]} ILIKE ${contains} OR ${alias})
+        ${kind === 'company' && options.services === false ? sql`AND r.service IS NULL` : sql``}
       ORDER BY (lower(${FOUND_NAME[kind]}) = lower(${q})) DESC, (${FOUND_NAME[kind]} ILIKE ${`${likeLiteral(q)}%`}) DESC, ${FOUND_NAME[kind]} ASC, r.id
       LIMIT ${limit}
     `)

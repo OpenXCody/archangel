@@ -254,10 +254,13 @@ export function companyRequestAnsweredEmail(input: {
   place: string;
   plant: boolean;
   outcome: 'added' | 'declined';
+  /** The factory that was added, for a factory request answered 'added': named, and its page linked. */
+  factory?: { name: string; path: string };
 }): EmailMessage {
   const name = oneLine(input.name);
   const place = oneLine(input.place, 160);
   const added = input.outcome === 'added';
+  const factory = input.factory ? { name: oneLine(input.factory.name, 160), url: appUrl(input.factory.path) } : null;
   return build({
     kind: added ? 'plant-added' : 'company-request-declined',
     to: input.to,
@@ -268,7 +271,9 @@ export function companyRequestAnsweredEmail(input: {
         : `Your request to add ${name} was declined`,
     body: [
       added
-        ? `The factory you asked for (${place}) is now listed for ${name}. You can post jobs there.`
+        ? factory
+          ? `The factory you asked for (${place}) is now listed for ${name} as ${factory.name}: ${factory.url}. You can post jobs there.`
+          : `The factory you asked for (${place}) is now listed for ${name}. You can post jobs there.`
         : input.plant
           ? `An admin declined your request to add a factory of ${name} (${place}). Nothing else about your account has changed.`
           : `An admin declined your request to add ${name}. Nothing else about your account has changed.`,

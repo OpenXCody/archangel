@@ -107,6 +107,8 @@ export function byCompanyStanding(standing: string, companyName: SQL): SQL {
 /** A company's standing as the API says it, from a row that carries the figures: an unknown headcount is null. */
 export const standingOf = (row: Row) => ({
   people: known(row.people),
+  /** How many of its factories the people are summed over: fewer than `factories` means the figure is partial. */
+  counted: int(row.counted),
   openJobs: int(row.open_jobs),
   factories: int(row.factories),
 });

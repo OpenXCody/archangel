@@ -284,13 +284,15 @@ export async function companyRequestAnswered(input: {
   outcome: 'added' | 'declined';
   /** The admin who answered: nobody is emailed about what they did themselves. */
   byUserId: string;
+  /** The factory that was added, for a factory request. */
+  factory?: { name: string; path: string };
 }): Promise<void> {
   try {
     if (!emailEnabled() || input.userId === input.byUserId) return;
     const [person] = await db.select({ email: users.email, emailNotices: users.emailNotices }).from(users).where(eq(users.id, input.userId)).limit(1);
     if (!person?.emailNotices) return;
     await sendEmail(
-      companyRequestAnsweredEmail({ to: person.email, name: input.name, place: input.place, plant: input.plant, outcome: input.outcome })
+      companyRequestAnsweredEmail({ to: person.email, name: input.name, place: input.place, plant: input.plant, outcome: input.outcome, factory: input.factory })
     );
   } catch (err) {
     failed('company request answer', err);
