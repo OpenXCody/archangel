@@ -347,6 +347,14 @@ input {
     }
   }
 
+  /* While the map is open the document does not scroll (MapView): nothing under it can move. */
+  html.map-screen,
+  html.map-screen body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   .map-sheet {
     height: 32vh;
     transition: height 0.22s ease;

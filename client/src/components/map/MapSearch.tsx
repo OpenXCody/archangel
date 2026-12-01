@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Search, X, Building2, Briefcase, Loader2, Filter, Check } from '@/components/ui/icons';
+import { Search, X, Building2, Briefcase, Loader2, Filter, Check, ChevronDown } from '@/components/ui/icons';
 import { searchApi, type SearchEntityType } from '../../lib/api';
 import { placeSearchAvailable, searchPlaces, type Place } from '../../lib/geocode';
 import { useMapStore, type MapPlace } from '../../stores/mapStore';
@@ -179,12 +179,20 @@ function Chips() {
  * The filter panel: which factories are drawn at all. States (any number) and
  * one industry. Both are applied to pins the map already holds.
  */
+/** How many industries the filters show before "All 14 industries". */
+const FIRST_TAGS = 6;
+
 function Filters({ id }: { id: string }) {
   const filters = useMapStore((s) => s.filters);
   const selectArea = useMapStore((s) => s.selectArea);
   const activeAreaId = useMapStore((s) => (s.selectedEntityType === 'area' ? s.selectedEntityId : null));
   const setFilters = useMapStore((s) => s.setFilters);
   const [stateQuery, setStateQuery] = useState('');
+  // The first industries, the rest one press away, so the panel's other choices stay in sight.
+  const allTags = TAGS.filter((tag) => tag.slug !== 'other');
+  const chosenAt = allTags.findIndex((tag) => tag.slug === filters.industry);
+  const [allIndustries, setAllIndustries] = useState(chosenAt >= FIRST_TAGS);
+  const shownTags = allIndustries ? allTags : allTags.slice(0, FIRST_TAGS);
 
 
   const q = stateQuery.trim().toLowerCase();
@@ -211,7 +219,7 @@ function Filters({ id }: { id: string }) {
           Industry
         </h4>
         <div className="grid grid-cols-2 gap-x-1">
-          {TAGS.filter((tag) => tag.slug !== 'other').map((tag) => {
+          {shownTags.map((tag) => {
             const chosen = filters.industry === tag.slug;
             return (
               <button
@@ -228,6 +236,17 @@ function Filters({ id }: { id: string }) {
             );
           })}
         </div>
+        {allTags.length > FIRST_TAGS && (
+          <button
+            type="button"
+            aria-expanded={allIndustries}
+            onClick={() => setAllIndustries((all) => !all)}
+            className="map-row mt-0.5 flex items-center gap-1 rounded-lg px-3 text-[15px] font-medium text-text-1 hover:bg-surface-hover"
+          >
+            {allIndustries ? 'Fewer' : `All ${allTags.length} industries`}
+            <ChevronDown aria-hidden="true" className={`h-4 w-4 text-text-3 ${allIndustries ? 'rotate-180' : ''}`} />
+          </button>
+        )}
       </div>
 
       <div role="group" aria-labelledby={`${id}-areas`} className="mt-4">
@@ -259,6 +278,11 @@ function Filters({ id }: { id: string }) {
             if (e.key === 'Enter' && matchingStates[0]) toggleState(matchingStates[0].code);
           }}
           placeholder="Type a state"
+          // With the keyboard up, the field stands at the top of the panel, its matches under it.
+          onFocus={(e) => {
+            const field = e.currentTarget;
+            window.setTimeout(() => field.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250);
+          }}
           aria-label="Add a state to the filter"
           className="map-field map-row w-full rounded-lg border border-line-strong bg-bg px-3 text-text-1 placeholder:text-text-3"
         />
