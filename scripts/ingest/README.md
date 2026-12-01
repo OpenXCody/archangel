@@ -639,8 +639,11 @@ research file added it) needs no entry: the next run finds it.
 `scripts/build-posting-places-sql.mjs` checks the file (`--check`: every
 employer is in the registry, every pointed plant is named exactly once in the
 research files or is marked `stored`, no place twice) and generates the
-migration (`0067_posting_places.sql` first, `0081_posting_places_2.sql` now,
-which points GE Aerospace's Evendale). The migration writes `posting_places`
+migration (`0067_posting_places.sql` first, `0081_posting_places_2.sql`,
+which points GE Aerospace's Evendale, and `0107_posting_places_3.sql` now,
+which decides the 51 Texas places that waited on production on 2026-12-01,
+after `0106_texas_hubs_4.sql` moves four of the factories they name to their
+employers). The migration writes `posting_places`
 rows as Admin Tools does, with `decided_at` set and no `decided_by`. A place a
 person decided is never changed: one with `decided_by` set, and one a person
 pointed, left or took back before (Admin Tools writes an audit line by the

@@ -1,5 +1,5 @@
 {
-  "note": "Places employers' postings name, decided by the data rather than one by one in Admin Tools (scripts/build-posting-places-sql.mjs builds the migration). 'point': the place is a plant we list under another town's name (the plant by its company and exact name, as the research file or the stored row has it). 'leave': the place is not a plant (an office, a laboratory, a warehouse, a test range), and it is not asked about again. A place a person decided in Admin Tools is never changed. Read from the research of 2026-11-23 (the employers' own pages, their filings, the press); every entry says why and where it was read.",
+  "note": "Places employers' postings name, decided by the data rather than one by one in Admin Tools (scripts/build-posting-places-sql.mjs builds the migration). 'point': the place is a plant we list under another town's name (the plant by its company and exact name, as the research file or the stored row has it). 'leave': the place is not a plant (an office, a laboratory, a warehouse, a test range), and it is not asked about again. A place a person decided in Admin Tools is never changed. Read from the research of 2026-11-23 and, for the 51 Texas places that waited on production on 2026-12-01, of that day (the employers' own pages and postings, their filings, the press); every entry says why and where it was read.",
   "places": [
     {
       "employer": "Anduril",
@@ -895,6 +895,634 @@
         "https://edbz.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/jobs",
         "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110055924512",
         "https://echo.epa.gov/files/echodownloads/echo_exporter.zip"
+      ]
+    },
+    {
+      "employer": "CesiumAstro",
+      "city": "Austin",
+      "state": "TX",
+      "decision": "point",
+      "company": "CesiumAstro",
+      "plant": "CesiumAstro Bee Cave",
+      "kind": "satellite and phased-array communications factory (in Bee Cave)",
+      "why": "A factory, CesiumAstro's, and ours already: the forty postings (assembly, test and manufacturing technicians, a CNC machinist, material handlers, manufacturing, quality and design engineers) say Austin, the mailing town of its headquarters and factory at 13215 Bee Cave Parkway, Suite A-300, Austin 78738, which stands in the city of Bee Cave, where we list it. Its larger campus nearby (also Austin 78738 by its mailing address) is under construction, with production from 2027; when it opens the place may need a second look.",
+      "sources": [
+        "https://www.tdlr.texas.gov/TABS/Projects/TABS2026021061",
+        "https://gov.texas.gov/news/post/governor-abbott-welcomes-cesiumastro-investment-in-texas",
+        "https://www.areadevelopment.com/newsItems/1-16-2026/cesiumastro-bee-cave-texas.shtml",
+        "https://www.cesiumastro.com/press-release/expanding-texas-hq-with-500m-investment-to-scale-us-manufacturing"
+      ]
+    },
+    {
+      "employer": "Shield AI",
+      "city": "Dallas",
+      "state": "TX",
+      "decision": "point",
+      "company": "Shield AI",
+      "plant": "Shield AI Frisco",
+      "kind": "unmanned aircraft factory (V-BAT), with engineering",
+      "why": "A factory, Shield AI's, and ours already: every one of the board's Texas postings says Dallas, and their texts place V-BAT engineering and production at the Frisco headquarters, the 107,000 sq ft building Shield AI calls its Batcave, which files its OSHA logs as 'Shield AI - Dallas' at 16240 Gateway Path, Frisco. Texas-hubs-3 found the same and left the pointing to this file.",
+      "sources": [
+        "https://shield.ai/its-all-systems-go-at-shield-ais-texas-unified-facility/",
+        "https://www.osha.gov/Establishment-Specific-Injury-and-Illness-Data",
+        "https://api.ashbyhq.com/posting-api/job-board/shield"
+      ]
+    },
+    {
+      "employer": "StandardAero",
+      "city": "Dallas",
+      "state": "TX",
+      "decision": "point",
+      "company": "StandardAero",
+      "plant": "StandardAero DFW",
+      "kind": "aircraft engine overhaul and test centre",
+      "why": "A factory, StandardAero's, and ours already: every Dallas posting (engine mechanics on the CFM56, Rolls-Royce and TFE731 lines, engine test technicians, NDT and quality inspectors, a component-repair welder and machinist) gives its work location as 'US-TX-Dallas-GES', 2988 W Walnut Hill Lane, DFW Airport 75261: the engine overhaul and test centre we list as StandardAero DFW, under the airport's own postal city.",
+      "sources": [
+        "https://cva.fa.us1.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3/job/10515",
+        "https://cva.fa.us1.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3/job/10021",
+        "https://cva.fa.us1.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3/job/9833",
+        "https://standardaero.com/standardaero-establishes-cfm56-7b-service-center-at-dfw-international-airport-location-with-cfm56-dedicated-engine-test-capability-to-follow-this-summer/"
+      ]
+    },
+    {
+      "employer": "Coherent",
+      "city": "Dallas",
+      "state": "TX",
+      "decision": "point",
+      "company": "Coherent",
+      "plant": "Coherent Dallas",
+      "kind": "thermoelectric module plant",
+      "why": "A factory, Coherent's: the postings are at 10451 Vista Park Rd, Dallas 75238, the Marlow Industries thermoelectric plant (EPA 110000457700, NAICS 334413) that our data held under the company Ii Vi, Coherent's former name. Texas-hubs-4 moves that row to Coherent as Coherent Dallas, so the place is pointed at it.",
+      "sources": [
+        "https://hcwp.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/2015022",
+        "https://echo.epa.gov/detailed-facility-report?fid=110000457700",
+        "https://www.coherent.com/content/dam/coherent/site/en/resources/legal/quality-management-documentation/iso-13485/mp2016-10017078-mp2016-en.pdf"
+      ]
+    },
+    {
+      "employer": "Emerson",
+      "city": "Brenham",
+      "state": "TX",
+      "decision": "point",
+      "company": "Emerson",
+      "plant": "Emerson Brenham",
+      "kind": "instrument parts plant (diaphragm seals)",
+      "why": "A factory, Emerson's: the nine postings (CNC machinists, welders, production assemblers, a maintenance technician) are at 1951 Highway 290 West, Brenham, Pressure Instrumentation Components, Emerson's since 1995, which makes diaphragm seals for pressure instruments. Our row P I COMPONENTS stood under a company of its own; texas-hubs-4 moves it to Emerson as Emerson Brenham, so the place is pointed at it.",
+      "sources": [
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26011059",
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26013825",
+        "https://kwhi.com/?p=158837"
+      ]
+    },
+    {
+      "employer": "Emerson",
+      "city": "Pearland",
+      "state": "TX",
+      "decision": "point",
+      "company": "Emerson",
+      "plant": "Emerson Pearland",
+      "kind": "instrument plant (liquid level gauges and transmitters)",
+      "why": "A factory, Emerson's: the postings (welders on production and prototype instrument parts, a material handler) are at 3902 Magnolia Parkway, Pearland, ISE-MagTech, Emerson's since 2012, which designs, makes and tests liquid level gauges, chambers, transmitters and switches. Our row EPM - ISE MAGTECH stood under the company Epm; texas-hubs-4 moves it to Emerson as Emerson Pearland, so the place is pointed at it.",
+      "sources": [
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26013104",
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26014123",
+        "https://www.emerson.com/is/content/emerson/en/measurement-instrumentation/approval/products/magtech/documents/dl-emerson-iso-90001-magtech-pearland-78022.pdf"
+      ]
+    },
+    {
+      "employer": "NOV",
+      "city": "San Antonio",
+      "state": "TX",
+      "decision": "point",
+      "company": "NOV",
+      "plant": "NOV Fiber Glass Systems San Antonio",
+      "kind": "fiberglass pipe plant",
+      "why": "A factory, NOV's: the five postings (a manufacturing engineer, controls technicians and an automation engineer for the pipe winders, a quality technician) are at 2425 SW 36th St, NOV's Fiber Glass Systems pipe plant (EPA 110005169995, NAICS 326122). Our row FIBER GLASS SYSTEMS stood under a company of that name; texas-hubs-4 moves it to NOV as NOV Fiber Glass Systems San Antonio, so the place is pointed at it.",
+      "sources": [
+        "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/44060",
+        "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/44482",
+        "https://echo.epa.gov/detailed-facility-report?fid=110005169995"
+      ]
+    },
+    {
+      "employer": "AST SpaceMobile",
+      "city": "Dallas",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "operations and engineering office",
+      "why": "Process engineers for the satellite network's service assurance, delivery and enablement, and RF systems engineers for its antennas and ground stations: an office. AST SpaceMobile builds its satellites in Midland and Odessa, which we list.",
+      "sources": [
+        "https://ast-science.com/company/careers/?gh_jid=4757130005",
+        "https://ast-science.com/company/careers/?gh_jid=4753276005"
+      ]
+    },
+    {
+      "employer": "StandardAero",
+      "city": "Houston",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "business aviation maintenance centre",
+      "why": "The postings are A&P mechanics at 17250 Chanute Road at Bush Intercontinental, StandardAero's business aviation MRO (airframe maintenance and inspection of corporate aircraft, with heavy maintenance of TFE731 engines), which the EPA registry files under NAICS 488119, airport operations, not a manufacturing code.",
+      "sources": [
+        "https://cva.fa.us1.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3/job/10271",
+        "https://cva.fa.us1.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3/job/10468",
+        "https://echo.epa.gov/detailed-facility-report?fid=110002343660"
+      ]
+    },
+    {
+      "employer": "Emerson",
+      "city": "Houston",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "offices and field service base",
+      "why": "Four of the five postings are field service engineers for the Power & Water Solutions business, based at its office at 6005 Rogerdale Road and working at customers' plants; the fifth, a manufacturing engineer for panel assembly and wiring, is at 13639 Aldine Westfield, a panel shop we do not list and that no source read describes. 'Houston' names both, and pointing it would make the field engineers factory jobs, so it is left; the Aldine Westfield shop is for a person to research and add.",
+      "sources": [
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26013596",
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26014179",
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26011350"
+      ]
+    },
+    {
+      "employer": "Emerson",
+      "city": "Austin",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "headquarters and research and development",
+      "why": "11500 North Mopac Expressway is NI's (Emerson Test & Measurement) headquarters and R&D campus; the postings are RF hardware, EMC and mechanical design engineers. NI's instruments are built elsewhere.",
+      "sources": [
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26012886",
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26011781"
+      ]
+    },
+    {
+      "employer": "Emerson",
+      "city": "Pasadena",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "valve service centre (repair, with a machine shop)",
+      "why": "5404 Spencer Highway is a control-valve service centre: the machinists repair valves from the field and machine replacement parts for them. The EPA registry files the site (110005156749, INSTRUMENT & VALVE SERVICE) under NAICS 811310, repair, not manufacturing.",
+      "sources": [
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26009038",
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26008219",
+        "https://echo.epa.gov/detailed-facility-report?fid=110005156749"
+      ]
+    },
+    {
+      "employer": "Emerson",
+      "city": "Round Rock",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "offices",
+      "why": "1100 W Louis Henna Boulevard, Building 1: Emerson Automation Solutions' offices; the posting is a quality engineer for hardware, software and project delivery.",
+      "sources": [
+        "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26008804"
+      ]
+    },
+    {
+      "employer": "Trane Technologies",
+      "city": "Carrollton",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "sales and service office",
+      "why": "Carrollton is Trane's Dallas commercial sales and service office (1617 Hutton Drive): the controls technician is field-based at customers' buildings and the regional controls engineer is listed at seven offices, with R&D and LiquidStack engineers beside them. LiquidStack, Trane's since March 2026, does make liquid-cooling units at 1628 W Crosby Rd, which we list under LiquidStack, but none of these postings is work at that plant, and pointing the town would make the field jobs factory jobs.",
+      "sources": [
+        "https://tranetechnologies.wd12.myworkdayjobs.com/Trane_Technologies_Careers/job/Carrollton-Texas/Controls-Technician_JR-18322-1",
+        "https://tranetechnologies.wd12.myworkdayjobs.com/Trane_Technologies_Careers/job/Carrollton-Texas/Thermal-Fluids-Mechanical-Engineer---LiquidStack-Cooling-Solutions_JR-18896",
+        "https://www.trane.com/commercial/north-america/us/en/contact-us/locate-sales-offices/dallas.html",
+        "https://www.nasdaq.com/press-release/trane-technologies-completes-acquisition-liquidstack-2026-03-03"
+      ]
+    },
+    {
+      "employer": "Trane Technologies",
+      "city": "Fort Worth",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "sales and service office",
+      "why": "Field-based controls and HVAC technicians and the regional controls engineer: work at customers' buildings from Trane's Fort Worth commercial sales and service office. Nothing is made there.",
+      "sources": [
+        "https://tranetechnologies.wd12.myworkdayjobs.com/Trane_Technologies_Careers/job/Fort-Worth-Texas/Controls-Technician_JR-19662-1",
+        "https://www.trane.com/commercial/north-america/us/en/contact-us/locate-sales-offices/fortworth.html"
+      ]
+    },
+    {
+      "employer": "Trane Technologies",
+      "city": "Austin",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "sales and service office",
+      "why": "The regional controls engineer, listed at seven offices across the South: Trane's Austin commercial sales and service office. Nothing is made there.",
+      "sources": [
+        "https://tranetechnologies.wd12.myworkdayjobs.com/Trane_Technologies_Careers/job/Carrollton-Texas/Regional-Controls-Engineer_JR-17714-1",
+        "https://www.trane.com/commercial/north-america/us/en/contact-us/locate-sales-offices/austin.html"
+      ]
+    },
+    {
+      "employer": "Trane Technologies",
+      "city": "San Antonio",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "sales and service office",
+      "why": "A field-based controls technician (work on-site at customer locations) from Trane's San Antonio commercial sales and service office. Nothing is made there.",
+      "sources": [
+        "https://tranetechnologies.wd12.myworkdayjobs.com/Trane_Technologies_Careers/job/San-Antonio-Texas/Sr-Controls-Technician---Special-Projects_JR-6396",
+        "https://www.trane.com/commercial/north-america/us/en/contact-us/locate-sales-offices/sanantonio.html"
+      ]
+    },
+    {
+      "employer": "NOV",
+      "city": "Midland",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "artificial lift (ESP) service centre and yard",
+      "why": "10810 W County Road 77: NOV Artificial Lift's Midland facility, where electric submersible pump equipment is received, staged, tested and shipped to wells (material handlers moving ESP equipment through the yard, a maintenance technician for the test benches, a quality inspector), and the base of its ESP field technicians. A service centre, not a plant.",
+      "sources": [
+        "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/44824",
+        "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/41345",
+        "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/45005"
+      ]
+    },
+    {
+      "employer": "NOV",
+      "city": "Kilgore",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "pipe inspection and threading yard",
+      "why": "2511 Woodbine Dr is the site the EPA registry names NATIONAL OIL VARCO KILGORE INSPECTION FACILITY (110005030536): CNC lathe operators thread pipe in 'a high-volume threading facility'. An oilfield tubular inspection and threading service for customers' pipe, not a plant that makes a product; texas-hubs-3 left it waiting, and the registry's own name for the site settles it.",
+      "sources": [
+        "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/45430",
+        "https://echo.epa.gov/detailed-facility-report?fid=110005030536"
+      ]
+    },
+    {
+      "employer": "NOV",
+      "city": "China Grove",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "repair and inspection yard",
+      "why": "7640 US Highway 87 E: drill bit repair and pipe inspection (cleaning, measuring and inspecting threads); repair and inspection services.",
+      "sources": [
+        "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/42629"
+      ]
+    },
+    {
+      "employer": "Base Power",
+      "city": "Dallas",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "installation crews and warehouse",
+      "why": "Electricians who install Base Power's home batteries at customers' houses (the board's 'Electrical Installers'), and a material handler in its warehouse operations: the batteries are built in Austin, which we list.",
+      "sources": [
+        "https://jobs.ashbyhq.com/base-power/c417f390-5d7a-4291-a2eb-113973b32e65",
+        "https://jobs.ashbyhq.com/base-power/55a04ab0-ecc5-475f-a251-4ae9905ee8b9"
+      ]
+    },
+    {
+      "employer": "Base Power",
+      "city": "Houston",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "installation crews",
+      "why": "Electricians who install Base Power's home batteries at customers' houses (the board's 'Electrical Installers'): no site; the batteries are built in Austin.",
+      "sources": [
+        "https://jobs.ashbyhq.com/base-power/6f6623e0-4f1b-4868-83c3-11450b1b5470",
+        "https://jobs.ashbyhq.com/base-power/b78c16d8-9bbc-4986-91ec-91530249f5e2"
+      ]
+    },
+    {
+      "employer": "Northrop Grumman",
+      "city": "San Antonio",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "aircraft maintenance crew at a customer's site",
+      "why": "Aircraft, structures and avionics mechanics supporting an F/A-18 service life modification programme in San Antonio: a maintenance crew working on a customer's aircraft, not a site of its own. Northrop Grumman's own San Antonio site at Port San Antonio is a cyber integration lab and offices.",
+      "sources": [
+        "https://ngc.wd1.myworkdayjobs.com/Northrop_Grumman_External_Site/job/United-States-Texas-San-Antonio/Aircraft-Mechanic-3_R10258620",
+        "https://www.clearancejobs.com/jobs/9032253/f-18-aircraft-mechanic-3",
+        "https://www.portsanantonio.us/ng"
+      ]
+    },
+    {
+      "employer": "Intel",
+      "city": "Austin",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "design centre",
+      "why": "Yield development and design automation engineers listed at several of Intel's sites at once; Intel's Austin site is a design centre, and Intel makes no wafers in Texas.",
+      "sources": [
+        "https://intel.wd1.myworkdayjobs.com/External/job/US-Oregon-Hillsboro/Intel-Foundry-Product-Yield-Development-Engineer_JR0288698",
+        "https://intel.wd1.myworkdayjobs.com/External/job/US-Oregon-Hillsboro/Design-Automation-Engineer---Neuromorphic-Computing_JR0286772"
+      ]
+    },
+    {
+      "employer": "Steel Dynamics",
+      "city": "Dayton",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "scrap metal recycling yard",
+      "why": "OmniSource Dayton, 401 Riverbend Way: an auto shredder and scrap yard (EPA 110072254587, SIC 5093 / NAICS 423930), a recycler, not a mill.",
+      "sources": [
+        "https://careers-steeldynamics.icims.com/jobs/7817/shredder-maintenance-technician/job",
+        "https://www.recyclingtoday.com/news/omnisource-acquires-55-acres-in-gulf-inland-logistics-park-dayton-texas"
+      ]
+    },
+    {
+      "employer": "Steel Dynamics",
+      "city": "Corpus Christi",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "scrap metal recycling yard",
+      "why": "249 Bronco Road: the postings are a shredder maintenance technician and a maintenance technician at a scrap shredder yard: a recycler, not a mill.",
+      "sources": [
+        "https://careers-steeldynamics.icims.com/jobs/8021/shredder-maintenance-technician/job",
+        "https://careers-steeldynamics.icims.com/jobs/7942/maintenance-technician/job"
+      ]
+    },
+    {
+      "employer": "RTX",
+      "city": "Freer",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "equipment maintenance at a customer's site",
+      "why": "The postings are electronics maintenance technicians at 'ESCONDITO RANCH (External Site)', 401 County Road, Freer, on a government contract: maintenance of installed equipment at a customer's site, where nothing is made.",
+      "sources": [
+        "https://globalhr.wd5.myworkdayjobs.com/REC_RTX_Ext_Gateway/job/US-TX-FREER-401-CUST--401-County-Rd--ESCONDITO-RANCH-External-Site/Electronics-Technician---Maintenance-II_01881253-1",
+        "https://globalhr.wd5.myworkdayjobs.com/REC_RTX_Ext_Gateway/job/US-TX-FREER-401-CUST--401-County-Rd--ESCONDITO-RANCH-External-Site/MARCAP-Electronics-Technician--Maintenance-II_01857456"
+      ]
+    },
+    {
+      "employer": "Applied Materials",
+      "city": "Dallas-Richardson",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "field service at customers' fabs",
+      "why": "Field service engineers who install and service Applied's tools in customers' fabs, listed at several such regions at once: no Applied site.",
+      "sources": [
+        "https://amat.wd1.myworkdayjobs.com/External/job/BoiseID/i-Team-Customer-Engineer_R2615612",
+        "https://amat.wd1.myworkdayjobs.com/External/job/PhoenixAZ/Applied-Early-Career-Program---Field-Service-Engineer_R2617841"
+      ]
+    },
+    {
+      "employer": "Airbus",
+      "city": "Grapevine",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "parts warehouse",
+      "why": "Material handlers who receive, stock, pick and ship parts at Airbus Helicopters' warehouse in Grapevine; Airbus Helicopters' Texas site that we list is its Grand Prairie campus.",
+      "sources": [
+        "https://ag.wd3.myworkdayjobs.com/Airbus/job/Grapevine-TX/Lead-Material-Handler_JR10454032",
+        "https://diversityjobs.com/career/10904497/Material-Handler-Texas-Grapevine"
+      ]
+    },
+    {
+      "employer": "Honeywell",
+      "city": "Houston",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "office",
+      "why": "Process control and refining engineers (blending optimisation, crude and vacuum units) who work from Honeywell's Houston office on a hybrid schedule and travel to customers' refineries: an office, no work address on the postings.",
+      "sources": [
+        "https://ibqbjb.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/Honeywell/job/156036",
+        "https://ibqbjb.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/Honeywell/job/157542"
+      ]
+    },
+    {
+      "employer": "ExxonMobil",
+      "city": "Spring",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "corporate campus (offices)",
+      "why": "Spring 77389 is ExxonMobil's Houston campus at Springwoods Village, its headquarters and engineering offices; the postings are electrical and facilities engineers.",
+      "sources": [
+        "https://jobs.exxonmobil.com/ExxonMobil/job/Spring-Electrical-Engineer-Advanced-TX-77389/1418139400/",
+        "https://jobs.exxonmobil.com/ExxonMobil/job/Spring-Facilities-Engineer-Advanced-TX-77389/1411605600/"
+      ]
+    },
+    {
+      "employer": "SpaceX",
+      "city": "Austin",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "design office",
+      "why": "An IC package design engineer (Silicon Engineering) and a solar-cell equipment engineer: SpaceX's board names its Bastrop factory 'Bastrop, TX' (176 postings), so 'Austin, TX' is its engineering office in the city; the solar cells are to be made at Bastrop.",
+      "sources": [
+        "https://boards.greenhouse.io/spacex/jobs/8912202002?gh_jid=8912202002",
+        "https://boards.greenhouse.io/spacex/jobs/8653944002?gh_jid=8653944002",
+        "https://therealdeal.com/texas/2026/05/14/spacex-well-into-building-out-1m-sf-austin-area-solar-cell-factory/"
+      ]
+    },
+    {
+      "employer": "Anduril",
+      "city": "Dallas",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "flight test office",
+      "why": "Two flight test engineers (Advanced Effects, missiles) of the Hardware Test Operations team that runs test ranges: no production site in Dallas is named.",
+      "sources": [
+        "https://boards.greenhouse.io/andurilindustries/jobs/5308954007?gh_jid=5308954007"
+      ]
+    },
+    {
+      "employer": "Micron",
+      "city": "Richardson",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "design office",
+      "why": "Signal integrity and design automation engineers listed with Boise, Folsom and San Jose: Micron's Richardson design office. Micron makes no memory in Texas.",
+      "sources": [
+        "https://micron.wd1.myworkdayjobs.com/External/job/Boise-ID---Main-Site/Sr-Design-Automation-Engineer--Simulation_JR113313"
+      ]
+    },
+    {
+      "employer": "Xylem",
+      "city": "Austin",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "field service (no site)",
+      "why": "One field service engineer for wastewater treatment listed at some thirty towns at once: work at customers' treatment plants, no Xylem site.",
+      "sources": [
+        "https://xylem.wd5.myworkdayjobs.com/xylem-careers/job/Indianapolis-Indiana/Field-Process-Engineer---Wastewater_R45498"
+      ]
+    },
+    {
+      "employer": "Xylem",
+      "city": "Arlington",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "field service (no site)",
+      "why": "One field service engineer for wastewater treatment listed at some thirty towns at once: work at customers' treatment plants, no Xylem site.",
+      "sources": [
+        "https://xylem.wd5.myworkdayjobs.com/xylem-careers/job/Indianapolis-Indiana/Field-Process-Engineer---Wastewater_R45498"
+      ]
+    },
+    {
+      "employer": "Xylem",
+      "city": "Windcrest",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "field service (no site)",
+      "why": "One field service engineer for wastewater treatment listed at some thirty towns at once: work at customers' treatment plants, no Xylem site.",
+      "sources": [
+        "https://xylem.wd5.myworkdayjobs.com/xylem-careers/job/Indianapolis-Indiana/Field-Process-Engineer---Wastewater_R45498"
+      ]
+    },
+    {
+      "employer": "Xylem",
+      "city": "Carrollton",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "office and field service",
+      "why": "A field service engineer for water treatment listed at some thirty towns at once (the board also names a Carrollton office): work at customers' plants, nothing made.",
+      "sources": [
+        "https://xylem.wd5.myworkdayjobs.com/xylem-careers/job/Colorado-Springs-Colorado/Field-Process-Engineer---Water-Treatment_R47265",
+        "https://xylem.wd5.myworkdayjobs.com/xylem-careers/job/Indianapolis-Indiana/Field-Process-Engineer---Wastewater_R45498"
+      ]
+    },
+    {
+      "employer": "Xylem",
+      "city": "San Antonio",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "field service (no site)",
+      "why": "A field service engineer for water treatment listed at some thirty towns at once: work at customers' plants, no Xylem site.",
+      "sources": [
+        "https://xylem.wd5.myworkdayjobs.com/xylem-careers/job/Colorado-Springs-Colorado/Field-Process-Engineer---Water-Treatment_R47265"
+      ]
+    },
+    {
+      "employer": "Commercial Metals",
+      "city": "Austin",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "scrap metal recycling yard",
+      "why": "The posting (a maintenance technician, Austin 78745) is at CMC's Austin recycling yard, 710 Industrial Blvd, where its yard dispatcher is also hired: a recycler. CMC's rebar shop for Austin is at Buda, which we list.",
+      "sources": [
+        "https://jobs.cmc.com/job/Austin-Maintenance-Technician-TX-78745/1451143700/",
+        "https://jobs.cmc.com/job/Austin-Dispatcher-TX-78745/1324103900",
+        "https://recyclingcenters.org/Business_Profile/167630/78629/cmccommercialmetals.html"
+      ]
+    },
+    {
+      "employer": "Baker Hughes",
+      "city": "Victoria",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "oilfield service base",
+      "why": "A field engineer graduate role listed at fifteen bases at once; 4206 North Main Street, Victoria, is an artificial-lift (ESP) service and repair shop the EPA registry files under 213112, oilfield services.",
+      "sources": [
+        "https://bakerhughes.wd5.myworkdayjobs.com/BakerHughes/job/US-TX-HOUSTON-2001-RANKIN-ROAD/LEAD-Field-Engineer---2027_R169558"
+      ]
+    },
+    {
+      "employer": "Baker Hughes",
+      "city": "Pleasanton",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "oilfield service base",
+      "why": "A field engineer graduate role listed at fifteen bases at once; 495 Shale Road, Pleasanton, is a field service base in the Eagle Ford.",
+      "sources": [
+        "https://bakerhughes.wd5.myworkdayjobs.com/BakerHughes/job/US-TX-HOUSTON-2001-RANKIN-ROAD/LEAD-Field-Engineer---2027_R169558"
+      ]
+    },
+    {
+      "employer": "Baker Hughes",
+      "city": "Midland",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "oilfield service base",
+      "why": "A field engineer graduate role listed at fifteen bases at once; 2101 Market Street and 2613 SCR 1208, Midland, are Permian field service bases.",
+      "sources": [
+        "https://bakerhughes.wd5.myworkdayjobs.com/BakerHughes/job/US-TX-HOUSTON-2001-RANKIN-ROAD/LEAD-Field-Engineer---2027_R169558"
+      ]
+    },
+    {
+      "employer": "Baker Hughes",
+      "city": "Other Texas",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "no place",
+      "why": "'US-TX-OTHER TEXAS' is the board's word for anywhere in the state: a field service engineer for control systems who works at customers' sites.",
+      "sources": [
+        "https://bakerhughes.wd5.myworkdayjobs.com/BakerHughes/job/US-TX-HOUSTON-575-N-DAIRY-ASHFORD-RD-ENERGY-CENTER-II-EC2/Field-Service-Engineer---Controls-Systems_R161078-1"
+      ]
+    },
+    {
+      "employer": "General Motors",
+      "city": "Austin",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "IT and engineering office",
+      "why": "A systems engineer for autonomous-vehicle sensing listed with Sunnyvale, Warren and remote work: GM's Austin IT Innovation Center, offices. GM builds in Texas at Arlington, which we list.",
+      "sources": [
+        "https://generalmotors.wd5.myworkdayjobs.com/Careers_GM/job/Sunnyvale-California-United-States-of-America/Staff-Systems-Engineer---AV-Sensing-Design_JR-202622441-1"
+      ]
+    },
+    {
+      "employer": "General Motors",
+      "city": "Roanoke",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "parts warehouse",
+      "why": "'Millwright Journeyperson - Fort Worth CCA': GM Customer Care and Aftersales' Fort Worth parts distribution centre in Roanoke, whose conveyors the millwright keeps: a warehouse.",
+      "sources": [
+        "https://generalmotors.wd5.myworkdayjobs.com/Careers_GM/job/Roanoke-Texas-United-States-of-America/Millwright-Journeyperson---Fort-Worth-CCA_JR-202622397"
+      ]
+    },
+    {
+      "employer": "Boeing",
+      "city": "Richardson",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "engineering team at a client's site",
+      "why": "A systems engineer for the P-8's Advanced Airborne Sensor in-service and project engineering team, which 'will work at a client site' in Richardson: no Boeing plant.",
+      "sources": [
+        "https://boeing.wd1.myworkdayjobs.com/EXTERNAL_CAREERS/job/USA---Richardson-TX/Systems-Engineer--Systems-Engineering-Engineer-General-_JR2026518839-1"
+      ]
+    },
+    {
+      "employer": "Lucid Motors",
+      "city": "Dallas",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "mobile service",
+      "why": "A mobile service technician who repairs customers' cars where they are: field service, no site.",
+      "sources": [
+        "https://lucidmotors.com/careers/search/5255037007?gh_jid=5255037007"
+      ]
+    },
+    {
+      "employer": "Caterpillar",
+      "city": "Irving",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "headquarters",
+      "why": "A robotics engineer of Cat Technology (digital and data) at Caterpillar's headquarters in Irving: offices.",
+      "sources": [
+        "https://cat.wd5.myworkdayjobs.com/CaterpillarCareers/job/Irving-Texas/Senior-Robotics-Engineer_R0000403584"
+      ]
+    },
+    {
+      "employer": "International Motors",
+      "city": "Elmendorf",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "technology centre",
+      "why": "4375 S Loop 1604 E is Navistar's Advanced Technology Center, the second San Antonio property it bought to support the truck plant eight miles away: support functions, testing and validation of electric truck components, post-production customisation and training. The trucks are built at the San Antonio plant on US 281, which we list.",
+      "sources": [
+        "https://careers.international.com/jobs/61024?lang=en-us",
+        "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2023004643",
+        "https://www.fleetowner.com/operations/press-release/21155176/navistar-acquires-second-texas-site-to-support-new-plant"
+      ]
+    },
+    {
+      "employer": "Abbott",
+      "city": "Austin",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "engineering office",
+      "why": "An electrical engineer for manufacturing equipment at the Diabetes Care division's Austin site (12501B Research Boulevard), whose engineers and quality staff serve the plants that make its glucose sensors, in Ireland and England: no source read says sensors are made in Austin.",
+      "sources": [
+        "https://abbott.wd5.myworkdayjobs.com/abbottcareers/job/United-States---Texas---Austin/Senior-Electrical-Engineer_31158804-1",
+        "https://www.abbott.com/en-us/corpnewsroom/strategy-and-strength/abbott-opens-new-facility-to-meet-demand-for-diabetes-technology"
       ]
     }
   ]

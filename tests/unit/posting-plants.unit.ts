@@ -17,8 +17,9 @@ const EMPLOYERS_MIGRATION = 'migrations/0065_posting_employers.sql';
 const NOT_THEIRS = 'data/employers/not-theirs.json';
 const NOT_THEIRS_MIGRATION = 'migrations/0066_rows_not_theirs.sql';
 const PLACES = 'data/employers/places.json';
-// The latest migration the places file built: 0067 first, 0081 now (GE Aerospace's Evendale). An applied one is never edited.
-const PLACES_MIGRATION = 'migrations/0081_posting_places_2.sql';
+// The latest migration the places file built: 0067 first, 0081 (GE Aerospace's Evendale), 0107 now (the 51 Texas places
+// that waited on production on 2026-12-01). An applied one is never edited.
+const PLACES_MIGRATION = 'migrations/0107_posting_places_3.sql';
 
 interface Plant {
   name: string;
@@ -172,6 +173,9 @@ test('the three stand in order in the runner\'s list, after the migrations they 
   assert.ok(at('0067_posting_places.sql') < at('0068_skill_taxonomy_4.sql'));
   // The places decided again stand after everything production had, in their own place.
   assert.ok(at('0078_military_paths_2.sql') < at('0081_posting_places_2.sql'));
+  // Decided again after the research file that moves the factories four of them point at (texas-hubs-4.json, 0106).
+  assert.equal(at('0107_posting_places_3.sql'), at('0106_texas_hubs_4.sql') + 1);
+  assert.ok(at('0105_company_descriptions.sql') < at('0106_texas_hubs_4.sql'));
 });
 
 test('GE Aerospace\'s Evendale is pointed at the factory filed under its mailing town, so a posting there and at Lynn is two jobs', () => {

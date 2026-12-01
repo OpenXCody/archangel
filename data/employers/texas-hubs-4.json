@@ -1,0 +1,175 @@
+{
+  "brief": "texas-hubs-4",
+  "retrieved": "2026-12-01",
+  "source": {
+    "name": "The Texas places where employers' job postings waited for a factory on production on 2026-12-01 (posting_places, status 'waiting'), decided one by one",
+    "publisher": "Archangel research, placements of 2026-12-01",
+    "url": "https://echo.epa.gov/",
+    "licence": "Facts read from the postings themselves (the hiring systems' own pages and feeds: the Oracle and Workday postings each place names, their work addresses and descriptions), the EPA's ECHO registry, company, economic development and press pages. Points from the Census Bureau's geocoder; each plant's coordinatesFrom says which match."
+  },
+  "notes": "WHAT THIS FILE IS. Four factories that employers' postings name and that our data already holds, each filed under a company of its own that is the employer's (an old name, a business it bought): Coherent's thermoelectric plant at 10451 Vista Park Rd, Dallas (stored as MARLOW INDUSTRIES INC under the company Ii Vi, Coherent's former name); Emerson's diaphragm-seal plant at 1951 Highway 290 West, Brenham (stored as P I COMPONENTS under P I Components, Emerson's since 1995); Emerson's level-gauge plant at 3902 Magnolia Parkway, Pearland (stored as EPM - ISE MAGTECH under Epm, Emerson Process Management); NOV's fiberglass pipe plant at 2425 SW 36th St, San Antonio (stored as FIBER GLASS SYSTEMS under Fiber Glass Systems, NOV's business). Each plant names the stored row it is (sameAs, the row's exact name, within 25 km), so the loader takes that row, moves it to the employer and writes the file's facts on it; then data/employers/places.json points the place at it. The companies the rows leave stay (Fiber Glass Systems keeps its Big Spring, TX and Grand Bay, AL rows, which are NOV's too: a merge for Admin Tools). Every other waiting place was decided in places.json alone. No headcount is written: no OSHA filing was read for these sites.",
+  "companies": [
+    {
+      "name": "Coherent",
+      "alsoKnownAs": [],
+      "parent": null,
+      "domain": null,
+      "industry": null,
+      "description": null,
+      "headquarters": null,
+      "stateEmployees": null,
+      "sources": [],
+      "plants": [
+        {
+          "name": "Coherent Dallas",
+          "city": "Dallas",
+          "state": "TX",
+          "address": "10451 Vista Park Rd",
+          "zip": "75238",
+          "latitude": 32.89192,
+          "longitude": -96.70272,
+          "subsector": "Computer and Electronic Product Manufacturing",
+          "naics": "334413",
+          "products": "Thermoelectric modules and assemblies (Peltier coolers and generators), from ingot to module",
+          "employees": null,
+          "employeesYear": null,
+          "employeesSource": null,
+          "employeesNote": null,
+          "opened": null,
+          "status": "operating",
+          "sameAs": "MARLOW INDUSTRIES INC",
+          "sources": [
+            "https://echo.epa.gov/detailed-facility-report?fid=110000457700",
+            "https://www.coherent.com/content/dam/coherent/site/en/resources/legal/quality-management-documentation/iso-13485/mp2016-10017078-mp2016-en.pdf",
+            "https://hcwp.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/2015022",
+            "https://hcwp.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/2015734",
+            "https://geocoding.geo.census.gov/geocoder/locations/address?street=10451+Vista+Park+Rd&city=Dallas&state=TX&zip=75238&benchmark=Public_AR_Current&format=json"
+          ],
+          "hub": "dfw",
+          "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 10451 VISTA PARK RD, DALLAS, TX, 75238",
+          "confidence": "high",
+          "note": "Marlow Industries' thermoelectric plant, II-VI's from 2013 and Coherent's since II-VI took Coherent's name in 2022: Coherent's ISO 13485 certificate names Coherent Thermal Solutions at 10451 (and 10465) Vista Park Road for the design, contract manufacture and assembly of thermoelectric components and systems; the EPA registry files the site under NAICS 334413. Coherent's postings at the address (ingot manufacturing operator, manufacturing engineer, shipping and receiving) say Dallas. Our row MARLOW INDUSTRIES INC (EPA 110000457700) stands under the company Ii Vi, 70 m from the Census point."
+        }
+      ]
+    },
+    {
+      "name": "Emerson",
+      "alsoKnownAs": [],
+      "parent": null,
+      "domain": null,
+      "industry": null,
+      "description": null,
+      "headquarters": null,
+      "stateEmployees": null,
+      "sources": [],
+      "plants": [
+        {
+          "name": "Emerson Brenham",
+          "city": "Brenham",
+          "state": "TX",
+          "address": "1951 Highway 290 West",
+          "zip": "77833",
+          "latitude": 30.15951,
+          "longitude": -96.4223,
+          "subsector": "Computer and Electronic Product Manufacturing",
+          "naics": "334513",
+          "products": "Diaphragm seals and remote-seal assemblies for pressure instruments",
+          "employees": null,
+          "employeesYear": null,
+          "employeesSource": null,
+          "employeesNote": null,
+          "opened": 1993,
+          "status": "operating",
+          "sameAs": "P I COMPONENTS",
+          "sources": [
+            "https://kwhi.com/?p=158837",
+            "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26011059",
+            "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26013825",
+            "https://geocoding.geo.census.gov/geocoder/locations/address?street=1951+Highway+290+West&city=Brenham&state=TX&zip=77833&benchmark=Public_AR_Current&format=json"
+          ],
+          "hub": "houston",
+          "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 1951 US HWY 290, BRENHAM, TX, 77833",
+          "confidence": "high",
+          "note": "Pressure Instrumentation Components (PIC), begun in Brenham in 1993 and Emerson's since 1995, makes the seals other makers' and Rosemount's pressure instruments measure through (a local report for Manufacturing Day). The postings (CNC machinists on three shifts, welders, production assemblers, a maintenance technician) are at 1951 Highway 290 West. Our row P I COMPONENTS (EPA 110005011147, NAICS 334513) stands under the company P I Components, 140 m from the Census point."
+        },
+        {
+          "name": "Emerson Pearland",
+          "city": "Pearland",
+          "state": "TX",
+          "address": "3902 Magnolia Pkwy",
+          "zip": "77584",
+          "latitude": 29.54631,
+          "longitude": -95.2822,
+          "subsector": "Computer and Electronic Product Manufacturing",
+          "naics": "334513",
+          "products": "Liquid level gauges, chambers, magnetostrictive level transmitters and level switches (Magtech)",
+          "employees": null,
+          "employeesYear": null,
+          "employeesSource": null,
+          "employeesNote": null,
+          "opened": null,
+          "status": "operating",
+          "sameAs": "EPM - ISE MAGTECH",
+          "sources": [
+            "https://www.emerson.com/is/content/emerson/en/measurement-instrumentation/approval/products/magtech/documents/dl-emerson-iso-90001-magtech-pearland-78022.pdf",
+            "https://enviro.epa.gov/enviro/p2_ef_query.p2_report?FacilityId=77584PMSMG392MA&ChemicalId=0007440484&ReportingYear=2022",
+            "https://echo.epa.gov/detailed-facility-report?fid=110055499562",
+            "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26013104",
+            "https://hdjq.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/26014123",
+            "https://geocoding.geo.census.gov/geocoder/locations/address?street=3902+Magnolia+Pkwy&city=Pearland&state=TX&zip=77584&benchmark=Public_AR_Current&format=json"
+          ],
+          "hub": "houston",
+          "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 3902 MAGNOLIA ST, PEARLAND, TX, 77584",
+          "confidence": "high",
+          "note": "ISE-MagTech, Emerson's since 2012: Emerson's ISO 9001 certificate for the Pearland site covers the design, manufacture and testing of liquid level gauges, chambers, level transmitters and level switches, and the EPA's toxics release inventory files EPM - ISE MAGTECH under NAICS 334514. The postings (welders on three shifts welding production and prototype instrument parts, a material handler) are at 3902 Magnolia Parkway. Our row EPM - ISE MAGTECH (EPA 110055499562) stands under the company Epm, about 130 m from the Census point."
+        }
+      ]
+    },
+    {
+      "name": "NOV",
+      "alsoKnownAs": [],
+      "parent": null,
+      "domain": null,
+      "industry": null,
+      "description": null,
+      "headquarters": null,
+      "stateEmployees": null,
+      "sources": [],
+      "plants": [
+        {
+          "name": "NOV Fiber Glass Systems San Antonio",
+          "city": "San Antonio",
+          "state": "TX",
+          "address": "2425 SW 36th St",
+          "zip": "78237",
+          "latitude": 29.40345,
+          "longitude": -98.5755,
+          "subsector": "Plastics and Rubber Products Manufacturing",
+          "naics": "326122",
+          "products": "Fiberglass (glass-reinforced epoxy) pipe, wound on CNC winders",
+          "employees": null,
+          "employeesYear": null,
+          "employeesSource": null,
+          "employeesNote": null,
+          "opened": null,
+          "status": "operating",
+          "sameAs": "FIBER GLASS SYSTEMS",
+          "sources": [
+            "https://echo.epa.gov/detailed-facility-report?fid=110005169995",
+            "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/44060",
+            "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/44482",
+            "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/45665",
+            "https://geocoding.geo.census.gov/geocoder/locations/address?street=2425+SW+36th+St&city=San+Antonio&state=TX&zip=78237&benchmark=Public_AR_Current&format=json"
+          ],
+          "hub": "sanantonio",
+          "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 2425 SW 36TH ST, SAN ANTONIO, TX, 78237",
+          "confidence": "high",
+          "note": "NOV's Fiber Glass Systems pipe plant: the postings at 2425 SW 36th St support 'manufacturing of fiber glass pipe' (a manufacturing engineer, controls technicians on PLC-run production equipment, an automation engineer for the CNC winders, a quality technician), and the EPA registry files the site under NAICS 326122. Our row FIBER GLASS SYSTEMS (EPA 110005169995) stands under the company Fiber Glass Systems, 140 m from the Census point; the company's other row of that name is at Big Spring, 400 km off."
+        }
+      ]
+    }
+  ],
+  "unplaced": [],
+  "alreadyListed": [],
+  "notFactories": []
+}
