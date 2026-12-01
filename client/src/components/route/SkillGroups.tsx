@@ -1,14 +1,13 @@
-import { useId, useMemo, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronDown, ChevronRight } from '@/components/ui/icons';
+import { SkillMark } from '../account/SkillStatusButton';
 import { atlasSections } from '@shared/atlas';
 import { groupRoute } from '@shared/route';
-import { cn, plural } from '@/lib/utils';
+import { cn, focusRing } from '@/lib/utils';
 import { useKept } from '../../lib/kept';
-import { SectionHeading } from '../layout/Page';
-import { panelClass, secondaryActionClass } from '../layout/Panel';
-import { Tree, TreeBranch, TreeCard, TreeCardNames, TreeHeading, TreeItem, TreeRoot, TreeToggle, type TreeMark } from '../layout/Tree';
 import { SecondLine } from '../path/SkillTag';
 import { shareOf, type MarkStatus, type PlacedSkill, type SkillMarks } from '../path/model';
-import { SkillPreview } from './SkillPreview';
 
 interface Group {
   key: string;
@@ -25,11 +24,6 @@ interface Opened {
 
 const CLOSED: Opened = { groups: {}, cards: {}, leftOut: false };
 
-/** The open cards, without those of these skills. */
-function without(cards: Record<string, boolean>, skills: readonly PlacedSkill[]): Record<string, boolean> {
-  const gone = new Set(skills.map((skill) => skill.id));
-  return Object.fromEntries(Object.entries(cards).filter(([skillId]) => !gone.has(skillId)));
-}
 
 interface SkillGroupsProps {
   /** The path's skills, in the route's order (the server's `routeOf`): never reordered here. */
@@ -46,6 +40,8 @@ interface SkillGroupsProps {
   leftOut?: readonly { id: string; name: string }[];
   /** What stands above the heading inside the section (a note that the marks could not be read). */
   before?: ReactNode;
+  /** On a job: the skills its posting names. With some, a switch shows them first and the whole path a tap away. */
+  named?: ReadonlySet<string>;
 }
 
 /**
@@ -77,7 +73,7 @@ interface SkillGroupsProps {
  * A seeker's held skills carry the product's mark on their node in place of
  * the ring; nothing else about them changes. No skill is called next or then.
  */
-export function SkillGroups({ skills, marks, keepAs, leftOut = [], before }: SkillGroupsProps) {
+export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named }: SkillGroupsProps) {
   const headingId = useId();
   const base = useId();
   const route = useMemo(() => groupRoute(skills), [skills]);
@@ -86,192 +82,143 @@ export function SkillGroups({ skills, marks, keepAs, leftOut = [], before }: Ski
       route.map((stop) =>
         stop.kind === 'section'
           ? { key: stop.key, name: stop.group.name, skills: [...stop.skills] }
-          : // A skill no taxonomy placed stands in a group of its own name.
-            { key: stop.key, name: stop.skill.name, skills: [stop.skill] }
+          : { key: stop.key, name: stop.skill.name, skills: [stop.skill] }
       ),
     [route]
   );
-  // The groups as the Atlas places them: Fundamentals, then each field the path reaches, in the wheel's order.
-  const sections = useMemo(() => atlasSections(groups), [groups]);
+  // The parts of the Atlas the path reaches (Fundamentals, then each field in the wheel's order). A part is the
+  // branch: its skills hang straight off it, its groups' order kept, so no group of one skill stands on its own.
+  const parts = useMemo(
+    () =>
+      atlasSections(groups).map((section) => ({
+        key: section.key ?? 'other',
+        name: section.name ?? 'Other',
+        skills: section.groups.flatMap((group) => group.skills),
+      })),
+    [groups]
+  );
   const ready = marks && !marks.pending ? marks : null;
   const share = ready ? shareOf(skills, ready) : null;
 
-  // What is open: every group when the page arrives, and as the person left it when they come Back to it.
-  // Every group arrives open (the owner's decision: a group holds one to three skills more often than not, and a
-  // page of closed groups shows the word "skills" and no skill). A skill's card arrives closed.
-  const arrives: Opened = { ...CLOSED, groups: Object.fromEntries(groups.map((group) => [group.key, true])) };
+  // Every part arrives open; going Back returns the page as it was left (`useKept`).
+  const arrives: Opened = { ...CLOSED, groups: Object.fromEntries(parts.map((part) => [part.key, true])) };
   const [opened, setOpened] = useKept<Opened>(`skills ${keepAs}`, arrives);
-  const allOpen = groups.every((group) => opened.groups[group.key]);
-  const toggleGroup = (group: Group) =>
-    setOpened((current) => {
-      const closing = Boolean(current.groups[group.key]);
-      return {
-        ...current,
-        groups: { ...current.groups, [group.key]: !closing },
-        // A group that closes closes the cards inside it, so it opens again as it arrived.
-        cards: closing ? without(current.cards, group.skills) : current.cards,
-      };
-    });
-  const toggleAll = () =>
-    setOpened((current) => ({
-      ...current,
-      groups: Object.fromEntries(groups.map((group) => [group.key, !allOpen])),
-      cards: allOpen ? {} : current.cards,
-    }));
-  const toggleSkill = (skillId: string) => setOpened((current) => ({ ...current, cards: { ...current.cards, [skillId]: !current.cards[skillId] } }));
+  const allOpen = parts.every((part) => opened.groups[part.key]);
+  const togglePart = (key: string) => setOpened((current) => ({ ...current, groups: { ...current.groups, [key]: !current.groups[key] } }));
+  const toggleAll = () => setOpened((current) => ({ ...current, groups: Object.fromEntries(parts.map((part) => [part.key, !allOpen])) }));
   const toggleLeftOut = () => setOpened((current) => ({ ...current, leftOut: !current.leftOut }));
 
-  const groupNode = (group: Group) => {
-    const index = groups.indexOf(group);
-              const isOpen = Boolean(opened.groups[group.key]);
-              const held = ready ? shareOf(group.skills, ready).held : 0;
-              const branchId = `${base}-group-${index}`;
-              return (
-                <TreeItem
-                  key={group.key}
-                  open={isOpen}
-                  data-route-section={group.key}
-                  node={
-                    <TreeToggle
-                      as="h3"
-                      title={group.name}
-                      figure={
-                        <span data-group-figure>
-                          {held > 0 ? `${held} of ${group.skills.length} held` : plural(group.skills.length, 'skill', 'skills')}
-                        </span>
-                      }
-                      open={isOpen}
-                      onToggle={() => toggleGroup(group)}
-                      controls={branchId}
-                    />
-                  }
-                >
-                  {isOpen && (
-                    <TreeBranch nested id={branchId} aria-label={group.name}>
-                      {group.skills.map((skill) => (
-                        <SkillNode
-                          key={skill.id}
-                          skill={skill}
-                          status={ready ? ready.statusOf(skill.id) : null}
-                          open={Boolean(opened.cards[skill.id])}
-                          previewId={`${base}-skill-${skill.id}`}
-                          onToggle={() => toggleSkill(skill.id)}
-                        />
-                      ))}
-                    </TreeBranch>
-                  )}
-                </TreeItem>
-              );
-  };
+  // On a job: the posting's own skills, and the career's whole path one press away at the foot of the list.
+  const hasNamed = Boolean(named && named.size > 0);
+  const [onlyNamed, setOnlyNamed] = useState(hasNamed);
+  const showing = (list: PlacedSkill[]) =>
+    onlyNamed && named ? list.filter((skill) => named.has(skill.id)).map((skill) => ({ ...skill, note: null })) : list;
 
   return (
-    <section id="skills" aria-labelledby={headingId} className="mt-14 scroll-mt-20" data-skills-section>
+    <section id="skills" aria-labelledby={headingId} className="mt-3 min-w-0 scroll-mt-20 overflow-clip rounded-2xl bg-surface shadow-raise" data-skills-section>
       {before}
-      <SectionHeading
-        id={headingId}
-        title="Skills"
-        note={
-          // A seeker's one figure, beside the heading; nothing while they hold none.
-          share && share.held > 0 ? (
-            <span className="text-[13px] tabular-nums text-text-3" data-held-count>
+      <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
+        <h2 id={headingId} className="text-[15px] font-medium text-text-3">
+          {onlyNamed ? 'Skills in this posting' : 'Skills'} <span className="tabular-nums">· {onlyNamed && named ? named.size : skills.length}</span>
+          {share && share.held > 0 && !onlyNamed && (
+            <span className="ml-2 text-sm font-normal tabular-nums text-text-3" data-held-count>
               {share.held} of {share.total} held
             </span>
-          ) : undefined
-        }
-        action={
-          groups.length > 1 ? (
-            <button type="button" aria-expanded={allOpen} onClick={toggleAll} className={cn(secondaryActionClass, 'px-3 sm:h-9')} data-route-open-all>
-              {allOpen ? 'Close all' : 'Open all'}
-            </button>
-          ) : undefined
-        }
-      />
-      <div className={panelClass} data-skill-groups="">
-        <Tree across="lg" shape="tree" after data-skill-tree="">
-          <TreeRoot data-skills-size="">{plural(skills.length, 'skill', 'skills')}</TreeRoot>
-          <TreeBranch aria-label="Skills, as the Atlas places them">
-            {sections.map((section) =>
-              // A group the Atlas does not place has no part to stand under: it hangs off the root itself.
-              section.name === null ? (
-                section.groups.map((group) => groupNode(group))
-              ) : (
-                <TreeItem key={section.key} open data-atlas-section={section.key} node={<TreeHeading>{section.name}</TreeHeading>}>
-                  <TreeBranch nested aria-label={section.name}>
-                    {section.groups.map((group) => groupNode(group))}
-                  </TreeBranch>
-                </TreeItem>
-              )
-            )}
-            {leftOut.length > 0 && (
-              <TreeItem
-                open={opened.leftOut}
-                data-left-out=""
-                node={
-                  <TreeToggle
-                    as="h3"
-                    title="Left out of the standard"
-                    figure={plural(leftOut.length, 'skill', 'skills')}
-                    open={opened.leftOut}
-                    onToggle={toggleLeftOut}
-                    controls={`${base}-left-out`}
-                  />
-                }
-              >
-                {opened.leftOut && (
-                  <TreeCard id={`${base}-left-out`} aria-label="Skills of the standard path left out">
-                    <TreeCardNames names={leftOut} data-left-out-names="" />
-                  </TreeCard>
-                )}
-              </TreeItem>
-            )}
-          </TreeBranch>
-        </Tree>
+          )}
+        </h2>
+        {parts.length > 1 && (
+          <button
+            type="button"
+            aria-expanded={allOpen}
+            onClick={toggleAll}
+            className={cn('-mr-2 min-h-10 rounded-lg px-2 text-[13px] font-medium text-text-2 transition-colors hover:text-text-1', focusRing)}
+            data-route-open-all
+          >
+            {allOpen ? 'Collapse all' : 'Expand all'}
+          </button>
+        )}
       </div>
+      <div className="min-w-0 px-4 pb-3 sm:px-5" data-skill-groups="" data-skill-tree="">
+        {parts.map((part, index) => {
+          const shown = showing(part.skills);
+          if (shown.length === 0) return null;
+          const isOpen = Boolean(opened.groups[part.key]);
+          const branchId = `${base}-part-${index}`;
+          const held = ready ? shareOf(part.skills, ready).held : 0;
+          return (
+            <div key={part.key} className="branch-group" data-atlas-section={part.key} data-open={isOpen || undefined}>
+              <h3>
+                <button type="button" className={cn('branch-group-head', focusRing)} aria-expanded={isOpen} aria-controls={branchId} onClick={() => togglePart(part.key)}>
+                  <span className="min-w-0 break-words">{part.name}</span>
+                  <span className="shrink-0 text-[13px] font-normal tabular-nums text-text-3" data-group-figure>
+                    {held > 0 && !onlyNamed ? `${held} of ${part.skills.length}` : shown.length}
+                  </span>
+                  <ChevronDown aria-hidden="true" className={cn('ml-auto h-4 w-4 shrink-0 text-text-3 transition-transform', isOpen && 'rotate-180')} />
+                </button>
+              </h3>
+              {isOpen && (
+                <ul id={branchId} className="branch" aria-label={part.name}>
+                  {shown.map((skill) => (
+                    <SkillRow key={skill.id} skill={skill} status={ready ? ready.statusOf(skill.id) : null} />
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
+        {leftOut.length > 0 && !onlyNamed && (
+          <div className="branch-group" data-left-out="" data-open={opened.leftOut || undefined}>
+            <h3>
+              <button type="button" className={cn('branch-group-head', focusRing)} aria-expanded={opened.leftOut} aria-controls={`${base}-left-out`} onClick={toggleLeftOut}>
+                <span className="min-w-0">Left out of the standard</span>
+                <span className="shrink-0 text-[13px] font-normal tabular-nums text-text-3">{leftOut.length}</span>
+                <ChevronDown aria-hidden="true" className={cn('ml-auto h-4 w-4 shrink-0 text-text-3 transition-transform', opened.leftOut && 'rotate-180')} />
+              </button>
+            </h3>
+            {opened.leftOut && (
+              <p id={`${base}-left-out`} className="pb-2 pl-3.5 text-sm leading-relaxed text-text-2" data-left-out-names="">
+                {leftOut.map((skill) => skill.name).join(' · ')}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      {hasNamed && (
+        <button
+          type="button"
+          onClick={() => setOnlyNamed((only) => !only)}
+          className={cn('flex min-h-12 w-full items-center justify-center gap-1 border-t border-line px-4 text-sm font-medium text-text-1 transition-colors hover:bg-surface-hover', focusRing)}
+          data-skills-scope=""
+        >
+          {onlyNamed ? `All ${skills.length} skills of the career` : `Only the ${named?.size} in this posting`}
+          <ChevronDown aria-hidden="true" className={cn('h-4 w-4 text-text-3', !onlyNamed && 'rotate-180')} />
+        </button>
+      )}
     </section>
   );
 }
 
-/** The mark a skill's node carries: a seeker's own where they hold it or are learning it, else the ring. */
-const MARK: Record<MarkStatus, TreeMark> = { held: 'held', learning: 'learning', none: 'node' };
-
 /** What a screen reader hears after a skill's name, for a seeker. */
 const SAID: Record<MarkStatus, string> = { held: ', held', learning: ', learning', none: ', not held' };
 
-/** One skill on its group's branch: a node that opens its card under itself. */
-function SkillNode({
-  skill,
-  status,
-  open,
-  previewId,
-  onToggle,
-}: {
-  skill: PlacedSkill;
-  /** A seeker's mark on it; null for anyone else. */
-  status: MarkStatus | null;
-  open: boolean;
-  previewId: string;
-  onToggle: () => void;
-}) {
+/**
+ * One skill, hung off its part's trunk by a rounded elbow: its name, the seeker's mark after it where they hold it
+ * or are learning it, and its second line (a company's tools, "Added", "In this posting"). It opens the skill's page.
+ */
+function SkillRow({ skill, status }: { skill: PlacedSkill; status: MarkStatus | null }) {
   return (
-    <TreeItem
-      open={open}
-      data-skill-tag={skill.id}
-      data-status={status ?? undefined}
-      data-added={skill.added || undefined}
-      data-chosen={open || undefined}
-      node={
-        <TreeToggle
-          mark={status ? MARK[status] : 'node'}
-          title={skill.name}
-          meta={<SecondLine skill={skill} />}
-          said={status ? SAID[status] : undefined}
-          open={open}
-          onToggle={onToggle}
-          controls={previewId}
-        />
-      }
-    >
-      {open && <SkillPreview id={previewId} skill={skill} />}
-    </TreeItem>
+    <li className="branch-item" data-skill-tag={skill.id} data-status={status ?? undefined} data-added={skill.added || undefined}>
+      <Link to={`/skills/${skill.id}`} className={cn('branch-skill', focusRing)}>
+        <span className="min-w-0 flex-1">
+          <span className="inline-flex flex-wrap items-center gap-x-2 [overflow-wrap:anywhere]">
+            {skill.name}
+            {status && status !== 'none' && <SkillMark status={status} />}
+            {status && <span className="sr-only">{SAID[status]}</span>}
+          </span>
+          <SecondLine skill={skill} />
+        </span>
+        <ChevronRight aria-hidden="true" className="ml-2 h-4 w-4 shrink-0 text-text-3" />
+      </Link>
+    </li>
   );
 }

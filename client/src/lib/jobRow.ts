@@ -3,7 +3,7 @@ import { factoryNameBesideCompany } from '@shared/factoryName';
 import { titleSaysCareer } from '@shared/jobs';
 import { cityState, titleCase } from '@shared/places';
 import { formatDay } from './dates';
-import { employmentLabel, formatPay } from './jobFormat';
+import { employmentLabel, formatPayShort } from './jobFormat';
 
 /*
  * What a row of a list of jobs says, wherever one is drawn: the Jobs list, a
@@ -124,9 +124,11 @@ export function jobRow(job: JobRowJob, said: JobListSays = {}): JobRowWords {
   const careerSaid = Boolean(said.career);
   const companySaid = Boolean(said.company || said.factory);
   // Under a heading that names the career, the opening's own name is what a row has left to say of what the job is.
-  const head: JobRowPart = careerSaid && own ? { kind: 'own', text: own } : { kind: 'name', text: standard };
-  // Under the standard name the own name is said only to tell apart rows that would otherwise read alike.
-  const second = head.kind === 'name' && own && hasTwin(job, said.among) ? own : null;
+  // A row is named for its career; the employer's own title for the opening is said on the job's page alone.
+  void own;
+  void hasTwin;
+  const head: JobRowPart = { kind: 'name', text: standard };
+  const second = null;
   // A job a company titled in its own words says its career under them, except under a heading that names the career.
   const career = !careerSaid && job.occupationTitle && !titleSaysCareer(job.title, job.occupationTitle) ? job.occupationTitle : null;
   // The factory by its own name only where the company stands above the list and not in the row.
@@ -140,7 +142,7 @@ export function jobRow(job: JobRowJob, said: JobListSays = {}): JobRowWords {
       [site || companySaid ? null : formatFactoryName(job.factoryName), state].filter(Boolean).join(', ');
   const paid = job.payMin != null || job.payMax != null;
   // The day, where the heading has said both the career and the company: openings that read alike are told apart by it.
-  const day = careerSaid && companySaid && job.postedAt ? formatDay(job.postedAt) : '';
+  const day = job.postedAt ? formatDay(job.postedAt) : '';
 
   const parts: (JobRowPart | null)[] = [
     career ? { kind: 'career', text: career } : null,
@@ -150,7 +152,7 @@ export function jobRow(job: JobRowJob, said: JobListSays = {}): JobRowWords {
     job.shift ? { kind: 'shift', text: job.shift } : null,
     job.employmentType ? { kind: 'type', text: employmentLabel(job.employmentType) } : null,
     // A job from a company's careers site that states no pay says nothing about pay.
-    paid ? { kind: 'pay', text: formatPay(job.payMin ?? null, job.payMax ?? null, job.payPeriod ?? 'hour') } : null,
+    paid ? { kind: 'pay', text: formatPayShort(job.payMin ?? null, job.payMax ?? null, job.payPeriod ?? 'hour') } : null,
     day ? { kind: 'day', text: `${job.undated ? 'Listed' : 'Posted'} ${day}` } : null,
   ];
   return { head, second, facts: parts.filter((part): part is JobRowPart => part !== null && part.text.trim() !== '') };

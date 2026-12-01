@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import maplibregl, {
   type GeoJSONSource,
   type Map as MapLibreMap,
@@ -8,7 +8,7 @@ import maplibregl, {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Maximize2, Minus, Plus } from 'lucide-react';
+import { Loader2, Maximize2, Minus, Plus } from '@/components/ui/icons';
 import { useMapStore, type PinInfo } from '../../stores/mapStore';
 import { currentTheme, type Theme } from '../../lib/theme';
 import { isNotFound } from './selection';
@@ -180,6 +180,7 @@ export default function Map({ onViewChange }: MapProps) {
   const flyToTarget = useMapStore((s) => s.flyToTarget);
   const clearFlyTo = useMapStore((s) => s.clearFlyTo);
   const resetView = useMapStore((s) => s.resetView);
+  const showCountry = useMapStore((s) => s.showCountry);
   const sidebarOpen = useMapStore((s) => s.sidebarOpen);
 
   const selectedFactoryId = selectedEntityType === 'factory' ? selectedEntityId : null;
@@ -722,6 +723,38 @@ export default function Map({ onViewChange }: MapProps) {
     if (points.length > 0) flyTo({ kind: 'points', points });
   }, [filters.company, subjectCompany, mapLoaded, flyTo]);
 
+  // An industry just chosen is framed: its factories, wherever they are, so a rare one (Ships) is not a few faint
+  // dots across the country. Not on arrival with a camera in the link, and not over a company or a career.
+  const framedIndustryRef = useRef<string | null>(null);
+  useEffect(() => {
+    const industry = filters.industry;
+    if (!industry) {
+      framedIndustryRef.current = null;
+      return;
+    }
+    if (!factoriesGeoJSON || !mapLoaded || framedIndustryRef.current === industry || filters.company || filters.career) return;
+    framedIndustryRef.current = industry;
+    const needle = `|${industry}|`;
+    const points = factoriesGeoJSON.features
+      .filter((f) => f.properties.tags.includes(needle) || f.properties.industry === industry)
+      .filter((f) => filters.states.length === 0 || (f.properties.state && filters.states.includes(f.properties.state)))
+      .map((f) => f.geometry.coordinates as [number, number]);
+    if (points.length > 0 && points.length <= 2000) flyTo({ kind: 'points', points });
+  }, [filters.industry, filters.states, filters.company, filters.career, factoriesGeoJSON, mapLoaded, flyTo]);
+
+  // The button that frames the whole view: with a company as the subject it frames that company's factories and
+  // keeps the company chosen; with a career, the country, the career kept; with neither, the country, all cleared.
+  const frameAll = useCallback(() => {
+    const points = (filters.company && subjectCompany ? subjectCompany.factories : [])
+      .filter((f) => f.latitude && f.longitude)
+      .map((f): [number, number] => [parseFloat(f.longitude as string), parseFloat(f.latitude as string)])
+      .filter(([lng, lat]) => Number.isFinite(lng) && Number.isFinite(lat));
+    if (points.length > 0) flyTo({ kind: 'points', points });
+    // A filter (an industry, states, an area) is the person's own choice: the country is framed and it stays.
+    else if (filters.career || filters.industry || filters.states.length > 0) showCountry();
+    else resetView();
+  }, [filters, subjectCompany, flyTo, resetView, showCountry]);
+
   // A career's factories are everywhere, so choosing one does not move the
   // camera. The one case: the home view on a desktop, where the panel that
   // has just opened covers the east coast. The country is framed again in
@@ -791,11 +824,12 @@ export default function Map({ onViewChange }: MapProps) {
       {mapLoaded && (
         <div
           className="absolute z-30 flex flex-col gap-2"
+          data-map-corner-controls=""
           style={{ right: coveredRight + 12, bottom: coveredBottom + 16 }}
         >
           <button
             type="button"
-            onClick={resetView}
+            onClick={frameAll}
             disabled={!awayFromHome && !sidebarOpen}
             className="map-overlay map-overlay-button map-control flex items-center justify-center rounded-lg"
             title="Reset view"
@@ -803,7 +837,7 @@ export default function Map({ onViewChange }: MapProps) {
           >
             <Maximize2 className="h-[18px] w-[18px]" />
           </button>
-          <div className="map-overlay flex flex-col rounded-lg">
+          <div className="map-overlay flex flex-col rounded-lg [@media(pointer:coarse)]:hidden">
             <button
               type="button"
               onClick={() => map.current && zoomBy(map.current, 1)}

@@ -191,21 +191,16 @@ const OWN_WORDS: JobRowJob = { ...SENIOR, title: 'Weld Shop, Nights' };
 /** Every kind of heading a list of jobs stands under. */
 const HEADINGS: JobListSays[] = [{}, { career: true }, { company: true }, { factory: true }, { career: true, company: true }, { career: true, factory: true }, { state: true }, { career: true, state: true }];
 
-test("a row of jobs is its standard name, and says the posted title under it only where another row would read the same", () => {
+test("a row of jobs is its career's name and nothing under it: the posted title is said on the job's page alone", () => {
   const welder = (ownName: string | null, city = 'Starbase'): JobRowJob => ({ title: 'Welder', ownName, occupationTitle: 'Welder', companyName: 'SpaceX', factoryName: 'Starbase', city, state: 'TX' });
   const a = welder('Pipe Welder (Starship)');
   const b = welder('Welder (Starship) - Night Shift');
   const c = welder('Welder, Bastrop', 'Bastrop');
-  // Alone, or beside jobs elsewhere, a row is the standard name and nothing under it.
-  assert.equal(jobRow(a).head.text, 'Welder');
-  assert.equal(jobRow(a).second, null);
-  assert.equal(jobRow(c, { among: [a, b, c] }).second, null);
-  // Two of one career, company and town are told apart by what the company called each.
-  assert.equal(jobRow(a, { among: [a, b, c] }).second, 'Pipe Welder (Starship)');
-  assert.equal(jobRow(b, { among: [a, b, c] }).second, 'Welder (Starship) - Night Shift');
-  // Under a heading that names the career the posted title leads, or the career where there is none: never a place.
-  assert.deepEqual(jobRow(a, { career: true, company: true }).head, { kind: 'own', text: 'Pipe Welder (Starship)' });
-  assert.deepEqual(jobRow(welder(null), { career: true, company: true }).head, { kind: 'name', text: 'Welder' });
+  // Under every heading, beside every other row, a row is the standard name, with no second line.
+  for (const said of HEADINGS) {
+    assert.deepEqual(jobRow(a, { ...said, among: [a, b, c] }).head, { kind: 'name', text: 'Welder' });
+    assert.equal(jobRow(a, { ...said, among: [a, b, c] }).second, null);
+  }
 });
 
 test('a job a company titled its own way keeps its title as its first line, and says its career only where the title does not', () => {
@@ -221,8 +216,9 @@ test('a job a company titled its own way keeps its title as its first line, and 
 
 test('after the names a row says what the job states: its shift, the kind of employment, its pay', () => {
   const stated: JobRowJob = { ...WELDER, shift: 'Night shift', employmentType: 'full-time', payMin: 2900, payMax: 3400, payPeriod: 'hour', postedAt: '2025-10-30T12:00:00Z', undated: true };
-  assert.deepEqual(row(stated), ['name: Welder', '', 'John Deere · East Moline, IL · Night shift · Full-time · $29–$34 an hour']);
-  assert.deepEqual(row(stated, { career: true, company: true }), ['own: Production Welder', '', 'Harvester Works · East Moline, IL · Night shift · Full-time · $29–$34 an hour · Listed Oct 30, 2025']);
+  // The day ends every row: "Listed" where the feed gave no date.
+  assert.deepEqual(row(stated), ['name: Welder', '', 'John Deere · East Moline, IL · Night shift · Full-time · $29–$34 an hour · Listed Oct 30, 2025']);
+  assert.deepEqual(row(stated, { career: true, company: true }), ['name: Welder', '', 'Harvester Works · East Moline, IL · Night shift · Full-time · $29–$34 an hour · Listed Oct 30, 2025']);
   // What a job does not state is not said: no pay, no kind of employment, no shift.
   assert.deepEqual(jobRow(WELDER).facts.map((part) => part.kind), ['company', 'place']);
   // The card of the Jobs list picks its lines out of the same facts.
@@ -236,8 +232,8 @@ test('a factory with no city on record is placed by its name, where the row does
   const nowhere = { ...WELDER, city: null };
   assert.deepEqual(row(nowhere), ['name: Welder', '', 'John Deere · John Deere Harvester Works, IL']);
   assert.deepEqual(row(nowhere, { company: true }), ['name: Welder', '', 'Harvester Works · IL']);
-  assert.deepEqual(row(nowhere, { career: true, company: true }), ['own: Production Welder', '', 'Harvester Works · IL']);
-  assert.deepEqual(row({ ...nowhere, state: null }, { career: true, company: true }), ['own: Production Welder', '', 'Harvester Works']);
+  assert.deepEqual(row(nowhere, { career: true, company: true }), ['name: Welder', '', 'Harvester Works · IL']);
+  assert.deepEqual(row({ ...nowhere, state: null }, { career: true, company: true }), ['name: Welder', '', 'Harvester Works']);
 });
 
 test('every list of jobs is drawn by the one rule: no screen writes a job\'s row on its own', () => {
@@ -291,8 +287,9 @@ test("a job from a careers site is titled as its company's variant of the career
   // The page draws them: the title, the own name directly under it as plain text, and the standard career as the tag.
   const page = readFileSync(new URL('../../client/src/pages/JobDetail.tsx', import.meta.url), 'utf8');
   // On the page the company stands before the name as its own tag, so a careers site's job is headed by its career alone.
-  assert.match(page, /title=\{sourced \? career\.title : jobPageTitle\(data\.job\)\}/);
-  assert.match(page, /mark=\{\s*<ul [^>]*data-job-company="">\s*<CompanyTag company=\{company\} \/>/);
+  assert.match(page, /\{career\.title\}\s*<\/Link>/);
+  assert.match(page, /jobPageTitle\(data\.job\)/);
+  assert.match(page, /mark=\{\s*<ul [^>]*data-job-company="">\s*<CompanyTag company=\{company\}/);
   assert.match(page, /data\.job\.ownName \? \(\s*<p [^>]*data-job-own-name>\s*\{data\.job\.ownName\}/);
   assert.match(page, /<CareerTag goes career=\{\{ id: career\.id, title: career\.title \}\} data-job-standard="" \/>/);
   assert.match(page, /jobTabTitle\(job\.data\.job\)/);

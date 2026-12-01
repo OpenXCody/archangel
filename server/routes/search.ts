@@ -14,7 +14,7 @@ import { pageLimit } from '../lib/paging.js';
 import { likeLiteral } from '../lib/like.js';
 import { searchTools } from '../lib/tools.js';
 import { byCompanyStanding, companyIndustry, companyStandings, searchIndustries } from '../lib/industries.js';
-import { shownIndustry } from '../../shared/industry.js';
+import { factoryTags, tagLabel } from '../../shared/tags.js';
 import { formatCompanyName, formatFactoryName } from '../../shared/displayName.js';
 import { jobPath } from '../../shared/jobs.js';
 import { cityState } from '../../shared/places.js';
@@ -200,8 +200,8 @@ router.get('/', async (req: Request, res: Response) => {
         id: c.id,
         name: c.name,
         type: 'companies' as const,
-        // One of the 21 by its short name, or no line at all.
-        subtitle: shownIndustry(c.industry) ?? undefined,
+        // What it makes, as its tags (its own, checked by hand, else its leading industry's): two at most, or no line.
+        subtitle: factoryTags({ subsector: c.industry, companyName: c.name }).slice(0, 2).map(tagLabel).join(' · ') || undefined,
         domain: c.domain,
       }));
 

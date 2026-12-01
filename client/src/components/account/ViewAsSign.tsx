@@ -1,4 +1,4 @@
-import { Eye, X } from 'lucide-react';
+import { Eye, X } from '@/components/ui/icons';
 import { useAccount } from '../../lib/account';
 import { setViewAs, useViewer } from '../../lib/viewer';
 

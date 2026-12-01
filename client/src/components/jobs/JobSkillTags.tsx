@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Loader2, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Loader2, Search, X } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { skillsApi, type Skill } from '../../lib/api';
 import { errorMessage } from '../../lib/http';

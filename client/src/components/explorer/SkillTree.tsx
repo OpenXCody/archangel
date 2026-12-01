@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '@/components/ui/icons';
 import { cn, plural } from '@/lib/utils';
 import type { TaxonomyDomain } from '../../lib/api';
 import { useKept } from '../../lib/kept';

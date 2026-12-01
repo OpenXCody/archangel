@@ -68,22 +68,27 @@ interface JobFactsProps {
   notice?: ReactNode;
   /** The panel's last row: the button that opens the posting, and the line beside it. */
   action?: ReactNode;
+  /**
+   * Drawn inside the heading card rather than as a frame of its own: the facts run edge to edge under a hairline,
+   * two to a row, and the day stands at the top of the card instead (see JobDetail).
+   */
+  flat?: boolean;
   className?: string;
 }
 
 /** The facts panel: the shared frame, the facts in it, and the job's one way out as its last row. */
-export default function JobFacts({ job, applications, notice, action, className }: JobFactsProps) {
+export default function JobFacts({ job, applications, notice, action, flat, className }: JobFactsProps) {
   const paid = job.payMin !== null || job.payMax !== null;
   const asks = requirementFacts(job.requirements);
   return (
-    <div className={cn(panelClass, className)} data-job-panel>
-      {notice && <div className="border-b border-line px-4 py-3">{notice}</div>}
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 p-4 sm:grid-cols-4" data-job-terms>
+    <div className={cn(flat ? '-mx-4 -mb-4 mt-5 border-t border-line sm:-mx-5 sm:-mb-5' : panelClass, className)} data-job-panel>
+      {notice && <div className="border-b border-line px-4 py-3 sm:px-5">{notice}</div>}
+      <dl className={cn('grid grid-cols-2 gap-x-6 gap-y-4 p-4 sm:grid-cols-4', flat && 'sm:px-5')} data-job-terms>
       {paid && <Fact label="Pay">{formatPay(job.payMin, job.payMax, job.payPeriod)}</Fact>}
       {job.levelWord && <Fact label="Level">{job.levelWord}</Fact>}
       {job.employmentType && <Fact label="Type">{employmentLabel(job.employmentType)}</Fact>}
       {job.shift && <Fact label="Shift">{job.shift}</Fact>}
-      <Fact label={job.undated ? 'Listed' : 'Posted'}>{formatDayCapital(job.postedAt)}</Fact>
+      {!flat && <Fact label={job.undated ? 'Listed' : 'Posted'}>{formatDayCapital(job.postedAt)}</Fact>}
       {asks.map((fact) => (
         <Fact key={fact.label} label={fact.label} wide={fact.value.length > 28}>
           <span data-job-requirement={fact.label.toLowerCase()}>{fact.value}</span>
@@ -96,7 +101,7 @@ export default function JobFacts({ job, applications, notice, action, className 
       )}
       </dl>
       {action && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line p-4 empty:hidden" data-job-action>
+        <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line p-4 empty:hidden', flat && 'sm:px-5')} data-job-action>
           {action}
         </div>
       )}

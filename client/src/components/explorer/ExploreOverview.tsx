@@ -5,31 +5,33 @@ import {
   type ExploreArea,
   type ExploreCareer,
   type ExploreEmployer,
-  type ExploreIndustry,
   type ExploreOverview as Overview,
   type ExploreSkillDomain,
   type ExploreState,
 } from '../../lib/api';
 import { formatCompanyName } from '@shared/displayName';
 import { FOCUS_AREAS } from '@shared/scope';
-import { industryLabel, shownIndustry } from '@shared/industry';
+import { factoryTags, tagLabel, TAGS } from '@shared/tags';
 import { cn, companyFigure, focusRing, plural } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, PageSection } from '../layout/Page';
 import { LoadError } from '../account/parts';
 import CompanyLogo from '../CompanyLogo';
+import { ChevronRight } from '@/components/ui/icons';
 import { exploreHref } from './ExploreNav';
 import { LEVEL_NAME } from '../../lib/stages';
 import { publicKeys } from '../../lib/queryKeys';
 import { useExploreOverview } from '../../lib/queries';
 
 const TILE = cn(
-  'group flex min-w-0 rounded-xl border border-line bg-bg transition-colors',
-  'hover:border-line-strong hover:bg-surface-hover',
+  'group flex min-w-0 rounded-2xl bg-surface shadow-raise transition-colors',
+  'hover:bg-surface-hover',
   focusRing
 );
-const SECTION = 'mb-12 sm:mb-16';
-const EYEBROW = 'text-[11px] font-medium uppercase tracking-[0.08em] text-text-2';
+const SECTION = 'mb-8 sm:mb-10';
+const EYEBROW = 'text-sm font-medium text-text-3';
+/** What a list stands in: one card, its label inside it over a hairline. */
+const CARD = 'min-w-0 rounded-2xl bg-surface px-4 pb-1.5 pt-3 shadow-raise';
 /** A row in a typographic list: a full-width link, tall enough to tap. */
 const LIST_ROW = cn(
   'group flex min-h-11 items-baseline justify-between gap-4 py-2.5 text-[15px] leading-snug sm:min-h-0 sm:py-1.5',
@@ -41,11 +43,12 @@ function TextLink({ to, children }: { to: string; children: ReactNode }) {
     <Link
       to={to}
       className={cn(
-        '-my-3 inline-flex min-h-11 items-center text-sm text-text-2 transition-colors hover:text-text-1 hover:underline',
+        'inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg bg-surface py-1 pl-3 pr-2.5 text-sm text-text-1 shadow-raise transition-colors hover:bg-surface-hover [@media(pointer:coarse)]:min-h-11',
         focusRing
       )}
     >
       {children}
+      <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 text-text-3" />
     </Link>
   );
 }
@@ -56,8 +59,8 @@ function TextLink({ to, children }: { to: string; children: ReactNode }) {
 
 function CompanyTile({ company, className }: { company: ExploreEmployer; className?: string }) {
   const name = formatCompanyName(company.name);
-  // The industry most of its factories are in.
-  const industry = shownIndustry(company.industry);
+  // What it makes: its tags (its own, checked by hand, else its leading industry's), two at most.
+  const industry = factoryTags({ subsector: company.industry, companyName: company.name }).slice(0, 2).map(tagLabel).join(' · ') || null;
   return (
     <Link to={`/companies/${company.slug ?? company.id}`} className={cn(TILE, 'flex-col p-4 sm:p-5', className)}>
       <CompanyLogo name={name} domain={company.domain} size={40} />
@@ -83,7 +86,7 @@ function CompanyTile({ company, className }: { company: ExploreEmployer; classNa
 function Companies({ companies }: { companies: ExploreEmployer[] }) {
   if (companies.length === 0) return null;
   return (
-    <PageSection title="Companies" actions={<TextLink to={exploreHref('companies')}>All companies</TextLink>} className={SECTION}>
+    <PageSection plain title="Companies" actions={<TextLink to={exploreHref('companies')}>All companies</TextLink>} className={SECTION}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {companies.map((company, i) => (
           // A phone shows six.
@@ -98,36 +101,29 @@ function Companies({ companies }: { companies: ExploreEmployer[] }) {
 // Industries
 // ---------------------------------------------------------------------------
 
-/**
- * The largest industries, each to its own page: by people employed where
- * the official figure is published, else by the factories listed.
- */
-function Industries({ industries, year }: { industries: ExploreIndustry[]; year: number | null }) {
-  if (industries.length === 0) return null;
-  const byPeople = industries.every((industry) => industry.employment !== null);
-  const rows = Math.ceil(industries.length / 2);
+/** What factories make, as the tags say it: each tag with its definition, opening the map filtered to it. */
+function Industries() {
+  const tags = TAGS.filter((tag) => tag.slug !== 'other');
+  const rows = Math.ceil(tags.length / 2);
   return (
-    <PageSection title="Industries" actions={<TextLink to={exploreHref('industries')}>All industries</TextLink>} className={SECTION}>
-      <h3 className={cn(EYEBROW, 'mb-1 border-b border-line pb-2.5 sm:mb-2')}>
-        {byPeople ? `People employed${year ? `, ${year}` : ''}` : 'Factories'}
-      </h3>
-      {/* One column on a phone; from there, ranked down the first column, then down the second. */}
+    <PageSection plain title="Industries" actions={<TextLink to={exploreHref('industries')}>All industries</TextLink>} className={SECTION}>
+      <div className={CARD}>
+      {/* One column on a phone; from there, down the first column, then down the second. */}
       <ul
         className="grid grid-cols-1 gap-x-12 sm:grid-flow-col sm:grid-cols-2"
         style={{ gridTemplateRows: `repeat(${rows}, auto)` }}
       >
-        {industries.map((industry, i) => (
-          // A phone lists the first six.
-          <li key={industry.slug} className={cn('min-w-0', i >= 6 && 'hidden sm:block')}>
-            <Link to={`/industries/${industry.slug}`} className={LIST_ROW}>
-              <span className="min-w-0 truncate text-text-1 group-hover:underline">{industryLabel(industry.name)}</span>
-              <span className="shrink-0 text-xs tabular-nums text-text-3">
-                {(byPeople ? (industry.employment ?? 0) : industry.plants).toLocaleString()}
-              </span>
+        {tags.map((tag, i) => (
+          // A phone lists the first five; All industries has them all.
+          <li key={tag.slug} className={cn('min-w-0', i >= 5 && 'hidden sm:block')}>
+            <Link to={`/map?industry=${encodeURIComponent(tag.slug)}`} className={cn(LIST_ROW, 'flex-col items-start justify-start gap-0.5')}>
+              <span className="min-w-0 max-w-full truncate text-text-1 group-hover:underline">{tag.name}</span>
+              <span className="min-w-0 max-w-full text-xs leading-snug text-text-3">{tag.definition}</span>
             </Link>
           </li>
         ))}
       </ul>
+      </div>
     </PageSection>
   );
 }
@@ -178,7 +174,7 @@ function CareerCard({ career, className }: { career: ExploreCareer; className?: 
 function Careers({ careers }: { careers: ExploreCareer[] }) {
   if (careers.length === 0) return null;
   return (
-    <PageSection title="Careers" actions={<TextLink to={exploreHref('occupations')}>All careers</TextLink>} className={SECTION}>
+    <PageSection plain title="Careers" actions={<TextLink to={exploreHref('occupations')}>All careers</TextLink>} className={SECTION}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {careers.map((career, i) => (
           // A phone shows three; two columns show an even eight.
@@ -212,11 +208,11 @@ function Skills({ domains }: { domains: ExploreSkillDomain[] }) {
       }
       className={SECTION}
     >
-      <div className="grid grid-cols-1 gap-x-12 gap-y-8 pt-1 sm:grid-cols-2 sm:gap-y-10 sm:pt-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {domains.map((domain, d) => (
           // A phone lists the first four domains.
-          <div key={domain.slug} className={cn('min-w-0', d >= 4 && 'hidden sm:block')}>
-            <h3 className={cn(EYEBROW, 'mb-1 border-b border-line pb-2.5 sm:mb-2')}>{domain.name}</h3>
+          <div key={domain.slug} className={cn(CARD, d >= 4 && 'hidden sm:block')}>
+            <h3 className={cn(EYEBROW, '-mx-4 mb-1 border-b border-line px-4 pb-2.5 sm:mb-2')}>{domain.name}</h3>
             <ul>
               {domain.skills.map((skill, i) => (
                 // A phone lists the first four of each domain.
@@ -347,10 +343,10 @@ function Plants({ areas, states }: { areas: ExploreArea[]; states: ExploreState[
   // Two areas stand beside the states; more take the width in pairs, and the states follow under them.
   const many = areas.length > 2;
   return (
-    <PageSection title="Factories" actions={<TextLink to={exploreHref('factories')}>All factories</TextLink>} className={SECTION}>
+    <PageSection plain title="Factories" actions={<TextLink to={exploreHref('factories')}>All factories</TextLink>} className={SECTION}>
       <div
         className={cn(
-          'grid grid-cols-1 gap-x-12 gap-y-8',
+          'grid grid-cols-1 gap-x-6 gap-y-3',
           !many && areas.length > 0 && states.length > 0 && 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'
         )}
       >
@@ -362,8 +358,8 @@ function Plants({ areas, states }: { areas: ExploreArea[]; states: ExploreState[
           </div>
         )}
         {states.length > 0 && (
-          <div className="min-w-0">
-            <h3 className={cn(EYEBROW, 'mb-1 border-b border-line pb-2.5 sm:mb-2')}>By state</h3>
+          <div className={CARD}>
+            <h3 className={cn(EYEBROW, '-mx-4 mb-1 border-b border-line px-4 pb-2.5 sm:mb-2')}>By state</h3>
             {/* Ranked down the first column, then down the second. */}
             <ul className="grid grid-flow-col grid-cols-2 gap-x-8 sm:gap-x-12" style={{ gridTemplateRows: `repeat(${rows}, auto)` }}>
               {states.map((state) => (
@@ -405,7 +401,7 @@ function ListSkeleton({ rows }: { rows: number }) {
 function OverviewSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading">
-      <PageSection title="Industries" className={SECTION}>
+      <PageSection plain title="Industries" className={SECTION}>
         <div className="grid grid-cols-1 gap-x-12 sm:grid-cols-2">
           <ListSkeleton rows={5} />
           <div className="hidden sm:block">
@@ -413,7 +409,7 @@ function OverviewSkeleton() {
           </div>
         </div>
       </PageSection>
-      <PageSection title="Companies" className={SECTION}>
+      <PageSection plain title="Companies" className={SECTION}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 12 }, (_, i) => (
             <div key={i} className={cn('rounded-xl border border-line bg-bg p-4 sm:p-5', i >= 6 && 'hidden sm:block')}>
@@ -425,7 +421,7 @@ function OverviewSkeleton() {
           ))}
         </div>
       </PageSection>
-      <PageSection title="Careers" className={SECTION}>
+      <PageSection plain title="Careers" className={SECTION}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {Array.from({ length: 9 }, (_, i) => (
             <div
@@ -474,7 +470,7 @@ export default function ExploreOverview() {
       ) : data ? (
         <>
           {/* The tabs' words, in the tabs' order. */}
-          <Industries industries={data.industries ?? []} year={data.industriesYear ?? null} />
+          <Industries />
           <Companies companies={data.employers} />
           <Plants areas={data.areas} states={data.states} />
           <Careers careers={data.careers} />

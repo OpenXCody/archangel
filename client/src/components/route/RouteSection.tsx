@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '@/components/ui/icons';
 import type { RouteSection as Section } from '@shared/route';
 import { cn } from '@/lib/utils';
 import type { PlacedSkill } from '../path/model';

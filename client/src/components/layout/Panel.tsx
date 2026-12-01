@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from '@/components/ui/icons';
 import { cn, focusRing } from '@/lib/utils';
 
 /*
@@ -36,14 +36,14 @@ import { cn, focusRing } from '@/lib/utils';
  */
 
 /** The frame: a hairline edge with an 8px corner. `overflow: clip` keeps the corners without stopping what holds still inside it. */
-export const panelClass = 'min-w-0 overflow-clip rounded-lg border border-line';
+export const panelClass = 'min-w-0 overflow-clip rounded-2xl bg-surface shadow-raise';
 
 /** A row inside a panel: its own padding, the hover reaching the frame (only where there is a pointer), the focus ring drawn inside it. */
 export const panelRowClass = cn('flex min-h-12 w-full min-w-0 items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-hover focus-visible:-outline-offset-2', focusRing);
 
 /** The secondary button: a hairline on nothing. A full finger tall wherever a finger is used, at any width. */
 export const secondaryActionClass = cn(
-  'inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line-strong px-4 text-sm font-medium text-text-1 transition-colors hover:bg-surface-hover sm:h-10 [@media(pointer:coarse)]:min-h-11',
+  'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium text-text-1 transition-colors hover:bg-surface-hover sm:h-10 [@media(pointer:coarse)]:min-h-11',
   focusRing
 );
 
@@ -68,9 +68,9 @@ export function Panel({ className, children, ...rest }: { className?: string; ch
 /** A panel's heading row: its name, a figure or word at the right, and a hairline under it. */
 export function PanelHead({ title, meta, as: Heading = 'h3', className }: { title: ReactNode; meta?: ReactNode; as?: 'h2' | 'h3' | 'h4' | 'p'; className?: string }) {
   return (
-    <div className={cn('flex min-h-12 items-center justify-between gap-3 border-b border-line px-4 py-2.5', className)}>
-      <Heading className="min-w-0 break-words text-[15px] font-semibold leading-snug text-text-1">{title}</Heading>
-      {meta && <span className="shrink-0 text-[13px] tabular-nums text-text-3">{meta}</span>}
+    <div className={cn('flex min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-2.5', className)}>
+      <Heading className="min-w-0 break-words text-sm font-medium leading-snug text-text-3">{title}</Heading>
+      {meta && <span className="shrink-0 text-sm tabular-nums text-text-3">{meta}</span>}
     </div>
   );
 }
@@ -109,12 +109,11 @@ export function Band({ title, meta, description, open, onToggle, actions, childr
             onClick={onToggle}
             data-band-toggle=""
             className={cn(
-              'flex min-h-16 w-full min-w-0 items-center gap-4 rounded-lg border bg-surface px-4 py-3 text-left transition-colors hover:bg-surface-hover sm:px-5',
-              open ? 'border-line-strong' : 'border-line',
+              'flex min-h-16 w-full min-w-0 items-center gap-4 rounded-2xl bg-surface px-4 py-3 text-left shadow-raise transition-colors hover:bg-surface-hover sm:px-5',
               focusRing
             )}
           >
-            <span className="min-w-0 flex-1 break-words text-xl font-semibold leading-7 text-text-1">{title}</span>
+            <span className="min-w-0 flex-1 break-words text-lg font-medium leading-7 text-text-1">{title}</span>
             {meta && <span className="shrink-0 text-right text-[13px] font-normal tabular-nums text-text-3">{meta}</span>}
             <OpenChevron open={open} className="h-5 w-5" />
           </button>

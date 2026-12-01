@@ -147,8 +147,8 @@ test("a tree's root says what hangs off it, and a ladder's the career's name", (
   assert.deepEqual(roots, [
     "client/src/components/reach/CivilianReach.tsx: {plural(careers.length, 'career', 'careers')}",
     'client/src/components/route/CareerLadder.tsx: {title}',
-    "client/src/components/route/SkillGroups.tsx: {plural(skills.length, 'skill', 'skills')}",
   ]);
+  // A path's skills are a branched menu with no root (SkillGroups): its heading says how many.
   // And every root in the client is one of those: none is written another way.
   const written = clientFiles().reduce((count, file) => count + (read(file).match(/<TreeRoot\b/g) ?? []).length, 0);
   assert.equal(written, roots.length);

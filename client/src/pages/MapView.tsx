@@ -240,6 +240,26 @@ export default function MapView() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [focusSearch]);
 
+  // The map is a screen, not a page: the document never scrolls under it. A phone's browser scrolls the page up to
+  // show a field above its keyboard, which would carry the whole map and header off the top; here the page is held
+  // where it is (the field is at the top already) and the keyboard simply covers the bottom of the map.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('map-screen');
+    const hold = () => {
+      if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+    };
+    window.addEventListener('scroll', hold, { passive: true });
+    window.visualViewport?.addEventListener('resize', hold);
+    window.visualViewport?.addEventListener('scroll', hold);
+    return () => {
+      root.classList.remove('map-screen');
+      window.removeEventListener('scroll', hold);
+      window.visualViewport?.removeEventListener('resize', hold);
+      window.visualViewport?.removeEventListener('scroll', hold);
+    };
+  }, []);
+
   return (
     <div
       className="map-view relative w-full h-[calc(100dvh-57px)] overflow-hidden"

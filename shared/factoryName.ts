@@ -1,4 +1,5 @@
-import { formatFactoryName, shouts } from './displayName.js';
+import { formatCompanyName, formatFactoryName, shouts } from './displayName.js';
+import { titleCase } from './places.js';
 import { companyShortName } from './versions.js';
 
 /**
@@ -165,4 +166,37 @@ const SHORT_WORDS = new Set(['and', 'of', 'the', 'for', 'at', 'in', 'on', '&']);
 function readsAsName(words: string[], rest: string): boolean {
   if (words.length < 2 || /[0-9/#(),-]/.test(rest)) return false;
   return words.every((word) => SHORT_WORDS.has(word) || (word.length >= 4 && /[aeiouy]/.test(word) && !NOT_A_NAME.has(word)));
+}
+
+/**
+ * A factory's name where it stands under its company, in a list of the company's factories: a name a registry wrote
+ * under the company's legal name or another of its names ("SPACE EXPLORATION TECHNOLOGIES - AREA 59") reads as the
+ * company says itself, then the site ("SpaceX Area 59"), or the town where nothing else names the site
+ * ("SpaceX Torrance"). A name that is the factory's own is given as it is.
+ */
+export function factoryNameUnderCompany(
+  factory: { name: string | null | undefined; city?: string | null; state?: string | null },
+  company: { name: string; aliases?: readonly string[] | null }
+): string {
+  const shown = formatFactoryName(factory.name);
+  const display = formatCompanyName(company.name);
+  const flat = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const name = flat(shown);
+  if (!name || name.startsWith(flat(display))) return shown;
+  const legal = (company.aliases ?? []).filter((alias) => flat(alias).length >= 4 && name.startsWith(flat(alias)));
+  if (legal.length === 0) return shown;
+  // The longest of its names the factory's name begins with.
+  const alias = legal.sort((a, b) => flat(b).length - flat(a).length)[0];
+  const town = (factory.city ?? '').trim();
+  // What follows the company's name: its words after the alias's, a legal form and the dashes between left out.
+  const words = shown.split(/\s+/);
+  const rest = words
+    .slice(flat(alias).split(' ').length)
+    .join(' ')
+    .replace(/^(?:(?:corp|corporation|inc|llc|co|company|ltd)\.?,?\s*)+/i, '')
+    .replace(/^[\s,:;·–—-]+/, '')
+    .trim();
+  const site = rest && flat(rest) !== flat(town) ? (shouts(rest) ? titleCase(rest) : rest) : null;
+  if (site) return `${display} ${site}`;
+  return town ? `${display} ${titleCase(town)}` : display;
 }

@@ -1,4 +1,4 @@
-import { Briefcase, Building2, Factory } from 'lucide-react';
+import { Briefcase, Building2, Factory } from '@/components/ui/icons';
 import { useMapStore } from '../../stores/mapStore';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
 import { PANEL_WIDTH_PX } from './camera';

@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { useAdminOverview } from '../../lib/admin';
 import { rowClass, rowHoverClass } from '../account/parts';

@@ -1,6 +1,6 @@
 import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from '@/components/ui/icons';
 import { cn, focusRing, labelClass } from '@/lib/utils';
 import { useMediaQuery } from '../../lib/media';
 import { SkillMark } from '../account/SkillStatusButton';

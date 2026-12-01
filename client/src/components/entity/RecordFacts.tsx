@@ -54,7 +54,7 @@ export function PlantFacts({
 }
 
 /** "Fort Worth, Texas", or "Geneva, Switzerland" for a headquarters outside the country. */
-function placeOf(headquarters: NonNullable<CompanyDetail['headquarters']>): string {
+export function placeOf(headquarters: NonNullable<CompanyDetail['headquarters']>): string {
   const state = headquarters.state ? stateName(headquarters.state) : null;
   const country = headquarters.country && !/^(us|usa|united states)$/i.test(headquarters.country) ? headquarters.country : null;
   return [headquarters.city, state ?? country].filter(Boolean).join(', ');

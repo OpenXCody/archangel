@@ -34,6 +34,10 @@ export default {
         xs: ['13px', { lineHeight: '18px' }],
         sm: ['15px', { lineHeight: '22px' }],
       },
+      // A card stands off the page by its fill and one soft shadow.
+      boxShadow: {
+        raise: "var(--raise)",
+      },
       // A border with no colour named is a hairline.
       borderColor: {
         DEFAULT: "var(--line)",
@@ -64,6 +68,10 @@ export default {
           text: token("--inverse-text"),
         },
         accent: token("--accent"),
+        // Status: a factory's Active, Construction, Inactive pill.
+        ok: token("--ok"),
+        warn: token("--warn"),
+        bad: token("--bad"),
         // An error has to read as one: errors and destructive actions, nothing else.
         danger: token("--danger"),
         // A company's mark is drawn for a white page (components/CompanyLogo.tsx).

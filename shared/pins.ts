@@ -10,6 +10,7 @@
  * A pin carries exactly what the map draws and the hover card shows; anything
  * more belongs to the factory's page.
  */
+import { factoryTags } from './tags.js';
 
 /** [name, tier]. Tier 2: featured employer. 1: established company. 0: other. */
 export type PinCompany = [name: string, tier: number];
@@ -28,6 +29,8 @@ export type PinRow = [
   city: string | null,
   state: string | null,
   openJobs: number,
+  /** Its six-digit code; absent from a payload packed before it was carried. */
+  naics?: string | null,
 ];
 
 export interface PinsPayload {
@@ -49,6 +52,7 @@ export interface PinSource {
   city: string | null;
   state: string | null;
   openJobs: number;
+  naics?: string | null;
 }
 
 /** What a pin's GeoJSON feature carries once unpacked. */
@@ -58,6 +62,8 @@ export interface PinProperties {
   companyName: string | null;
   tier: number;
   industry: string | null;
+  /** Its tags as one string the map can test: "|aircraft|space|military|" (shared/tags.ts). */
+  tags: string;
   city: string | null;
   state: string | null;
   openJobs: number;
@@ -99,7 +105,7 @@ export function packPins(rows: PinSource[]): PinsPayload {
       }
     }
 
-    pins.push([row.id, round5(lng), round5(lat), company, row.name, industry, row.city, row.state, row.openJobs]);
+    pins.push([row.id, round5(lng), round5(lat), company, row.name, industry, row.city, row.state, row.openJobs, row.naics ?? null]);
   }
 
   return { companies, industries, pins };
@@ -108,8 +114,10 @@ export function packPins(rows: PinSource[]): PinsPayload {
 /** Unpack the wire form into the GeoJSON the map's source takes. */
 export function unpackPins(payload: PinsPayload): GeoJSON.FeatureCollection<GeoJSON.Point, PinProperties> {
   const features = payload.pins.map(
-    ([id, lng, lat, company, name, industry, city, state, openJobs]): GeoJSON.Feature<GeoJSON.Point, PinProperties> => {
+    ([id, lng, lat, company, name, industry, city, state, openJobs, naics]): GeoJSON.Feature<GeoJSON.Point, PinProperties> => {
       const owner = company >= 0 ? payload.companies[company] : undefined;
+      const subsector = industry >= 0 ? (payload.industries[industry] ?? null) : null;
+      const tags = factoryTags({ naics, subsector, companyName: owner ? owner[0] : null });
       return {
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [lng, lat] },
@@ -118,7 +126,8 @@ export function unpackPins(payload: PinsPayload): GeoJSON.FeatureCollection<GeoJ
           name,
           companyName: owner ? owner[0] : null,
           tier: owner ? owner[1] : 0,
-          industry: industry >= 0 ? (payload.industries[industry] ?? null) : null,
+          industry: subsector,
+          tags: tags.length > 0 ? `|${[...new Set(tags.map((ref) => ref.tag))].join('|')}|` : '',
           city,
           state,
           openJobs,

@@ -21,6 +21,16 @@ export function formatPay(payMin: number | null, payMax: number | null, payPerio
   return `${range} ${payPeriod === 'year' ? 'a year' : 'an hour'}`;
 }
 
+/** Pay in a list: "$75k–$90k a year", "$23–$40 an hour". No cents; the job's page says it in full. */
+export function formatPayShort(payMin: number | null, payMax: number | null, payPeriod: PayPeriod): string {
+  const low = payMin ?? payMax;
+  const high = payMax ?? payMin;
+  if (low === null || high === null) return 'Pay not listed';
+  const one = (cents: number) => (payPeriod === 'year' ? '$' + Math.round(cents / 100000) + 'k' : '$' + Math.round(cents / 100));
+  const range = one(low) === one(high) ? one(low) : one(low) + '–' + one(high);
+  return range + (payPeriod === 'year' ? ' a year' : ' an hour');
+}
+
 /**
  * Read a dollar amount a person typed ("24", "24.50", "$52,000") as integer
  * cents. Null when it is not a plain positive amount.

@@ -11,6 +11,7 @@ import { sourcesOf } from '../lib/sources.js';
 import { int, rowsOf, text, type Row } from '../lib/rows.js';
 import { byCompanyStanding, companyIndustries, companyIndustry, companyStandings, standingOf } from '../lib/industries.js';
 import { industryByName, industryBySlug } from '../../shared/industry.js';
+import { factoryUnderTag, filterTag } from '../lib/tags.js';
 import { ownCareers } from '../lib/careers.js';
 import { versionsOfCompany } from '../lib/versions.js';
 import { toolsMadeBy } from '../lib/tools.js';
@@ -64,9 +65,15 @@ router.get('/', async (req: Request, res: Response) => {
       if (searchCondition) conditions.push(searchCondition);
     }
 
-    // An industry is one of the 21, named as a plant carries it or by its page's slug.
-    // A company is listed under the industry most of its plants are in.
-    if (typeof industry === 'string' && industry) {
+    // A tag (`?industry=aircraft`): a company is under it when any of its factories is (server/lib/tags.ts).
+    // Else one of the 21, named as a factory carries it or by its page's slug: a company is listed under the
+    // industry most of its factories are in.
+    const tag = filterTag(industry);
+    if (tag) {
+      conditions.push(
+        sql`EXISTS (SELECT 1 FROM factories ct_f WHERE ct_f.company_id = ${companies.id} AND ${factoryInScope('ct_f')} AND ${factoryUnderTag('ct_f', tag, sql`${companies.name}`)})`
+      );
+    } else if (typeof industry === 'string' && industry) {
       const asked = industryByName(industry) ?? industryBySlug(industry);
       conditions.push(
         asked
@@ -207,6 +214,7 @@ router.get('/:id', async (req: Request, res: Response) => {
         name: factories.name,
         specialization: factories.specialization,
         industry: factories.primaryNaicsDescription,
+        naics: factories.naics,
         city: factories.city,
         state: factories.state,
         workforceSize: factories.workforceSize,

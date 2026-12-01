@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Search } from 'lucide-react';
+import { Search } from '@/components/ui/icons';
 import { formatFactoryName } from '@shared/displayName';
 import { cityState, stateName } from '../../lib/places';
 import { cn } from '@/lib/utils';

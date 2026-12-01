@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/ui/icons';
 import Layout from './components/layout/Layout';
 import ErrorBoundary, { PageBoundary } from './components/layout/ErrorBoundary';
 import { taxonomyQuery } from './lib/queries';

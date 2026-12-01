@@ -7,6 +7,7 @@ import { serviceShortName } from '@shared/military';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
 import { versionPath } from '@shared/versions';
 import CompanyLogo from '../CompanyLogo';
+import { Figures } from '../layout/Facts';
 import { versionLine } from '../../lib/versions';
 import { cityState } from '../../lib/places';
 import { DetailHeader, DetailSection, RecordList, RecordRow, ShowAll } from '../layout/Page';
@@ -79,7 +80,15 @@ export default function OccupationDetailView({ data, head }: { data: OccupationD
         // Diagnostic Equipment Maintenance Support Specialist"): at the page-title size it fills a phone's screen.
         longTitle={Boolean(service) && (data.officialTitle ?? data.title).length > LONG_TITLE}
         description={data.description}
-      />
+      >
+        <Figures
+          figures={[
+            skills.length > 0 ? { value: skills.length.toLocaleString('en-US'), label: 'Skills', to: '#skills' } : null,
+            (data.openJobCount ?? jobs.length) > 0 ? { value: (data.openJobCount ?? jobs.length).toLocaleString('en-US'), label: 'Open jobs', to: '#jobs' } : null,
+            service && withinReach.length > 0 ? { value: withinReach.length.toLocaleString('en-US'), label: 'Careers within reach' } : null,
+          ]}
+        />
+      </DetailHeader>
 
       {/* What it takes: its skills, by group, straight after what it is. */}
       {skills.length === 0 ? (
@@ -200,4 +209,4 @@ const LONG_TITLE = 40;
 const JOBS_SHOWN = 5;
 
 /** How many companies with a version are listed before "Show all". */
-const VERSIONS_SHOWN = 8;
+const VERSIONS_SHOWN = 5;

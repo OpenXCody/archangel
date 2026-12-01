@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from '@/components/ui/icons';
 import { formatCompanyName, formatFactoryName } from '@shared/displayName';
 import { factoryNameBesideCompany } from '@shared/factoryName';
 import { cn, focusRing } from '@/lib/utils';
@@ -38,7 +38,8 @@ export function RecordTag({ to, kind, lead, name, detail, trail, className, ...r
       <Link
         to={to}
         className={cn(
-          'inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm leading-snug text-text-1 transition-colors hover:border-line-strong hover:bg-surface-hover sm:min-h-9',
+          'inline-flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-line-strong py-1 text-sm leading-snug text-text-1 transition-colors hover:bg-surface-hover [@media(pointer:coarse)]:min-h-11',
+          lead ? 'pl-1.5 pr-2.5' : 'px-3',
           focusRing,
           className
         )}
@@ -67,9 +68,19 @@ export function RecordTags({ children, className, ...rest }: { children: ReactNo
 }
 
 /** A company, by its mark and name. */
-export function CompanyTag({ company, ...rest }: { company: { id: string; slug?: string | null; name: string; domain?: string | null } } & Record<`data-${string}`, string | undefined>) {
+export function CompanyTag({ company, className, ...rest }: { company: { id: string; slug?: string | null; name: string; domain?: string | null }; className?: string } & Record<`data-${string}`, string | undefined>) {
   const name = formatCompanyName(company.name);
-  return <RecordTag to={`/companies/${company.slug ?? company.id}`} kind="Company" lead={<CompanyLogo name={name} domain={company.domain} size={20} />} name={name} {...rest} />;
+  return (
+    <RecordTag
+      to={`/companies/${company.slug ?? company.id}`}
+      kind="Company"
+      lead={<CompanyLogo name={name} domain={company.domain} size={26} />}
+      name={name}
+      trail={<ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-text-3" />}
+      className={className}
+      {...rest}
+    />
+  );
 }
 
 /**
@@ -77,7 +88,7 @@ export function CompanyTag({ company, ...rest }: { company: { id: string; slug?:
  * the factory is then named without the company a second time ("Des Moines Works · Ankeny, IA"), and by its place
  * alone where its name says nothing more than the company and the town ("Bastrop, TX").
  */
-export function FactoryTag({ factory, beside }: { factory: { id: string; name: string; city?: string | null; state?: string | null }; beside?: string | null }) {
+export function FactoryTag({ factory, beside, className, trail }: { factory: { id: string; name: string; city?: string | null; state?: string | null }; beside?: string | null; className?: string; trail?: ReactNode }) {
   const place = cityState(factory.city, factory.state);
   const name = beside ? factoryNameBesideCompany(factory, beside) : formatFactoryName(factory.name);
   // A factory named for its town alone says the town once.
@@ -89,6 +100,8 @@ export function FactoryTag({ factory, beside }: { factory: { id: string; name: s
       // With no town on record there is only the name to go by.
       name={said ?? (factory.city?.trim() ? place : formatFactoryName(factory.name))}
       detail={said && place ? place : undefined}
+      className={className}
+      trail={trail}
     />
   );
 }

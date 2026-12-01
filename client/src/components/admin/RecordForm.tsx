@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/ui/icons';
 import { US_STATES } from '@shared/states';
 import { CODE_SYSTEMS, careerKind, codeSystemOf, serviceShortName } from '@shared/military';
 import { Button } from '@/components/ui/button';

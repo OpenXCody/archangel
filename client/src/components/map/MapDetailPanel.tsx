@@ -12,7 +12,7 @@ import {
   ArrowLeft,
   MapPinned,
   Navigation,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { useMapStore, type MapEntityType, type SheetDetent } from '../../stores/mapStore';
 import { PANEL_WIDTH_PX, SHEET_BAR_PX, SHEET_FULL_VH, sheetPeekPx } from './camera';
 import { isNotFound, useSelection } from './selection';
@@ -164,7 +164,7 @@ export default function MapDetailPanel({ isMobile = false }: MapDetailPanelProps
       >
         {isMobile && (
           <div className="flex justify-center pt-2" aria-hidden="true">
-            <span className="block h-1 w-10 rounded-full bg-line-strong" />
+            <span className="block h-[5px] w-11 rounded-full bg-text-3" />
           </div>
         )}
         {/* Header */}

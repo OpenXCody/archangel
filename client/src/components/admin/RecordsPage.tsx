@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight, Search } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { RECORD_KINDS, editPath, useRecordSearch, type FoundRecord, type RecordKind } from '../../lib/records';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';

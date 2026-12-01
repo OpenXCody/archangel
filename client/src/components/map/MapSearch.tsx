@@ -1,3 +1,4 @@
+import { TAGS, tagBySlug } from '@shared/tags';
 import {
   useState,
   useEffect,
@@ -11,7 +12,7 @@ import {
 } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Search, X, Building2, Briefcase, Loader2, Filter, Check } from 'lucide-react';
+import { Search, X, Building2, Briefcase, Loader2, Filter, Check, ChevronDown } from '@/components/ui/icons';
 import { searchApi, type SearchEntityType } from '../../lib/api';
 import { placeSearchAvailable, searchPlaces, type Place } from '../../lib/geocode';
 import { useMapStore, type MapPlace } from '../../stores/mapStore';
@@ -33,7 +34,6 @@ import {
 } from '../search/results';
 import { LABEL_SMALL } from './panel/parts';
 import { stateName } from '../../lib/places';
-import { useExploreFacets } from '../../lib/queries';
 import { publicKeys } from '../../lib/queryKeys';
 
 /** The sentence a first visit is given, once. */
@@ -119,6 +119,8 @@ function Chips() {
   const openSubject = useMapStore((s) => s.openSubject);
   const selectArea = useMapStore((s) => s.selectArea);
   const activeAreaId = useMapStore((s) => (s.selectedEntityType === 'area' ? s.selectedEntityId : null));
+  const clearSelection = useMapStore((s) => s.clearSelection);
+  const clearArea = () => clearSelection();
 
   const subject = filters.company
     ? { icon: Building2, name: filters.companyName ?? 'Company' }
@@ -143,11 +145,11 @@ function Chips() {
           )}
           {filters.industry && (
             <Chip
-              label={industryLabel(filters.industry)}
+              label={(tagBySlug(filters.industry)?.name ?? industryLabel(filters.industry))}
               pressed
-              title={`Only ${industryLabel(filters.industry)} factories`}
+              title={`Only ${(tagBySlug(filters.industry)?.name ?? industryLabel(filters.industry))} factories`}
               onRemove={() => setFilters({ industry: null })}
-              removeLabel={`Show every industry, not only ${industryLabel(filters.industry)}`}
+              removeLabel={`Show every industry, not only ${(tagBySlug(filters.industry)?.name ?? industryLabel(filters.industry))}`}
             />
           )}
           {filters.states.map((code) => (
@@ -162,17 +164,13 @@ function Chips() {
           ))}
         </div>
       )}
-      <div role="group" aria-label="Focus areas" className="flex gap-2">
-        {FOCUS_AREAS.map((area) => (
-          <Chip
-            key={area.id}
-            label={area.name}
-            pressed={area.id === activeAreaId}
-            title={`Go to the ${area.name} focus area`}
-            onPress={() => selectArea(area.id)}
-          />
-        ))}
-      </div>
+      {activeAreaId && (
+        <div role="group" aria-label="Area" className="flex gap-2">
+          {FOCUS_AREAS.filter((area) => area.id === activeAreaId).map((area) => (
+            <Chip key={area.id} label={area.name} pressed title={`Showing ${area.name}`} onPress={() => selectArea(area.id)} onRemove={clearArea} removeLabel={`Stop showing ${area.name}`} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -181,14 +179,21 @@ function Chips() {
  * The filter panel: which factories are drawn at all. States (any number) and
  * one industry. Both are applied to pins the map already holds.
  */
+/** How many industries the filters show before "All 14 industries". */
+const FIRST_TAGS = 6;
+
 function Filters({ id }: { id: string }) {
   const filters = useMapStore((s) => s.filters);
+  const selectArea = useMapStore((s) => s.selectArea);
+  const activeAreaId = useMapStore((s) => (s.selectedEntityType === 'area' ? s.selectedEntityId : null));
   const setFilters = useMapStore((s) => s.setFilters);
   const [stateQuery, setStateQuery] = useState('');
+  // The first industries, the rest one press away, so the panel's other choices stay in sight.
+  const allTags = TAGS.filter((tag) => tag.slug !== 'other');
+  const chosenAt = allTags.findIndex((tag) => tag.slug === filters.industry);
+  const [allIndustries, setAllIndustries] = useState(chosenAt >= FIRST_TAGS);
+  const shownTags = allIndustries ? allTags : allTags.slice(0, FIRST_TAGS);
 
-  // The industries factories are filed under, from the same list Explore filters by.
-  const { data: facets } = useExploreFacets();
-  const industries = facets?.factoryIndustries ?? [];
 
   const q = stateQuery.trim().toLowerCase();
   const matchingStates = q
@@ -201,36 +206,71 @@ function Filters({ id }: { id: string }) {
     setStateQuery('');
   };
 
+  // One kind of row for every choice: its name, and a check where it is chosen. No pills.
+  // A choice is a tile with an edge, so it reads as something to press; the chosen one takes the ink edge and a check.
+  const row = (chosen: boolean) =>
+    `flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-3 text-left text-[15px] text-text-1 transition-colors ${
+      chosen ? 'border-text-1 bg-surface-hover font-medium' : 'border-line hover:border-line-strong'
+    }`;
+  // A section's name: small, spaced capitals, quieter than every choice under it.
+  const heading = 'px-1 pb-2 text-[12px] font-medium uppercase tracking-[0.08em] text-text-3';
+
   return (
-    <div id={id} className="border-t border-line px-2 pb-2 pt-3">
+    <div id={id} className="border-t border-line px-3 pb-4 pt-4">
       <div role="group" aria-labelledby={`${id}-industry`}>
-        <h4 id={`${id}-industry`} className={`px-2 pb-1 ${LABEL_SMALL}`}>
+        <h4 id={`${id}-industry`} className={heading}>
           Industry
         </h4>
-        <div className="max-h-[min(304px,36vh)] overflow-y-auto">
-          {industries.map((industry) => {
-            const chosen = filters.industry === industry;
+        <div className="grid grid-cols-2 gap-2">
+          {shownTags.map((tag) => {
+            const chosen = filters.industry === tag.slug;
             return (
               <button
-                key={industry}
+                key={tag.slug}
                 type="button"
                 aria-pressed={chosen}
-                onClick={() => setFilters({ industry: chosen ? null : industry })}
-                className={`map-row map-list-row flex w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-[15px] transition-colors hover:bg-surface-hover ${
-                  chosen ? 'text-text-1' : 'text-text-2'
-                }`}
+                title={tag.definition}
+                onClick={() => setFilters({ industry: chosen ? null : tag.slug })}
+                className={row(chosen)}
               >
-                <span className="min-w-0 truncate">{industryLabel(industry)}</span>
+                <span className="min-w-0 truncate">{tag.name}</span>
                 {chosen && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
               </button>
             );
           })}
-          {facets && industries.length === 0 && <p className="px-2 py-2 text-[15px] text-text-2">No industries listed.</p>}
+        </div>
+        {allTags.length > FIRST_TAGS && (
+          <button
+            type="button"
+            aria-expanded={allIndustries}
+            onClick={() => setAllIndustries((all) => !all)}
+            className="mt-2 flex min-h-10 items-center gap-1 px-1 text-sm text-text-2 hover:text-text-1"
+          >
+            {allIndustries ? 'Show fewer' : `Show all ${allTags.length}`}
+            <ChevronDown aria-hidden="true" className={`h-4 w-4 text-text-3 ${allIndustries ? 'rotate-180' : ''}`} />
+          </button>
+        )}
+      </div>
+
+      <div role="group" aria-labelledby={`${id}-areas`} className="mt-6">
+        <h4 id={`${id}-areas`} className={heading}>
+          Area
+        </h4>
+        <div className="grid grid-cols-2 gap-2">
+          {FOCUS_AREAS.map((area) => {
+            const chosen = area.id === activeAreaId;
+            return (
+              <button key={area.id} type="button" aria-pressed={chosen} onClick={() => selectArea(area.id)} className={row(chosen)}>
+                <span className="min-w-0 truncate">{area.name.replace(/, TX$/, '')}</span>
+                {chosen && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div role="group" aria-labelledby={`${id}-states`} className="mt-3 border-t border-line pt-3">
-        <h4 id={`${id}-states`} className={`px-2 pb-1 ${LABEL_SMALL}`}>
+      <div role="group" aria-labelledby={`${id}-states`} className="mt-6">
+        <h4 id={`${id}-states`} className={heading}>
           States
         </h4>
         <input
@@ -240,24 +280,21 @@ function Filters({ id }: { id: string }) {
           onKeyDown={(e) => {
             if (e.key === 'Enter' && matchingStates[0]) toggleState(matchingStates[0].code);
           }}
-          placeholder="Add a state"
+          placeholder="Type a state"
+          // With the keyboard up, the field stands at the top of the panel, its matches under it.
+          onFocus={(e) => {
+            const field = e.currentTarget;
+            window.setTimeout(() => field.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250);
+          }}
           aria-label="Add a state to the filter"
-          className="map-field map-row w-full rounded-lg border border-line-strong bg-bg px-3 text-text-1 placeholder:text-text-2"
+          className="map-field map-row w-full rounded-lg border border-line-strong bg-bg px-3 text-text-1 placeholder:text-text-3"
         />
         {matchingStates.length > 0 && (
           <div className="mt-1">
             {matchingStates.map((state) => {
               const chosen = filters.states.includes(state.code);
               return (
-                <button
-                  key={state.code}
-                  type="button"
-                  aria-pressed={chosen}
-                  onClick={() => toggleState(state.code)}
-                  className={`map-row map-list-row flex w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-[15px] transition-colors hover:bg-surface-hover ${
-                    chosen ? 'text-text-1' : 'text-text-2'
-                  }`}
-                >
+                <button key={state.code} type="button" aria-pressed={chosen} onClick={() => toggleState(state.code)} className={row(chosen)}>
                   <span>{state.name}</span>
                   {chosen && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 </button>
@@ -267,17 +304,17 @@ function Filters({ id }: { id: string }) {
         )}
         {q && matchingStates.length === 0 && <p className="px-2 pt-2 text-[15px] text-text-2">No state starts with “{stateQuery.trim()}”.</p>}
         {filters.states.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5 px-1">
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {filters.states.map((code) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => toggleState(code)}
                 aria-label={`Remove ${stateName(code)}`}
-                className="map-row inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 text-[12px] text-text-2 transition-colors hover:text-text-1"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-surface-hover px-3 text-sm text-text-1"
               >
                 {stateName(code)}
-                <X className="h-3 w-3" aria-hidden="true" />
+                <X className="h-3.5 w-3.5 text-text-3" aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -325,7 +362,11 @@ export default function MapSearch() {
   // The introduction and any notice are said until the person does something.
   // Whatever they do first (a tap on the map, a key, the wheel) ends the
   // introduction for good in this browser.
-  const caption = notice ?? (introduce && bare ? INTRODUCTION : null);
+  // The field says what it is by its placeholder; nothing is written inside it but a notice.
+  void INTRODUCTION;
+  void introduce;
+  void bare;
+  const caption = notice ?? null;
   useEffect(() => {
     if (!caption) return;
     // A notice raised by this very click or key press must outlive it.
@@ -534,8 +575,8 @@ export default function MapSearch() {
   const expanded = listOpen || showFilters;
 
   return (
-    <div className="absolute left-4 right-4 top-4 z-40 sm:right-auto sm:w-[360px]" ref={rootRef}>
-      <div className="map-overlay map-search-box rounded-lg">
+    <div className={`absolute left-4 right-4 top-4 sm:right-auto sm:w-[360px] ${expanded ? 'z-[60]' : 'z-40'}`} ref={rootRef} data-map-top-controls="" data-expanded={expanded || undefined}>
+      <div className="map-overlay map-search-box rounded-2xl shadow-raise">
         {/* The field */}
         <div className="flex items-center gap-1 py-[5px] pl-4 pr-1.5 [@media(pointer:coarse)]:py-[3px]">
           <Search className="mr-2 h-5 w-5 shrink-0 text-text-1" aria-hidden="true" />
@@ -605,7 +646,42 @@ export default function MapSearch() {
           </p>
         )}
 
-        {showFilters && <Filters id={filtersId} />}
+        {showFilters && (
+          <div className="max-sm:fixed max-sm:inset-x-0 max-sm:top-[var(--header-height)] max-sm:z-[70] max-sm:flex max-sm:h-[calc(100dvh-var(--header-height))] max-sm:flex-col max-sm:bg-surface" data-filters-sheet>
+            <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:hidden">
+              <h2 className="text-[17px] font-semibold text-text-1">Filters</h2>
+              <button
+                type="button"
+                onClick={() => setShowFilters(false)}
+                aria-label="Close filters"
+                className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg text-text-2 hover:text-text-1"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto max-sm:overscroll-contain">
+              <Filters id={filtersId} />
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-line px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 sm:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  useMapStore.getState().setFilters({ industry: null, states: [] });
+                }}
+                className="-ml-2 inline-flex min-h-11 items-center justify-center rounded-lg px-2 text-[15px] text-text-2 hover:text-text-1"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowFilters(false)}
+                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-inverse-bg px-6 text-[15px] font-medium text-inverse-text"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Results */}
         <div

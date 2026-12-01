@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Compass } from 'lucide-react';
+import { Compass } from '@/components/ui/icons';
 import { PageContainer, EmptyState } from '../components/layout/Page';
 
 export default function NotFound() {

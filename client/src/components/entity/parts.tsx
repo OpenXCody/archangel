@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import LocalMap from './LocalMap';
 import { type CareerJob, type MilitaryCareerRow } from '../../lib/api';
 import type { JobListSays } from '../../lib/jobRow';
 import { industryLabel, industryPath } from '@shared/industry';
@@ -7,6 +8,9 @@ import FootprintMap from './FootprintMap';
 import { titleCase } from '../../lib/places';
 import { DetailSection, RecordList, RecordRow, ShowAll, recordListClass } from '../layout/Page';
 import { PanelFooterLink } from '../layout/Panel';
+import { Link } from 'react-router-dom';
+import { Map as MapIcon } from '@/components/ui/icons';
+import { cn, focusRing } from '@/lib/utils';
 import { JobRecordRow } from '../jobs/JobRow';
 
 /*
@@ -22,8 +26,9 @@ export interface Head {
   edit?: React.ReactNode;
 }
 
-/** How many careers a list shows before "Show all". */
-export const CAREERS_SHOWN = 8;
+/** How many rows a list shows before "Show all" or "All N": five. */
+export const CAREERS_SHOWN = 5;
+const JOBS_SHOWN = 5;
 
 /** A link inside a line of facts. The padding gives a finger room without moving the line. */
 export const factLinkClass = 'py-[15px] text-text-1 underline';
@@ -47,27 +52,68 @@ export function Footprint({ children, ...map }: React.ComponentProps<typeof Foot
 }
 
 /**
+ * The heading card's map: the record's factories on the country, framed, with the way to the full map on it.
+ * Tapping the map itself opens the map there too.
+ */
+export function MapHero({ to, dim, near, ...map }: React.ComponentProps<typeof FootprintMap> & { to?: string; dim?: boolean; near?: { latitude: number; longitude: number } }) {
+  // One factory is shown in its own surroundings, a few miles across; a company's factories on the country.
+  const [failed, setFailed] = useState(false);
+  const unavailable = useCallback(() => setFailed(true), []);
+  const drawing =
+    near && !failed ? (
+      <LocalMap latitude={near.latitude} longitude={near.longitude} dim={dim} onUnavailable={unavailable} />
+    ) : (
+      <span className="block px-3 py-3">
+        <FootprintMap {...map} className={cn('mx-auto max-h-56 max-w-xl', dim && 'opacity-50')} />
+      </span>
+    );
+  return (
+    <div className="relative overflow-hidden rounded-xl bg-bg" data-map-hero>
+      {to ? (
+        <Link to={to} aria-label="Open the map here" className={cn('block', focusRing)}>
+          {drawing}
+        </Link>
+      ) : (
+        drawing
+      )}
+      {to && (
+        <Link
+          to={to}
+          className={cn('absolute bottom-2.5 right-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-[10px] bg-surface px-3 text-sm font-medium text-text-1 shadow-raise [@media(pointer:coarse)]:min-h-11', focusRing)}
+          data-open-map
+        >
+          <MapIcon aria-hidden="true" className="h-4 w-4" />
+          Open map
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/**
  * Open jobs at a company, a factory, for a career or asking for a skill. Drawn only when there is one.
  * `said` is what the page has already said of every job in the list (its career, its company, its factory): a row's
  * first line is a job's name, always, with the opening's own name beside it, and it never repeats what the page has
  * said (`JobRecordRow`; `jobRow` in lib/jobRow.ts is the rule).
  */
 export function OpenJobsSection({ jobs, said, total, all }: { jobs: CareerJob[]; said?: JobListSays; total?: number; all?: string }) {
-  // The page lists the newest few. When more are open, one link leads to all of them on Jobs.
-  const more = all && typeof total === 'number' && total > jobs.length;
+  // The page lists the newest five. When more are open, one link leads to all of them on Jobs.
+  const shown = jobs.slice(0, JOBS_SHOWN);
+  const count = typeof total === 'number' ? total : jobs.length;
+  const more = all && count > shown.length;
   return (
-    <DetailSection id="jobs" title="Open jobs">
+    <DetailSection id="jobs" title="Open jobs" note={typeof total === 'number' && total > 0 ? total.toLocaleString('en-US') : undefined}>
       <RecordList
         footer={
           more ? (
             <PanelFooterLink to={all} data-all-jobs="">
-              All {total.toLocaleString('en-US')} open jobs
+              All {count.toLocaleString('en-US')} open jobs
             </PanelFooterLink>
           ) : undefined
         }
       >
-        {jobs.map((job) => (
-          <JobRecordRow key={job.id} job={job} said={{ ...said, among: jobs }} />
+        {shown.map((job) => (
+          <JobRecordRow key={job.id} job={job} said={{ ...said, among: shown }} />
         ))}
       </RecordList>
     </DetailSection>

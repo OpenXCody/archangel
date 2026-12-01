@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Clock, Loader2, MapPin, Search, X } from 'lucide-react';
+import { Clock, Loader2, MapPin, Search, X } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,7 @@ import { useAccount } from '../lib/account';
 import { useJobs, useJobsSummary, type JobSummary } from '../lib/jobs';
 import { usePostJobLink } from '../lib/viewer';
 import { jobRow, jobRowText, type JobListSays } from '../lib/jobRow';
-import { formatAgo } from '../lib/dates';
+import { formatDayCapital } from '../lib/dates';
 import { formatCompanyName, formatFactoryName } from '@shared/displayName';
 import { LoadError, busyButtonClass, fieldClass, outlineButtonClass, rowHoverClass } from '../components/account/parts';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
@@ -312,9 +312,9 @@ export default function Jobs() {
             )}
           </p>
           {/* Hairline rows, two columns of them on a wide screen: no box around a job or around the list. */}
-          <ul className={cn('grid grid-cols-1 border-t border-line lg:grid-cols-2 lg:gap-x-12', jobs.isPlaceholderData && 'opacity-60')}>
+          <ul className={cn('grid grid-cols-1 overflow-clip rounded-2xl bg-surface px-4 shadow-raise lg:grid-cols-2 lg:gap-x-12', jobs.isPlaceholderData && 'opacity-60')}>
             {shown.map((job) => (
-              <li key={job.id} className="min-w-0 border-b border-line">
+              <li key={job.id} className="min-w-0 border-t border-line first:border-t-0 lg:[&:nth-child(2)]:border-t-0">
                 <JobCard job={job} said={{ ...said, among: shown }} from={filtered ? here : undefined} />
               </li>
             ))}
@@ -380,10 +380,10 @@ function JobCard({ job, said, from }: { job: JobSummary; said: JobListSays; from
     >
       <div className="flex items-start justify-between gap-3">
         {/* An opening's own name can be a sentence: two lines of it at most. */}
-        <h2 className={cn('min-w-0 break-words text-sm text-text-1', head.kind === 'own' && 'line-clamp-2')} data-row-title>
+        <h2 className={cn('min-w-0 break-words text-base font-medium text-text-1', head.kind === 'own' && 'line-clamp-2')} data-row-title>
           {head.text}
         </h2>
-        <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs text-text-3">{job.undated ? 'Listed' : 'Posted'} {formatAgo(job.postedAt)}</span>
+        <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs text-text-3">{formatDayCapital(job.postedAt)}</span>
       </div>
       {/* The opening's own name: what the employer called it, two lines at most. */}
       {second && (

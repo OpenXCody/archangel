@@ -22,14 +22,14 @@ export const focusRing =
  * words: both are the page's rules (globals.css).
  */
 
-/** A label: a field's name, the word above a page's name, a column's heading. Small capitals in secondary ink. */
-export const labelClass = 'text-[12px] font-medium uppercase leading-4 tracking-[0.08em] text-text-2';
+/** A label: a field's name, the word above a page's name, a card's heading. 13px in meta ink, sentence case, no capitals. */
+export const labelClass = 'text-[13px] font-normal leading-[18px] text-text-3';
 
 /** A page's title. */
-export const pageTitleClass = 'text-[40px] font-semibold leading-[1.1] tracking-tight text-text-1';
+export const pageTitleClass = 'text-[28px] font-semibold leading-[1.15] text-text-1 sm:text-[32px]';
 
 /** A section's heading, on the pages a person works in. */
-export const sectionHeadingClass = 'text-xl font-semibold text-text-1';
+export const sectionHeadingClass = 'text-[15px] font-medium leading-5 text-text-3';
 
 /*
  * States (the hierarchy pass, step 4). A state is carried by ink, a mark or a
@@ -37,11 +37,11 @@ export const sectionHeadingClass = 'text-xl font-semibold text-text-1';
  */
 
 /** A segmented control's frame: a hairline around the choices. */
-export const segmentedClass = 'rounded-lg border border-line p-0.5';
+export const segmentedClass = 'rounded-xl bg-surface p-[3px] shadow-raise';
 
 /** One choice of a segmented control: the chosen one is the inverse pair, the rest are secondary ink on nothing. */
 export const segmentClass = (selected: boolean): string =>
-  selected ? 'bg-inverse-bg font-medium text-inverse-text' : 'text-text-2 hover:text-text-1';
+  selected ? '[@media(pointer:coarse)]:min-h-10 rounded-[9px] bg-inverse-bg font-medium text-inverse-text' : '[@media(pointer:coarse)]:min-h-10 rounded-[9px] text-text-2 hover:text-text-1';
 
 /**
  * An option tile (Appearance, This account is for, View as): the chosen one

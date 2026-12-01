@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, Loader2, Lock, SearchX } from 'lucide-react';
+import { ChevronRight, ExternalLink, Loader2, Lock, SearchX } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { cn, focusRing } from '@/lib/utils';
 import { signInPath, useAccount } from '../lib/account';
 import { useApply, useJobPage, type JobDetail as JobDetailData, type JobDetailResponse } from '../lib/jobs';
 import type { CareerJob } from '../lib/api';
@@ -27,7 +27,7 @@ import {
   fieldClass,
   busyButtonClass,
 } from '../components/account/parts';
-import { formatDay } from '../lib/dates';
+import { formatDay, formatDayCapital } from '../lib/dates';
 import JobDescription from '../components/jobs/JobDescription';
 import JobFacts from '../components/jobs/JobFacts';
 import JobManage from '../components/jobs/JobManage';
@@ -185,6 +185,7 @@ export default function JobDetail() {
   const facts = (
     <JobFacts
       job={data.job}
+      flat={!(manages && !sourced)}
       // Applicants meet this as the Apply panel; the company has none.
       applications={manages && !sourced ? <ApplicationsGoTo job={data.job} /> : undefined}
       notice={!data.job.isOpen && !manages ? <ClosedNotice job={data.job} justClosed={justClosed} /> : undefined}
@@ -226,15 +227,37 @@ export default function JobDetail() {
         // The number is the company's own count of its jobs: said to the people who manage it.
         // (A job from the company's careers site is not one of the jobs it posted here: no number.)
         kind={managesPosted ? `Job #${data.job.serial}` : 'Job'}
+        // The day it was posted, at the top right of the card where a factory's status stands.
+        status={
+          !managesPosted ? (
+            <span className="text-[13px] text-text-3" data-job-day>
+              {data.job.undated ? 'Listed ' : ''}
+              {formatDayCapital(data.job.postedAt)}
+            </span>
+          ) : undefined
+        }
         // Whose job it is stands before the name as the company's own tag, which opens the company; the name is then
         // the career's alone (a job posted here keeps the title its poster wrote).
         mark={
           <ul className="flex shrink-0" data-job-company="">
-            <CompanyTag company={company} />
+            <CompanyTag company={company} className="border-0 !pl-0 hover:bg-transparent hover:underline" />
           </ul>
         }
         markWraps
-        title={sourced ? career.title : jobPageTitle(data.job)}
+        // A job from a careers site is named for its career, so its name is the way to the career's page.
+        title={
+          sourced ? (
+            <Link
+              to={data.job.hasVersion ? versionPath(career.id, company) : `/occupations/${career.id}`}
+              className={cn('underline-offset-4 hover:underline', focusRing)}
+              data-job-career=""
+            >
+              {career.title}
+            </Link>
+          ) : (
+            jobPageTitle(data.job)
+          )
+        }
         // What the employer called this opening, as plain text under the name the page gives it: not a tag, not a label.
         qualifier={
           data.job.ownName ? (
@@ -247,8 +270,13 @@ export default function JobDetail() {
         {/* Where, and for which career: each opens its own page. The company is the tag before the name. */}
         <RecordTags data-job-tags="">
           {/* The company is named by the tag before it: the factory's tag does not say it again. */}
-          <FactoryTag factory={{ id: data.job.factoryId, name: data.job.factoryName, city: data.job.city, state: data.job.state }} beside={company.name} />
-          {data.job.hasVersion ? (
+          <FactoryTag
+            factory={{ id: data.job.factoryId, name: data.job.factoryName, city: data.job.city, state: data.job.state }}
+            beside={company.name}
+            className="min-h-8 border-0 !px-0 text-text-2 hover:bg-transparent hover:underline"
+            trail={<ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-text-3" />}
+          />
+          {sourced ? null : data.job.hasVersion ? (
             // Where the company has its own version of the career, the job leads to that.
             <CareerTag goes career={{ id: career.id, title: versionTitle(company.name, career.title) }} to={versionPath(career.id, company)} data-job-version="" />
           ) : sourced ? (
@@ -258,7 +286,7 @@ export default function JobDetail() {
             <CareerTag goes career={career} />
           )}
         </RecordTags>
-        {!managesPosted && <div className="mt-5">{facts}</div>}
+        {!managesPosted && facts}
       </DetailHeader>
 
       {lostAccess && !manages && (

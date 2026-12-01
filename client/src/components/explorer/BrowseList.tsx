@@ -11,6 +11,7 @@ import {
 } from '../../lib/api';
 import { US_STATES, type StateCode } from '@shared/states';
 import { industryByName, industryBySlug, industryLabel, industryPath } from '@shared/industry';
+import { tagBySlug } from '@shared/tags';
 import { isServiceKey, serviceShortName } from '@shared/military';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '../layout/Page';
@@ -98,7 +99,7 @@ function useColumnCount(tab: BrowseTab) {
 }
 
 /** The same steps as `columnsAt`, for the stylesheet. */
-const GRID = 'grid grid-cols-1 gap-x-12 lg:grid-cols-2';
+const GRID = 'grid grid-cols-1 gap-x-12 px-4 lg:grid-cols-2';
 const GRID_FACTORIES = `${GRID} xl:grid-cols-3 min-[1600px]:grid-cols-4`;
 
 function VirtualRows({
@@ -157,7 +158,7 @@ function VirtualRows({
   }, [virtualItems, rows.length, hasMore, isLoadingMore, onLoadMore]);
 
   return (
-    <div ref={listRef}>
+    <div ref={listRef} className="overflow-clip rounded-2xl bg-surface shadow-raise">
       <div style={{ height: `${virtualizer.getTotalSize()}px`, width: '100%', position: 'relative' }}>
         {virtualItems.map((virtualRow: VirtualItem) => {
           const row = rows[virtualRow.index];
@@ -223,9 +224,11 @@ export default function BrowseList({ tab }: { tab: BrowseTab }) {
   // Careers: `?military=1` is the military careers, `?service=navy` one service's. Anything else is the civilian list.
   const serviceParam = searchParams.get('service');
   const militaryParam = searchParams.get('military');
-  // An industry is one of the 21, by the name a factory carries or by its page's slug.
-  // Anything else in the address (an old link's free text) is no filter at all.
-  const industry = (industryByName(industryParam) ?? industryBySlug(industryParam))?.name;
+  // An industry is a tag, by its slug (`?industry=aircraft`); an old link's one of the 21, by the name a factory
+  // carries or by its page's slug, is still read. Anything else in the address is no filter at all.
+  const industry = industryParam && industryParam !== 'other' && tagBySlug(industryParam)
+    ? industryParam
+    : (industryByName(industryParam) ?? industryBySlug(industryParam))?.name;
   const filters: FilterState = useMemo(
     () => ({
       state: tab === 'factories' && isStateCode(stateParam) ? stateParam : undefined,
@@ -305,8 +308,6 @@ export default function BrowseList({ tab }: { tab: BrowseTab }) {
     enabled: !tree,
   });
 
-  // Of the 21: those some factory carries, or those that are some company's industry.
-  const industries = tab === 'factories' ? facets.data?.factoryIndustries : (facets.data?.industries?.companies ?? facets.data?.factoryIndustries);
   const taxonomyDomains = taxonomy.data?.domains;
   const domains = useMemo(() => {
     const found = facets.data;
@@ -364,7 +365,6 @@ export default function BrowseList({ tab }: { tab: BrowseTab }) {
             service: next.military && next.military !== 'all' ? next.military : undefined,
           })
         }
-        industries={industries}
         domains={domains}
         leading={tab === 'skills' ? <SkillsViewSwitch current="list" domain={filters.domain} group={filters.group} /> : undefined}
       />

@@ -32,7 +32,7 @@ import { SkillGroups } from '../route/SkillGroups';
  */
 
 /** A section of the job's page: set apart by a hairline over its heading, so no block floats between two others. */
-export const jobSectionClass = 'mt-10 border-t border-line pt-8';
+export const jobSectionClass = 'mt-3 rounded-2xl bg-surface px-4 py-3 shadow-raise [&_[data-record-list]]:-mx-4 [&_[data-record-list]]:rounded-none [&_[data-record-list]]:shadow-none [&_[data-panel]]:shadow-none';
 
 interface JobSkillsProps {
   job: JobDetail;
@@ -119,7 +119,7 @@ function PostingSkills({ job, path, marks }: PartProps) {
   if (all.length === 0) return null;
   return (
     <div className="[&>section]:mt-10" data-job-path={path.of} data-job-own="">
-      <SkillGroups skills={all} marks={marks} keepAs={`job ${job.id}`} />
+      <SkillGroups skills={all} marks={marks} keepAs={`job ${job.id}`} named={named} />
     </div>
   );
 }
