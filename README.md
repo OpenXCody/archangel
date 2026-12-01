@@ -89,7 +89,7 @@ There is no upload screen. Data arrives five ways. The scripts are in two folder
   npx tsx server/scripts/import-pillar-bulk.ts
   ```
 
-  `scripts/enrich-naics.mjs` filled in missing industry codes from EPA's public export; the intake runner's `epa-echo` source below replaces it.
+  Missing industry codes are filled from the EPA's ECHO Exporter by the intake runner's `epa-echo` source, below.
 
 - **Factories listed twice** are merged by migration 0051 where it is certain (one factory and one company) and listed in Admin Tools, Review, where it is not. Before it ships, and after any change to its rules, rehearse it on a copy of production: `node scripts/build-duplicates-sql.mjs --rehearse --out rehearsal.sql`, run the file on one connection, read the summary and the lines marked for a look. It undoes itself.
 
@@ -130,13 +130,11 @@ There is no upload screen. Data arrives five ways. The scripts are in two folder
   | List | File | Script |
   |---|---|---|
   | Career paths | `data/careers/paths.json` | `build-career-paths-sql.mjs` |
-  | Company profiles: domain, featured, description | `data/companies/profiles.json` | `build-company-profiles-sql.mjs`, `build-company-descriptions-sql.mjs` |
   | Web domains for more companies | `data/companies/domains.json`, `data/companies/domains-2.json` | `build-domains-sql.mjs` |
   | Careers, their home domains and ladders | `data/careers/catalogue.json` | `build-careers-sql.mjs` |
   | Careers typical of each industry, and everyday names for careers | `data/careers/industries.json`, `data/careers/aliases.json` | `build-career-lists-sql.mjs` |
   | The skills catalogue | `data/skills/catalogue.json` | `build-skills-sql.mjs` |
   | The skill taxonomy: domains, groups, each skill's group and level | `data/skills/taxonomy.json` | `build-taxonomy-sql.mjs` |
-  | Cleanups: records deleted, merged, renamed | `data/cleanup/*.json` | `build-cleanup-sql.mjs` |
   | Military services, careers and paths | `data/careers/military/*.json` | `build-military-sql.mjs` |
 
   ```bash
@@ -145,6 +143,8 @@ There is no upload screen. Data arrives five ways. The scripts are in two folder
   node scripts/build-military-sql.mjs --check                               # the military employers, careers and paths; --report prints each career's reach
   node scripts/build-military-sql.mjs employers|careers|paths migrations/00NN_….sql
   ```
+
+  Builders whose migrations are all applied and whose lists will not change again are kept in `scripts/history/`, with the lists only they read in `data/history/`: the first career paths (`build-paths-sql.mjs`, `data/history/paths/`, 0011, 0016, 0018), the company profiles and descriptions (`build-company-profiles-sql.mjs`, `build-company-descriptions-sql.mjs`, from `data/companies/profiles.json`, which `scripts/fetch-logos.mjs` still reads: 0013, 0019), the cleanup of November 2026 (`build-cleanup-sql.mjs`, `data/history/cleanup/`, 0022) and the makes of the skills (`build-makes-sql.mjs`, from `data/skills/makes.json`, which the tools' builder still checks `from` against: 0050, 0058, 0072, 0097). Run from the repository's root as before (`node scripts/history/build-makes-sql.mjs`).
 
   The path, profile and domain migrations match records by exact name, create no companies or careers, and never overwrite a value set by hand or a path a person has approved. A migration that has been applied is not edited: a later change is a change to the JSON and a new generated migration.
 
@@ -159,7 +159,7 @@ There is no upload screen. Data arrives five ways. The scripts are in two folder
 
   Where each group stands on the Atlas is a second file over the same groups, `data/skills/atlas.json`: the twelve core groups at the centre, the fields, and for every other group its ring, the group it is built on and its field. Only the page reads it (through `shared/atlas.ts`), so it has no migration: edit the file and run `npm run test:unit`, which fails unless every group of the taxonomy is placed exactly once (`tests/unit/atlas-data.unit.ts`). A group added to the taxonomy is placed there in the same change; a change to the core also needs the group's two hue tokens and its `[data-core]` line in `client/src/styles/globals.css`.
 
-  The catalogue's builder restates the whole catalogue in a new migration (`node scripts/build-skills-sql.mjs data/skills/catalogue.json migrations/00NN_skills_catalogue.sql`), and the taxonomy's migration must follow it in `scripts/migrate.mjs`, unless the pass adds, merges, renames and removes no skill (0057 added other names only). The careers' lists, the skills catalogue and the tools each write what a run did to `load_log`: read the `look = true` lines of a rehearsal before a deploy. A skill's tools (the product lines it is run on: one record each, with its kind, its company and its skills) are in `data/tools/tools.json`: `node scripts/build-tools-sql.mjs --check`, then `node scripts/build-tools-sql.mjs data/tools/tools.json data/skills/makes.json data/skills/catalogue.json migrations/00NN_tools.sql`. `data/skills/makes.json` and its builder are the history the tools were made from (each tool's `from`).
+  The catalogue's builder restates the whole catalogue in a new migration (`node scripts/build-skills-sql.mjs data/skills/catalogue.json migrations/00NN_skills_catalogue.sql`), and the taxonomy's migration must follow it in `scripts/migrate.mjs`, unless the pass adds, merges, renames and removes no skill (0057 added other names only). The careers' lists, the skills catalogue and the tools each write what a run did to `load_log`: read the `look = true` lines of a rehearsal before a deploy. A skill's tools (the product lines it is run on: one record each, with its kind, its company and its skills) are in `data/tools/tools.json`: `node scripts/build-tools-sql.mjs --check`, then `node scripts/build-tools-sql.mjs data/tools/tools.json data/skills/makes.json data/skills/catalogue.json migrations/00NN_tools.sql`. `data/skills/makes.json` and its builder (`scripts/history/build-makes-sql.mjs`) are the history the tools were made from (each tool's `from`).
 
   ```bash
   node scripts/build-taxonomy-sql.mjs data/skills/taxonomy.json data/skills/catalogue.json migrations/00NN_skill_taxonomy.sql

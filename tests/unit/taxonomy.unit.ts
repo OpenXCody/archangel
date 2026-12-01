@@ -165,7 +165,7 @@ test('the migration checks the stored skills before it changes anything, and hol
   }
   // The one way past it is the session scripts/create-db.mjs marks while it builds a database from nothing.
   at("IF current_setting('archangel.from_nothing', true) = 'on' THEN RETURN; END IF;");
-  assert.match(readFileSync('scripts/create-db.mjs', 'utf8'), /set_config\('archangel\.from_nothing', 'on', false\)[\s\S]*applyMigrations\(sql\);[\s\S]*sql = connect\(\);\s*await applyMigrations\(sql, \{ reapply: true \}\)/);
+  assert.match(readFileSync('scripts/create-db.mjs', 'utf8'), /set_config\('archangel\.from_nothing', 'on', false\)[\s\S]*applyMigrations\(sql\);[\s\S]*sql = connect\(\);\s*await sql`SELECT set_config\('archangel\.from_nothing', 'on', false\)`;\s*await applyMigrations\(sql, \{ reapply: true \}\)/);
   at('CREATE TRIGGER occupation_skills_stage_is_level BEFORE INSERT OR UPDATE ON occupation_skills');
   at('CREATE TRIGGER skills_level_moves_paths AFTER UPDATE OF level ON skills');
   // One row per skill, each naming a group the file has.

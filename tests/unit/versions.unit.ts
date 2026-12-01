@@ -57,13 +57,24 @@ test('no migration, and nothing under data/, ever writes a version of a career',
     for (const insert of text.match(/INSERT INTO company_career_tools[^;]*;/g) ?? []) assert.match(insert, /FROM company_career_makes/, insert);
     assert.doesNotMatch(text, /INSERT INTO company_career_(skills|makes)|INSERT INTO company_careers\b|UPDATE company_career|INSERT INTO company_career_tools[^;]*VALUES/);
   };
+  // A skills catalogue after 0103 that merges a skill moves the merged skill's tools on a version to the kept skill,
+  // as an admin's merge does: every row it writes is read from company_career_tools itself.
+  const moves = (text: string) => {
+    for (const insert of text.match(/INSERT INTO company_career_tools[^;]*;/g) ?? []) assert.match(insert, /FROM company_career_tools/, insert);
+    assert.doesNotMatch(text, /INSERT INTO company_career_(skills|makes)|INSERT INTO company_careers\b|UPDATE company_career|INSERT INTO company_career_tools[^;]*VALUES/);
+  };
   for (const name of readdirSync('migrations')) {
     if (name === MIGRATION) continue;
     if (name === '0103_tools.sql') {
       carries(readFileSync(`migrations/${name}`, 'utf8'));
       continue;
     }
-    assert.doesNotMatch(readFileSync(`migrations/${name}`, 'utf8'), /company_career/, `${name} names a version's tables`);
+    const text = readFileSync(`migrations/${name}`, 'utf8');
+    if (/^\d{4}_skills_catalogue_\d+\.sql$/.test(name) && Number(name.slice(0, 4)) > 103) {
+      moves(text);
+      continue;
+    }
+    assert.doesNotMatch(text, /company_career/, `${name} names a version's tables`);
   }
   const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(`${dir}/${entry.name}`) : [`${dir}/${entry.name}`]));
   for (const file of walk('data').filter((name) => /\.(json|sql|md)$/.test(name))) {
@@ -72,6 +83,10 @@ test('no migration, and nothing under data/, ever writes a version of a career',
   for (const builder of readdirSync('scripts').filter((name) => /^build-.*\.mjs$/.test(name))) {
     if (builder === 'build-tools-sql.mjs') {
       carries(readFileSync(`scripts/${builder}`, 'utf8'));
+      continue;
+    }
+    if (builder === 'build-skills-sql.mjs') {
+      moves(readFileSync(`scripts/${builder}`, 'utf8'));
       continue;
     }
     assert.doesNotMatch(readFileSync(`scripts/${builder}`, 'utf8'), /company_career/, `${builder} writes versions`);

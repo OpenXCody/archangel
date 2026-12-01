@@ -13,7 +13,7 @@
 //     admin added or renamed has to be brought into the file first;
 //   - renames and merges stored skills into the kept ones, by exact name. A
 //     merge moves the careers, jobs and people that pointed at the merged skill
-//     (and its makes, once there are any) and keeps its name in skill_aliases,
+//     (and its tools: its makes in a migration up to 0103) and keeps its name in skill_aliases,
 //     so the old name still finds it;
 //   - deletes the removed skills;
 //   - adds each kept skill that is not stored yet;
@@ -34,7 +34,7 @@
 // merged into Through-Hole Soldering). Each is as it was applied; only the latest is
 // what this script writes today.
 //
-// It attaches no skill to a career: a path is written in data/paths/. (The
+// It attaches no skill to a career: a path is written in data/careers/paths.json. (The
 // first catalogue migration, 0033, did; the file no longer carries "careers".)
 // A skill's group and level are the taxonomy's (scripts/build-taxonomy-sql.mjs),
 // whose migration follows this one and places every skill this one leaves.
@@ -60,7 +60,7 @@ for (const skill of data.skills) {
     if (sources.has(was)) problems.push(`"${was}" becomes both "${sources.get(was)}" and ${where}`);
     sources.set(was, skill.name);
   }
-  if (skill.careers !== undefined) problems.push(`${where} has "careers": the catalogue no longer attaches a skill to a career (a path is written in data/paths/)`);
+  if (skill.careers !== undefined) problems.push(`${where} has "careers": the catalogue no longer attaches a skill to a career (a path is written in data/careers/paths.json)`);
 }
 for (const [was, into] of sources) {
   if (kept.has(was)) problems.push(`"${was}" is kept and also merged into "${into}"`);
@@ -85,6 +85,65 @@ if (problems.length > 0) {
 }
 
 // --- SQL --------------------------------------------------------------------
+// What a merge does with the merged skill's tools. Migrations up to 0103 were
+// generated with the step for makes (0050 to 0103 kept them; guarded, so it does
+// nothing once 0103 dropped them) and are regenerated as they were applied; a
+// later one moves tools, as an admin's merge does (mergeTools in
+// server/lib/tools.ts). The output's number says which.
+const outputNumber = Number(/(?:^|[\\/])(\d{4})_[^\\/]*$/.exec(output)?.[1] ?? NaN);
+const movesMakes = outputNumber > 0 && outputNumber <= 103;
+const mergeBefore = movesMakes
+  ? `  -- Its makes go with it (migration 0050; before that there are none). A person's
+  -- marks are set aside by the make's name, and put back on the kept skill's makes
+  -- once their holding of the skill has moved.
+  IF to_regclass('public.skill_makes') IS NOT NULL THEN
+    DROP TABLE IF EXISTS pg_temp.merged_marks;
+    CREATE TEMP TABLE merged_marks AS
+      SELECT um.user_id, lower(sm.name) AS name FROM user_skill_makes um INNER JOIN skill_makes sm ON sm.id = um.make_id WHERE um.skill_id = m;
+    DELETE FROM user_skill_makes WHERE skill_id = m;
+  END IF;
+`
+  : `  -- Its tools go with it (migration 0103). A person's marks are set aside and put
+  -- back on the kept skill once their holding of it has moved, for the tools the
+  -- kept skill has.
+  DROP TABLE IF EXISTS pg_temp.merged_marks;
+  CREATE TEMP TABLE merged_marks AS SELECT user_id, tool_id FROM user_skill_tools WHERE skill_id = m;
+  DELETE FROM user_skill_tools WHERE skill_id = m;
+`;
+const mergeAfter = movesMakes
+  ? `  IF to_regclass('public.skill_makes') IS NOT NULL THEN
+    UPDATE skill_makes x SET skill_id = k,
+        position = x.position + COALESCE((SELECT MAX(y.position) FROM skill_makes y WHERE y.skill_id = k), 0)
+      WHERE x.skill_id = m AND NOT EXISTS (SELECT 1 FROM skill_makes y WHERE y.skill_id = k AND lower(y.name) = lower(x.name));
+    INSERT INTO user_skill_makes (user_id, skill_id, make_id)
+      SELECT mm.user_id, k, sm.id FROM merged_marks mm INNER JOIN skill_makes sm ON sm.skill_id = k AND lower(sm.name) = mm.name
+      WHERE EXISTS (SELECT 1 FROM user_skills us WHERE us.user_id = mm.user_id AND us.skill_id = k)
+      ON CONFLICT DO NOTHING;
+    DROP TABLE pg_temp.merged_marks;
+  END IF;
+`
+  : `  -- A tool both skills have: what named it for the merged skill names it for the kept one.
+  INSERT INTO job_tools (job_id, skill_id, tool_id)
+    SELECT jt.job_id, k, jt.tool_id FROM job_tools jt
+    WHERE jt.skill_id = m AND EXISTS (SELECT 1 FROM tool_skills y WHERE y.skill_id = k AND y.tool_id = jt.tool_id)
+    ON CONFLICT DO NOTHING;
+  INSERT INTO company_career_tools (company_career_id, skill_id, tool_id)
+    SELECT ct.company_career_id, k, ct.tool_id FROM company_career_tools ct
+    WHERE ct.skill_id = m AND EXISTS (SELECT 1 FROM tool_skills y WHERE y.skill_id = k AND y.tool_id = ct.tool_id)
+    ON CONFLICT DO NOTHING;
+  -- A tool the kept skill lacks moves to it, and its rows follow (the foreign keys
+  -- cascade on update); the rest go with the merged skill.
+  UPDATE tool_skills x SET skill_id = k,
+      position = x.position + COALESCE((SELECT MAX(y.position) FROM tool_skills y WHERE y.skill_id = k), 0)
+    WHERE x.skill_id = m AND NOT EXISTS (SELECT 1 FROM tool_skills y WHERE y.skill_id = k AND y.tool_id = x.tool_id);
+  INSERT INTO user_skill_tools (user_id, skill_id, tool_id)
+    SELECT mm.user_id, k, mm.tool_id FROM merged_marks mm
+    WHERE EXISTS (SELECT 1 FROM user_skills us WHERE us.user_id = mm.user_id AND us.skill_id = k)
+      AND EXISTS (SELECT 1 FROM tool_skills ts WHERE ts.skill_id = k AND ts.tool_id = mm.tool_id)
+    ON CONFLICT DO NOTHING;
+  DROP TABLE pg_temp.merged_marks;
+`;
+
 const out = [];
 const say = (...lines) => out.push(...lines);
 
@@ -153,28 +212,9 @@ BEGIN
   -- A person who marked both keeps the stronger mark (held over learning).
   UPDATE user_skills y SET status = 'held' FROM user_skills x
     WHERE x.skill_id = m AND y.skill_id = k AND y.user_id = x.user_id AND x.status = 'held';
-  -- Its makes go with it (migration 0050; before that there are none). A person's
-  -- marks are set aside by the make's name, and put back on the kept skill's makes
-  -- once their holding of the skill has moved.
-  IF to_regclass('public.skill_makes') IS NOT NULL THEN
-    DROP TABLE IF EXISTS pg_temp.merged_marks;
-    CREATE TEMP TABLE merged_marks AS
-      SELECT um.user_id, lower(sm.name) AS name FROM user_skill_makes um INNER JOIN skill_makes sm ON sm.id = um.make_id WHERE um.skill_id = m;
-    DELETE FROM user_skill_makes WHERE skill_id = m;
-  END IF;
-  UPDATE user_skills x SET skill_id = k WHERE skill_id = m
+${mergeBefore}  UPDATE user_skills x SET skill_id = k WHERE skill_id = m
     AND NOT EXISTS (SELECT 1 FROM user_skills y WHERE y.skill_id = k AND y.user_id = x.user_id);
-  IF to_regclass('public.skill_makes') IS NOT NULL THEN
-    UPDATE skill_makes x SET skill_id = k,
-        position = x.position + COALESCE((SELECT MAX(y.position) FROM skill_makes y WHERE y.skill_id = k), 0)
-      WHERE x.skill_id = m AND NOT EXISTS (SELECT 1 FROM skill_makes y WHERE y.skill_id = k AND lower(y.name) = lower(x.name));
-    INSERT INTO user_skill_makes (user_id, skill_id, make_id)
-      SELECT mm.user_id, k, sm.id FROM merged_marks mm INNER JOIN skill_makes sm ON sm.skill_id = k AND lower(sm.name) = mm.name
-      WHERE EXISTS (SELECT 1 FROM user_skills us WHERE us.user_id = mm.user_id AND us.skill_id = k)
-      ON CONFLICT DO NOTHING;
-    DROP TABLE pg_temp.merged_marks;
-  END IF;
-  UPDATE skills SET parent_skill_id = k WHERE parent_skill_id = m;
+${mergeAfter}  UPDATE skills SET parent_skill_id = k WHERE parent_skill_id = m;
   UPDATE skill_aliases SET canonical_skill_id = k WHERE canonical_skill_id = m;
   INSERT INTO skill_aliases (alias_text, canonical_skill_id) VALUES (merged_name, k) ON CONFLICT (alias_text) DO NOTHING;
   DELETE FROM skills WHERE id = m;

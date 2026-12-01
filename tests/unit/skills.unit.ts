@@ -34,13 +34,29 @@ const keptBy = (sql: string) => new Set([...sql.matchAll(/^INSERT INTO skills \(
 test('the skills migration is what the catalogue generates', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'skills-sql-'));
   try {
-    const out = path.join(dir, 'out.sql');
+    // Named as the migration is: the builder writes a merge's makes step up to 0103 and its tools step after.
+    const out = path.join(dir, path.basename(MIGRATION));
     execFileSync(process.execPath, ['scripts/build-skills-sql.mjs', 'data/skills/catalogue.json', out], { stdio: 'pipe' });
     assert.equal(
       readFileSync(out, 'utf8'),
       readFileSync(MIGRATION, 'utf8'),
       'run `node scripts/build-skills-sql.mjs` after editing data/skills/catalogue.json'
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a catalogue migration after 0103 moves a merged skill\'s tools, not its makes', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'skills-sql-'));
+  try {
+    const out = path.join(dir, '0999_skills_catalogue_next.sql');
+    execFileSync(process.execPath, ['scripts/build-skills-sql.mjs', 'data/skills/catalogue.json', out], { stdio: 'pipe' });
+    const sql = readFileSync(out, 'utf8');
+    assert.doesNotMatch(sql, /skill_makes/);
+    for (const table of ['tool_skills', 'user_skill_tools', 'job_tools', 'company_career_tools']) {
+      assert.match(sql, new RegExp(`(UPDATE|INSERT INTO) ${table}\\b`), `the merge moves ${table}`);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -96,7 +112,7 @@ test('the migration knows every stored name before it changes anything, adds wha
     at(`INSERT INTO skills (name, category) SELECT '${name}',`);
     assert.match(sql, new RegExp(`INSERT INTO catalogue_names \\(name\\) VALUES .*\\('${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'\\)`), `${skill.name} is a known name`);
   }
-  // A path is written in data/paths/: this migration writes none.
+  // A path is written in data/careers/paths.json: this migration writes none.
   assert.ok(!sql.includes('INSERT INTO occupation_skills'), 'the migration attaches no skill to a career');
   assert.ok(catalogue.skills.every((skill) => !('careers' in skill)), 'no skill carries "careers"');
   // A merge takes the merged skill's makes and the marks people put on them (migration 0050).

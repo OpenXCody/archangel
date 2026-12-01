@@ -1,6 +1,6 @@
-// Turns a cleanup list (data/cleanup/*.json) into one idempotent SQL migration.
+// Turns a cleanup list (data/history/cleanup/*.json) into one idempotent SQL migration.
 //
-//   node scripts/build-cleanup-sql.mjs <input.json> <output.sql>
+//   node scripts/history/build-cleanup-sql.mjs <input.json> <output.sql>
 //
 // The list names rows by their exact stored name or title. Everything the
 // migration does is a no-op once it has been done: a merge whose source row is
@@ -14,7 +14,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) {
-  console.error('usage: node scripts/build-cleanup-sql.mjs <input.json> <output.sql>');
+  console.error('usage: node scripts/history/build-cleanup-sql.mjs <input.json> <output.sql>');
   process.exit(1);
 }
 const q = (text) => `'${String(text).replace(/'/g, "''")}'`;
