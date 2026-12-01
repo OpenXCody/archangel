@@ -137,12 +137,6 @@ const SPOT_PAIRS = sql`
 
 export type PairList = 'id' | 'spot';
 
-/** How many pairs of rows carry one outside id and wait for a person. */
-export async function waitingIdPairs(): Promise<number> {
-  const [row] = rowsOf<{ n: number }>(await db.execute(sql`SELECT count(*)::int AS n ${ID_PAIRS}`));
-  return int(row?.n);
-}
-
 /**
  * One list of pairs for a person to decide, a page at a time: by state and
  * then by name, so a pair keeps its place while the ones before it are decided.

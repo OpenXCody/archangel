@@ -202,7 +202,7 @@ check "403 create invite"             403 "$(req s POST /admin/invites "{\"email
 check "403 revoke invite"             403 "$(req s DELETE /admin/invites/$NOBODY)"
 check "403 list paths"                403 "$(req s GET '/admin/paths?status=draft')"
 check "403 search companies"          403 "$(req s GET '/admin/companies?q=te')"
-check "403 edit company"              403 "$(req s PATCH /admin/companies/$TXC '{"featured":true}')"
+check "403 edit company"              403 "$(req s PUT /companies/$TXC '{"featured":true}')"
 check "403 overview"                  403 "$(req s GET /admin/overview)"
 check "refusals changed nothing"      200 "$(req s GET /auth/me)" '"isAdmin":false'
 expect "refused invite was not created" 0 "$(sql "SELECT COUNT(*) FROM invites WHERE email='$INV'")"
@@ -367,12 +367,12 @@ PROFILE_DOMAIN=$(sql "SELECT COALESCE(domain,'') FROM companies WHERE id='$TXC'"
 PROFILE_FEATURED=$(sql "SELECT featured FROM companies WHERE id='$TXC'")
 TERM=$(node -e 'console.log(encodeURIComponent(process.argv[1].slice(0, 4)))' "$(sql "SELECT name FROM companies WHERE id='$TXC'")")
 check "company search"                200 "$(req a GET "/admin/companies?q=$TERM")" '"featured":'
-check "a pasted address is cut to its domain" 200 "$(req a PATCH /admin/companies/$TXC '{"domain":"https://www.Example.com/about"}')" '"domain":"example.com"'
-check "what is not a domain"          400 "$(req a PATCH /admin/companies/$TXC '{"domain":"not a domain"}')"
-check "empty company change"          400 "$(req a PATCH /admin/companies/$TXC '{}')"
-check "set domain and featured"       200 "$(req a PATCH /admin/companies/$TXC '{"domain":" Example-E2E.com ","featured":true}')" '"domain":"example-e2e.com","featured":true'
-check "clear domain"                  200 "$(req a PATCH /admin/companies/$TXC '{"domain":null,"featured":false}')" '"domain":null,"featured":false'
-check "edit unknown company"          404 "$(req a PATCH /admin/companies/$NOBODY '{"featured":true}')"
+check "a pasted address is cut to its domain" 200 "$(req a PUT /companies/$TXC '{"domain":"https://www.Example.com/about"}')" '"domain":"example.com"'
+check "what is not a domain"          400 "$(req a PUT /companies/$TXC '{"domain":"not a domain"}')"
+check "an empty change changes nothing" 200 "$(req a PUT /companies/$TXC '{}')" '"domain":"example.com"'
+check "set domain and featured"       200 "$(req a PUT /companies/$TXC '{"domain":" Example-E2E.com ","featured":true}')" '"domain":"example-e2e.com","featured":true'
+check "clear domain"                  200 "$(req a PUT /companies/$TXC '{"domain":null,"featured":false}')" '"domain":null,"featured":false'
+check "edit unknown company"          404 "$(req a PUT /companies/$NOBODY '{"featured":true}')"
 restore_local; PROFILE_ID=''
 
 # --- Records: one company, factory, career and skill, added by an admin ------

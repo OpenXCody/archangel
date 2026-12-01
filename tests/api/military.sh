@@ -69,7 +69,7 @@ NAVY=$(sql "SELECT id FROM companies WHERE service = 'navy'")
 OUT=$(req anon GET /companies/us-navy)
 check "a service's page, by its slug"              200 "$OUT" '"service":"navy"'
 expect "it is the company the file names"          "$(emp 'companies.find((c)=>c.service==="navy").name')" "$(printf '%s' "$OUT" | j name)"
-expect "with no plants, and nothing broken by that" "0 0 0 0" "$(printf '%s' "$OUT" | j 'factories.length + " " + o.factoryCount + " " + o.jobs.length + " " + o.occupations.length')"
+expect "with no plants, and nothing broken by that" "0 0 0 0" "$(printf '%s' "$OUT" | j 'factories.length + " " + o.factoryCount + " " + o.jobs.length + " " + o.careers.length')"
 expect "its headquarters"                          "Arlington, VA, US" "$(printf '%s' "$OUT" | j 'headquarters.city + ", " + o.headquarters.state + ", " + o.headquarters.country')"
 check "by its id too"                              200 "$(req anon GET /companies/$NAVY)" '"slug":"us-navy"'
 expect "a company that is not a service says so"   null "$(req anon GET "/companies/$(sql "SELECT id FROM companies WHERE service IS NULL ORDER BY name LIMIT 1")" | j service)"

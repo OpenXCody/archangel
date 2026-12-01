@@ -9,6 +9,7 @@ import { isUuid } from '../lib/writes.js';
 import { jobIsOpen, jobsInOrder } from '../lib/openJobs.js';
 import { jobRowColumns, jobRowGiven } from '../lib/jobRows.js';
 import { rowsOf, type Row } from '../lib/rows.js';
+import { handle } from '../lib/auth.js';
 
 const router = Router();
 
@@ -19,28 +20,23 @@ const REGION_JOB_LIMIT = 6;
 
 // GET /api/map/state-counts - Factory counts keyed by state code.
 // Only states in scope appear, so the choropleth shades nothing else.
-router.get('/state-counts', async (_req: Request, res: Response) => {
-  try {
-    const rows = await db
-      .select({
-        state: factories.state,
-        count: sql<number>`COUNT(*)::int`,
-      })
-      .from(factories)
-      .where(factoryInScope())
-      .groupBy(factories.state);
+router.get('/state-counts', handle(async (_req: Request, res: Response) => {
+  const rows = await db
+    .select({
+      state: factories.state,
+      count: sql<number>`COUNT(*)::int`,
+    })
+    .from(factories)
+    .where(factoryInScope())
+    .groupBy(factories.state);
 
-    const out: Record<string, number> = {};
-    for (const row of rows) {
-      if (row.state) out[row.state] = row.count;
-    }
-
-    res.json(out);
-  } catch (error) {
-    console.error('Error fetching state counts:', error);
-    res.status(500).json({ error: 'Failed to fetch state counts' });
+  const out: Record<string, number> = {};
+  for (const row of rows) {
+    if (row.state) out[row.state] = row.count;
   }
-});
+
+  res.json(out);
+}));
 
 /**
  * Panel data for a set of factories: totals, its leading companies and its
@@ -143,7 +139,7 @@ async function buildOverview(inSet: (factoryTable: string) => SQL) {
 
 // GET /api/map/states/:code/overview - Panel data for a selected state.
 // A state outside the scope is a 404, the same as one that does not exist.
-router.get('/states/:code/overview', async (req: Request, res: Response) => {
+router.get('/states/:code/overview', handle(async (req: Request, res: Response) => {
   const code = String(req.params.code).toUpperCase();
   if (!/^[A-Z]{2}$/.test(code)) {
     res.status(400).json({ error: 'Invalid state code' });
@@ -153,37 +149,27 @@ router.get('/states/:code/overview', async (req: Request, res: Response) => {
     res.status(404).json({ error: 'State not found' });
     return;
   }
-  try {
-    const overview = await buildOverview((t) => sql`${sql.identifier(t)}.state = ${code}`);
-    res.json({ code, ...overview });
-  } catch (error) {
-    console.error('Error fetching state overview:', error);
-    res.status(500).json({ error: 'Failed to fetch state overview' });
-  }
-});
+  const overview = await buildOverview((t) => sql`${sql.identifier(t)}.state = ${code}`);
+  res.json({ code, ...overview });
+}));
 
 // GET /api/map/areas/:id/overview - Panel data for a focus area, the same
 // shape as a state's. Factories are those inside the area's drawn boundary.
-router.get('/areas/:id/overview', async (req: Request, res: Response) => {
+router.get('/areas/:id/overview', handle(async (req: Request, res: Response) => {
   const area = focusArea(String(req.params.id));
   if (!area) {
     res.status(404).json({ error: 'Area not found' });
     return;
   }
-  try {
-    const overview = await buildOverview((t) => factoryInArea(area, t));
-    res.json({ id: area.id, name: area.name, description: area.description, bounds: area.bounds, ...overview });
-  } catch (error) {
-    console.error('Error fetching area overview:', error);
-    res.status(500).json({ error: 'Failed to fetch area overview' });
-  }
-});
+  const overview = await buildOverview((t) => factoryInArea(area, t));
+  res.json({ id: area.id, name: area.name, description: area.description, bounds: area.bounds, ...overview });
+}));
 
 // GET /api/map/bounds/overview?west=&south=&east=&north= - Panel data for
 // any box on the map: what a place found by search holds. The same overview a
 // state or focus area has, plus the plants themselves when there are few
 // enough to list (the best-known companies' first).
-router.get('/bounds/overview', async (req: Request, res: Response) => {
+router.get('/bounds/overview', handle(async (req: Request, res: Response) => {
   const edge = (name: string): number => {
     const raw = req.query[name];
     return typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN;
@@ -201,62 +187,52 @@ router.get('/bounds/overview', async (req: Request, res: Response) => {
     return;
   }
   const bounds: [[number, number], [number, number]] = [[west, south], [east, north]];
-  try {
-    const overview = await buildOverview((t) => factoryInBox(bounds, t));
-    const plants = await db.execute(sql`
-      SELECT f.id, f.name, f.city, f.state, f.latitude, f.longitude,
-             c.id AS company_id, c.name AS company_name, c.domain AS company_domain
-      FROM factories f
-      LEFT JOIN companies c ON c.id = f.company_id
-      WHERE ${factoryInBox(bounds, 'f')} AND ${factoryInScope('f')}
-      ORDER BY COALESCE(c.featured, false) DESC,
-               (SELECT COUNT(*) FROM factories site WHERE site.company_id = f.company_id) DESC,
-               f.name ASC
-      LIMIT ${PLACE_PLANT_LIMIT}
-    `);
-    res.json({
-      bounds,
-      ...overview,
-      plants: rowsOf(plants).map((r) => ({
-        id: r.id,
-        name: r.name,
-        city: r.city ?? null,
-        state: r.state ?? null,
-        latitude: r.latitude,
-        longitude: r.longitude,
-        companyId: r.company_id ?? null,
-        companyName: r.company_name ?? null,
-        companyDomain: r.company_domain ?? null,
-      })),
-    });
-  } catch (error) {
-    console.error('Error fetching bounds overview:', error);
-    res.status(500).json({ error: 'Failed to fetch overview' });
-  }
-});
+  const overview = await buildOverview((t) => factoryInBox(bounds, t));
+  const plants = await db.execute(sql`
+    SELECT f.id, f.name, f.city, f.state, f.latitude, f.longitude,
+           c.id AS company_id, c.name AS company_name, c.domain AS company_domain
+    FROM factories f
+    LEFT JOIN companies c ON c.id = f.company_id
+    WHERE ${factoryInBox(bounds, 'f')} AND ${factoryInScope('f')}
+    ORDER BY COALESCE(c.featured, false) DESC,
+             (SELECT COUNT(*) FROM factories site WHERE site.company_id = f.company_id) DESC,
+             f.name ASC
+    LIMIT ${PLACE_PLANT_LIMIT}
+  `);
+  res.json({
+    bounds,
+    ...overview,
+    plants: rowsOf(plants).map((r) => ({
+      id: r.id,
+      name: r.name,
+      city: r.city ?? null,
+      state: r.state ?? null,
+      latitude: r.latitude,
+      longitude: r.longitude,
+      companyId: r.company_id ?? null,
+      companyName: r.company_name ?? null,
+      companyDomain: r.company_domain ?? null,
+    })),
+  });
+}));
 
 // GET /api/map/factories/:id/county - The county a plant stands in, its metro
 // area, and the official figures for manufacturing as a whole in that county:
 // { county: { fips, name, state } | null, metro: { code, name, kind } | null,
 //   manufacturing: { year, establishments, employment, avgAnnualPay, source, sourceUrl } | null }.
 // `county` is null for a plant not yet placed in one.
-router.get('/factories/:id/county', async (req: Request, res: Response) => {
+router.get('/factories/:id/county', handle(async (req: Request, res: Response) => {
   const id = String(req.params.id);
   if (!isUuid(id)) {
     res.status(400).json({ error: 'Invalid factory id' });
     return;
   }
-  try {
-    const found = await plantCounty(id);
-    if (!found) {
-      res.status(404).json({ error: 'Factory not found' });
-      return;
-    }
-    res.json(found);
-  } catch (error) {
-    console.error('Error fetching factory county:', error);
-    res.status(500).json({ error: 'Failed to fetch county' });
+  const found = await plantCounty(id);
+  if (!found) {
+    res.status(404).json({ error: 'Factory not found' });
+    return;
   }
-});
+  res.json(found);
+}));
 
 export default router;

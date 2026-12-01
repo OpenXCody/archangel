@@ -108,7 +108,7 @@ expect "and by what it makes"                 "glass-cement" "$(get '/search?q=c
 expect "not by a word every industry has"     0 "$(get '/search?q=plants&types=industries' | j 'o.results.industries.count')"
 expect "nor by the word the screen uses for it" 0 "$(get '/search?q=factories&types=industries' | j 'o.results.industries.count')"
 expect "asked for other kinds, none are sent" 0 "$(get '/search?q=chem&types=companies' | j 'o.results.industries.count')"
-expect "the Explore overview lists the largest" true "$(get /explore/overview | j 'o.industries.length>=5 && o.industries.every(x=>x.slug&&x.name) && (o.industriesYear===null||o.industriesYear>=2024)')"
+expect "the Explore overview carries no industries" undefined "$(get /explore/overview | j 'String(o.industries)')"
 
 # ── A company's industry: the one most of its plants are in ────────────────
 # Three: two chemical plants, one leather, one with no industry, one whose industry is not of the 21;
@@ -136,9 +136,8 @@ expect "filtered by an industry's slug"       "E2E Industry One,E2E Industry Two
 expect "and by the name a plant carries"      2 "$(get "/companies?industry=$(printf '%s' "$IND" | sed 's/ /%20/g')&search=E2E%20Industry" | j 'o.total')"
 expect "the free text is not a filter"        0 "$(get '/companies?industry=Robots%20%26%20Lasers' | j 'o.total')"
 R=$(get /explore/facets)
-check "the lists' filters"                    200 "$R" '"industries":{"plants":\['
-expect "companies are offered the 21 only"    true "$(printf '%s' "$R" | j "o.industries.companies.includes('$IND') && !o.industries.companies.includes('Robots & Lasers') && o.industries.companies.length<=21 && o.industries.plants.length<=21")"
-expect "plants too, under the older name"     true "$(printf '%s' "$R" | j 'o.factoryIndustries.join()===o.industries.plants.join()')"
+check "the lists' filters"                    200 "$R" '"skillDomains":\['
+expect "industries are not among them"        "undefined undefined" "$(printf '%s' "$R" | j 'String(o.industries)+" "+String(o.factoryIndustries)')"
 # The skills list filters by domain, then group: the domains with a skill some career uses, each with such groups, in the taxonomy's order.
 # (A civilian career: the lists, the filters and the counts are of those.)
 IN_USE="FROM skill_groups g WHERE EXISTS (SELECT 1 FROM skills s JOIN occupation_skills os ON os.skill_id=s.id JOIN occupations o ON o.id=os.occupation_id WHERE s.group_slug=g.slug AND o.service_company_id IS NULL)"

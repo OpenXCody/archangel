@@ -10,9 +10,6 @@
 //   - Pillar ECHO connector (reject at ingest), in the Pillar repository
 //   - server/scripts/import-pillar-bulk.ts (reject on re-import), the only
 //     user in this repository
-// The PostgreSQL patterns at the foot were for a one-off cleanup script that
-// is gone from this repository. Nothing here reads them now; they stay until
-// it is known that Pillar does not either.
 
 const STREET_WORDS = [
   'AVENUE', 'AVE',
@@ -60,8 +57,7 @@ const REAL_ESTATE_SIGNALS = [
 
 const CORP_SUFFIX = `LLC|L\\.L\\.C\\.|INC|INC\\.|CORP|CORP\\.|CORPORATION|LP|L\\.P\\.|LTD|LIMITED|CO\\.?|COMPANY`;
 
-// Pattern groups. PostgreSQL uses \y for word boundary; JavaScript uses \b.
-// We keep both exports for callers to choose based on engine.
+// Pattern groups, as JavaScript regexes.
 export const ADDRESS_STUB_PATTERNS_JS: RegExp[] = [
   // Explicit "PROPERTY OWNER" / "OWNR" / "PROPERTY HOLDER" anywhere.
   /\bPROPERTY\s+(OWNER|OWNR|HOLDER)S?\b/i,
@@ -251,74 +247,3 @@ export function isAddressStub(name: string | null | undefined): boolean {
 
   return ADDRESS_STUB_PATTERNS_JS.some((re) => re.test(trimmed));
 }
-
-// PostgreSQL-engine regexes (use \y for word boundary). Exported as raw
-// strings so SQL scripts can substitute them into `~` operators.
-export const ADDRESS_STUB_PATTERNS_PG: string[] = [
-  `\\yPROPERTY\\s+(OWNER|OWNR|HOLDER)S?\\y`,
-  `^\\d+\\s+.+@`,
-  `^\\d{3,}\\s+.*\\y(${STREET_WORDS})\\y`,
-  `^\\d{3,}\\s+.*\\y(${REAL_ESTATE_SIGNALS})\\y`,
-  `^\\d{3,}\\s+[A-Za-z][A-Za-z0-9 .,'&/-]{0,40}\\s+(${CORP_SUFFIX})([-\\s][A-Za-z0-9]+)*\\s*$`,
-  `^\\d+\\s*[xX×]\\s*\\d+\\s+.*\\y(${REAL_ESTATE_SIGNALS})\\y`,
-  `\\yCITY OF [A-Z]+\\s+FLEET\\s+(MGMT|MANAGEMENT)\\y`,
-  `\\yGRAVEL\\s+(DRIVEWAY|YARD|LOT|PIT)\\y`,
-  `^\\d{2,}(\\s+\\d+)*\\s+(${CORP_SUFFIX})\\s*$`,
-  `^\\d{1,4}(ST|ND|RD|TH)\\s+([A-Z][A-Za-z]*\\s+){0,2}(${STREET_WORDS})\\y`,
-  `^\\d+[/\\\\-]\\d+.*\\y(${CORP_SUFFIX})\\y`,
-  `^\\(FORMER\\y`,
-  `(^|\\s)FORMER\\s*$`,
-  `\\(FORMER\\)\\s*$`,
-  `-\\s*(COMPLAINT|INCIDENT|RESPONSE|INVESTIGATION|CLAIM|VIOLATION)\\s*$`,
-  `^\\d+[\\s-]*(TPH|T\\.P\\.H\\.)\\y`,
-  `\\yGCP\\d+-\\d+`,
-  `^\\d+-\\d+\\s+ASPHALT\\s+MIXING\\s+PLANT`,
-  `^\\d+\\s+TIRE\\s+(SYSTEMS|SERVICES|CENTER|CO|INC|LLC|SHOP)\\y`,
-  `\\yTRUCK\\s+PARTS\\s+(INC|LLC|CORP|CO)\\y`,
-  `^#\\d+\\s*[-–]\\s*[A-Z]`,
-  `^#\\d+\\s*$`,
-  `^\\d{1,3}\\s*$`,
-  `\\y(AZ|CA|TX|FL|NY|IL|OH|GA|WA|OR|CO|PA|MI|NJ|VA|NC)\\s+DOT\\y`,
-  `^\\d{1,2}\\s+[A-Za-z][A-Za-z .,'&/-]{0,40}\\y(${REAL_ESTATE_SIGNALS})\\y`,
-  `^\\d+\\s*,?\\s*(LLC|L\\.L\\.C\\.|INC|INC\\.|CORP|CORP\\.|LP|L\\.P\\.|LTD)\\.?\\s*$`,
-  `\\((VES|STRIPPER|TANK|GENSET|TOWER|KILN|BOILER|FURNACE|INCINERATOR|SCRUBBER|REACTOR|RTO|FGD|ESP|SCR|DRUM|BAGHOUSE|FLARE)[\\s/0-9]*[^)]*\\)\\s*$`,
-  `\\yLANDFILL\\s*$`,
-  `\\y(WASTEWATER\\s+TREATMENT|WASTEWATER\\s+PLANT|WWTP|WASTE\\s+TREATMENT\\s+(PLANT|FACILITY))\\y`,
-  `,\\s*(CITY|TOWN|VILLAGE|BOROUGH|TOWNSHIP)\\s+OF\\s*$`,
-  `^COUNTY\\s+OF\\s+[A-Z]`,
-  `\\y(RECREATION CENTER|COMMUNITY CENTER|SENIOR CENTER|PUBLIC HOUSING|HOUSING AUTHORITY)\\y`,
-  `\\yWASTE\\s+(SYSTEMS|SERVICES|MANAGEMENT|MGT|MGMT|INDUSTRIES)\\s+OF\\y`,
-  `^(BFI|WM|ALLIED|REPUBLIC|WASTE MANAGEMENT)\\s+.*\\yWASTE\\y`,
-  // Service-business patterns — tightened to avoid real-mfg collisions:
-  `\\yAUTO\\s+(REPAIR|BODY|REPAIRING|SALES|SVC|DEALER|DEALERSHIP|DETAIL|TIRE|GLASS)\\y`,
-  `\\y(TRUCK|AUTO)\\s+REPAIR\\y`,
-  `\\y(TRUCKING|HAULING|FREIGHT)\\s+(CO|CORP|INC|LLC|LTD|SERVICES?|LINE|LINES)\\y`,
-  `\\y(GAS|SERVICE|FUEL)\\s+STATION\\y`,
-  `\\y(FUEL\\s+(STOP|MART)|TRUCK\\s+STOP|CAR\\s+WASH|TRAVEL\\s+(CENTER|CENTRE))\\y`,
-  `\\y(DRY\\s+CLEAN|DRY\\s+CLEANERS|LAUNDRY)\\s+(CO|LLC|INC|SERVICES?)\\y`,
-  `\\y(SELF|MINI|PUBLIC)\\s+STORAGE\\y`,
-  `\\yRECYCLING\\s+(CENTER|INC|CORP|LLC)\\y`,
-  `\\y(DISPOSAL|SALVAGE|JUNK|LANDFILL)\\s+(CO|CORP|INC|LLC|SERVICES?)\\y`,
-  `\\y(PAINTING|LANDSCAPING|PAVING|EXCAVATING|EXCAVATION)\\s+(CONTRACTOR|CONTRACTORS|CO|CORP|INC|LLC|SERVICES?)\\y`,
-  `\\yASPHALT\\s+CONTRACTORS\\y`,
-  `\\y(RENTAL|RENTALS|LEASING)\\s+(CO|CORP|INC|LLC|SERVICES?)\\y`,
-  `\\y(FORMER|CLOSED|ABANDONED|DEFUNCT|DEMOLISHED)\\s+(FACILITY|PLANT|SITE|LOCATION|OPERATION)\\y`,
-  `-\\s*FORMER\\s+SITE\\s+OF\\y`,
-  `\\yMOBIL\\s+(SERVICE|STATION)\\y`,
-  `\\y(DAY\\s+PARTS)\\s+(INC|CORP|LLC|CO)\\y`,
-  `\\yTRUCKING\\y`,
-  `\\yHAULING\\y`,
-  `\\yPEST\\s+CONTROL\\y`,
-  `\\yELEVATOR\\s+SERVICE\\y`,
-  `\\yRAIL\\s+SERVICE\\y`,
-  `\\ySEALING\\s+SERVICES?\\y`,
-  `\\yJANITORIAL\\s+(SERVICE|SERVICES|CO|INC|LLC)\\y`,
-  `\\yEXTERMINATOR\\y`,
-  `\\yLAWN\\s+CARE\\y`,
-  `\\ySECURITY\\s+(SERVICE|SERVICES|GUARD)\\y`,
-  `\\y(FENCE|FENCING)\\s+(CO|CORP|INC|LLC)\\y`,
-  `\\yCATERING\\s+(CO|INC|LLC|SERVICE)\\y`,
-];
-
-export const EPA_PREFIX_PG = `^\\d+\\s*-\\s*[A-Z]`;
-export const DBA_PG = `\\yDBA\\y`;

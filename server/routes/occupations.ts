@@ -17,6 +17,7 @@ import { versionsOfCareer } from '../lib/versions.js';
 import { civilianCareer, codeMatch, militaryCareer, militaryFacts, militaryOf, namedMilitaryCareers, serviceColumns, serviceJoin } from '../lib/military.js';
 import { civilianCareersWithinReach, militaryCareersReaching } from '../lib/reach.js';
 import { isServiceKey, saidService } from '../../shared/military.js';
+import { handle } from '../lib/auth.js';
 
 const router = Router();
 router.param('id', uuidParam);
@@ -25,278 +26,263 @@ router.param('id', uuidParam);
 // The list is of civilian careers: browsing it, searching it, and so the career
 // picker and the job form. Military careers are listed only when asked for:
 // `?military=1` is all of them, `?service=navy` (a service's key) one service's.
-router.get('/', async (req: Request, res: Response) => {
-  try {
-    const { offset = '0', limit = '20', search, sort, order = 'asc', domain } = req.query;
-    const limitNum = pageLimit(limit, 20, 100);
-    const offsetNum = pageOffset(offset);
-    const service = req.query.service;
-    if (service !== undefined && service !== '' && !isServiceKey(service)) {
-      res.status(400).json({ error: 'A service is one of navy, army, air-force or marine-corps.' });
-      return;
-    }
-    const military = isServiceKey(service) || req.query.military === '1' || req.query.military === 'true';
-    const which = isServiceKey(service) ? militaryCareer(service) : military ? militaryCareer(null) : civilianCareer();
-    // Narrowed to the careers whose home is one domain (a slug). A slug no
-    // domain has matches nothing, as on the skills list.
-    const inDomain = and(which, typeof domain === 'string' && domain ? eq(occupations.homeDomain, domain) : undefined);
-
-    // Search reads titles and the other names careers go by, tolerant of
-    // "&", punctuation, plurals and word order (see lib/careerSearch.ts). When
-    // the term as typed finds nothing it is tried without its level and shift
-    // words ("welder II"), and then against the closest titles ("machinst").
-    const term = readCareerTerm(search);
-    const tries: CareerMatch[] = [];
-    if (term) {
-      const typed = careerMatch(term);
-      if (military) {
-        // Asked for military careers, the list reads what was typed the way its holder writes it, by the one
-        // rule that says what names a military career (shared/military.ts; here every code counts, since
-        // nothing else can be meant): "2A353", "MOS 15T", "HT rating", "usn ht", "91B10". Those careers come
-        // first, in the rule's order. Then a code typed whole or begun ("ht", "15", "2a3"), which the titles do
-        // not read, then the titles and other names as any career is found.
-        const named = await namedMilitaryCareers(String(search), { asking: true, service: isServiceKey(service) ? service : null });
-        const ids = sql`ARRAY[${sql.join(named.map((career) => sql`${career.id}`), sql`, `)}]::uuid[]`;
-        const isNamed = named.length > 0 ? sql`${occupations.id} = ANY(${ids})` : sql`FALSE`;
-        const code = codeMatch(term);
-        tries.push({
-          where: sql`(${typed.where} OR ${code.where} OR ${isNamed})`,
-          relevance:
-            named.length > 0
-              ? sql`CASE WHEN ${isNamed} THEN array_position(${ids}, ${occupations.id}) - 1000 WHEN ${code.exact} THEN -2 WHEN ${code.where} THEN -1 ELSE ${typed.relevance} END`
-              : sql`CASE WHEN ${code.exact} THEN -2 WHEN ${code.where} THEN -1 ELSE ${typed.relevance} END`,
-          otherName: sql<string | null>`CASE WHEN ${code.where} OR ${isNamed} THEN NULL ELSE ${typed.otherName} END`,
-        });
-        // "Air force crew chief": the service is not a word of what the work is called. The words beside it are
-        // looked for among that service's careers.
-        const said = saidService(String(search));
-        const rest = said && (!isServiceKey(service) || service === said.service) ? readCareerTerm(said.rest) : '';
-        if (said && rest) {
-          const beside = careerMatch(rest);
-          tries.push({ ...beside, where: sql`(${beside.where}) AND ${militaryCareer(said.service)}` });
-        }
-      } else {
-        tries.push(typed);
-      }
-      const plain = withoutLevel(term);
-      if (plain) tries.push(careerMatch(plain));
-      if (term.length >= 4) tries.push(careerNearMiss(plain ?? term));
-    }
-
-    // Get total count: the first way of reading the term that finds anything.
-    let match: CareerMatch | null = null;
-    let total = 0;
-    if (!term) {
-      const [row] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(occupations).where(inDomain);
-      total = row?.count ?? 0;
-    }
-    for (const [index, candidate] of tries.entries()) {
-      let count = 0;
-      try {
-        const [row] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(occupations).where(and(candidate.where, inDomain));
-        count = row?.count ?? 0;
-      } catch (error) {
-        // Only the closest titles (the last try) may fail: they need the
-        // pg_trgm extension. Without it the answer is the plain one: nothing matched.
-        if (index === 0) throw error;
-        console.error('Career search: a fallback failed:', error instanceof Error ? error.name : 'error');
-        break;
-      }
-      match = candidate;
-      total = count;
-      if (total > 0) break;
-    }
-    const whereClause = match ? and(match.where, inDomain) : inDomain;
-
-    // Build order by clause
-    // The list opens on the careers with something to follow: those with a
-    // path, then those with the most skills, so a career that is only a title
-    // comes last; among equals, by title. `sort=name` (or `title`) is the
-    // plain name order, `order=desc` reversing it.
-    const hasPathFirst = sql`(${occupations.pathStatus} IS NULL) ASC`;
-    const mostSkillsFirst = sql`(SELECT COUNT(*) FROM occupation_skills os_n WHERE os_n.occupation_id = ${occupations.id}) DESC`;
-    // By the letters, whatever their case ("ALD …" is not ahead of "Additive …").
-    const byTitle = order === 'desc' ? sql`lower(${occupations.title}) DESC` : sql`lower(${occupations.title}) ASC`;
-    const byName = sort === 'name' || sort === 'title';
-    // With a search, the closest match first; among equals, careers with a
-    // path, then the shorter title ("Machinist" before "Casting CNC Machinist").
-    const orderByClause = match
-      ? sql`${match.relevance}, ${hasPathFirst}, length(${occupations.title}), ${byTitle}`
-      : byName
-        ? sql`${byTitle}, ${occupations.id}`
-        : sql`${hasPathFirst}, ${mostSkillsFirst}, lower(${occupations.title}) ASC, ${occupations.id}`;
-
-    // Query with skill and factory counts (in-scope factories only)
-    const result = await db
-      .select({
-        id: occupations.id,
-        title: occupations.title,
-        description: occupations.description,
-        onetCode: occupations.onetCode,
-        pathStatus: occupations.pathStatus,
-        createdAt: occupations.createdAt,
-        ...homeColumns,
-        // A military career's service, code and the service's own title; all empty for a civilian career.
-        ...serviceColumns,
-        // The other name a search found it by, when its title did not match.
-        alsoCalled: match ? match.otherName : sql<string | null>`NULL`,
-        skillCount: sql<number>`(SELECT COUNT(*)::int FROM occupation_skills WHERE occupation_skills.occupation_id = occupations.id)`,
-        // Skills at each level (Fundamentals, Intermediate, Specialization); null when the career has no skills.
-        levelCounts: sql<[number, number, number] | null>`(
-          SELECT CASE WHEN COUNT(*) FILTER (WHERE os.stage IN (1, 2, 3)) = 0 THEN NULL ELSE json_build_array(
-            COUNT(*) FILTER (WHERE os.stage = 1), COUNT(*) FILTER (WHERE os.stage = 2), COUNT(*) FILTER (WHERE os.stage = 3)) END
-          FROM occupation_skills os WHERE os.occupation_id = occupations.id)`,
-        factoryCount: sql<number>`(SELECT COUNT(*)::int FROM factory_occupations fo INNER JOIN factories f ON f.id = fo.factory_id WHERE fo.occupation_id = occupations.id AND ${factoryInScope('f')})`,
-      })
-      .from(occupations)
-      .leftJoin(skillDomains, eq(skillDomains.slug, occupations.homeDomain))
-      .leftJoin(companies, serviceJoin)
-      .where(whereClause)
-      .orderBy(orderByClause)
-      .limit(limitNum)
-      .offset(offsetNum);
-
-    const hasMore = offsetNum + result.length < total;
-
-    res.json({
-      data: result.map(({ homeSlug, homeName, serviceId, serviceName, serviceSlug, serviceKey, serviceDomain, code, codeSystem, officialTitle, ...row }) => ({
-        ...row,
-        home: homeOf({ homeSlug, homeName }),
-        ...militaryOf({ serviceId, serviceName, serviceSlug, serviceKey, serviceDomain, code, codeSystem, officialTitle }),
-      })),
-      total,
-      offset: offsetNum,
-      limit: limitNum,
-      hasMore,
-    });
-  } catch (error) {
-    console.error('Error fetching occupations:', error);
-    res.status(500).json({ error: 'Failed to fetch occupations' });
+router.get('/', handle(async (req: Request, res: Response) => {
+  const { offset = '0', limit = '20', search, sort, order = 'asc', domain } = req.query;
+  const limitNum = pageLimit(limit, 20, 100);
+  const offsetNum = pageOffset(offset);
+  const service = req.query.service;
+  if (service !== undefined && service !== '' && !isServiceKey(service)) {
+    res.status(400).json({ error: 'A service is one of navy, army, air-force or marine-corps.' });
+    return;
   }
-});
+  const military = isServiceKey(service) || req.query.military === '1' || req.query.military === 'true';
+  const which = isServiceKey(service) ? militaryCareer(service) : military ? militaryCareer(null) : civilianCareer();
+  // Narrowed to the careers whose home is one domain (a slug). A slug no
+  // domain has matches nothing, as on the skills list.
+  const inDomain = and(which, typeof domain === 'string' && domain ? eq(occupations.homeDomain, domain) : undefined);
+
+  // Search reads titles and the other names careers go by, tolerant of
+  // "&", punctuation, plurals and word order (see lib/careerSearch.ts). When
+  // the term as typed finds nothing it is tried without its level and shift
+  // words ("welder II"), and then against the closest titles ("machinst").
+  const term = readCareerTerm(search);
+  const tries: CareerMatch[] = [];
+  if (term) {
+    const typed = careerMatch(term);
+    if (military) {
+      // Asked for military careers, the list reads what was typed the way its holder writes it, by the one
+      // rule that says what names a military career (shared/military.ts; here every code counts, since
+      // nothing else can be meant): "2A353", "MOS 15T", "HT rating", "usn ht", "91B10". Those careers come
+      // first, in the rule's order. Then a code typed whole or begun ("ht", "15", "2a3"), which the titles do
+      // not read, then the titles and other names as any career is found.
+      const named = await namedMilitaryCareers(String(search), { asking: true, service: isServiceKey(service) ? service : null });
+      const ids = sql`ARRAY[${sql.join(named.map((career) => sql`${career.id}`), sql`, `)}]::uuid[]`;
+      const isNamed = named.length > 0 ? sql`${occupations.id} = ANY(${ids})` : sql`FALSE`;
+      const code = codeMatch(term);
+      tries.push({
+        where: sql`(${typed.where} OR ${code.where} OR ${isNamed})`,
+        relevance:
+          named.length > 0
+            ? sql`CASE WHEN ${isNamed} THEN array_position(${ids}, ${occupations.id}) - 1000 WHEN ${code.exact} THEN -2 WHEN ${code.where} THEN -1 ELSE ${typed.relevance} END`
+            : sql`CASE WHEN ${code.exact} THEN -2 WHEN ${code.where} THEN -1 ELSE ${typed.relevance} END`,
+        otherName: sql<string | null>`CASE WHEN ${code.where} OR ${isNamed} THEN NULL ELSE ${typed.otherName} END`,
+      });
+      // "Air force crew chief": the service is not a word of what the work is called. The words beside it are
+      // looked for among that service's careers.
+      const said = saidService(String(search));
+      const rest = said && (!isServiceKey(service) || service === said.service) ? readCareerTerm(said.rest) : '';
+      if (said && rest) {
+        const beside = careerMatch(rest);
+        tries.push({ ...beside, where: sql`(${beside.where}) AND ${militaryCareer(said.service)}` });
+      }
+    } else {
+      tries.push(typed);
+    }
+    const plain = withoutLevel(term);
+    if (plain) tries.push(careerMatch(plain));
+    if (term.length >= 4) tries.push(careerNearMiss(plain ?? term));
+  }
+
+  // Get total count: the first way of reading the term that finds anything.
+  let match: CareerMatch | null = null;
+  let total = 0;
+  if (!term) {
+    const [row] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(occupations).where(inDomain);
+    total = row?.count ?? 0;
+  }
+  for (const [index, candidate] of tries.entries()) {
+    let count = 0;
+    try {
+      const [row] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(occupations).where(and(candidate.where, inDomain));
+      count = row?.count ?? 0;
+    } catch (error) {
+      // Only the closest titles (the last try) may fail: they need the
+      // pg_trgm extension. Without it the answer is the plain one: nothing matched.
+      if (index === 0) throw error;
+      console.error('Career search: a fallback failed:', error instanceof Error ? error.name : 'error');
+      break;
+    }
+    match = candidate;
+    total = count;
+    if (total > 0) break;
+  }
+  const whereClause = match ? and(match.where, inDomain) : inDomain;
+
+  // Build order by clause
+  // The list opens on the careers with something to follow: those with a
+  // path, then those with the most skills, so a career that is only a title
+  // comes last; among equals, by title. `sort=name` (or `title`) is the
+  // plain name order, `order=desc` reversing it.
+  const hasPathFirst = sql`(${occupations.pathStatus} IS NULL) ASC`;
+  const mostSkillsFirst = sql`(SELECT COUNT(*) FROM occupation_skills os_n WHERE os_n.occupation_id = ${occupations.id}) DESC`;
+  // By the letters, whatever their case ("ALD …" is not ahead of "Additive …").
+  const byTitle = order === 'desc' ? sql`lower(${occupations.title}) DESC` : sql`lower(${occupations.title}) ASC`;
+  const byName = sort === 'name' || sort === 'title';
+  // With a search, the closest match first; among equals, careers with a
+  // path, then the shorter title ("Machinist" before "Casting CNC Machinist").
+  const orderByClause = match
+    ? sql`${match.relevance}, ${hasPathFirst}, length(${occupations.title}), ${byTitle}`
+    : byName
+      ? sql`${byTitle}, ${occupations.id}`
+      : sql`${hasPathFirst}, ${mostSkillsFirst}, lower(${occupations.title}) ASC, ${occupations.id}`;
+
+  // Query with skill and factory counts (in-scope factories only)
+  const result = await db
+    .select({
+      id: occupations.id,
+      title: occupations.title,
+      description: occupations.description,
+      onetCode: occupations.onetCode,
+      pathStatus: occupations.pathStatus,
+      createdAt: occupations.createdAt,
+      ...homeColumns,
+      // A military career's service, code and the service's own title; all empty for a civilian career.
+      ...serviceColumns,
+      // The other name a search found it by, when its title did not match.
+      alsoCalled: match ? match.otherName : sql<string | null>`NULL`,
+      skillCount: sql<number>`(SELECT COUNT(*)::int FROM occupation_skills WHERE occupation_skills.occupation_id = occupations.id)`,
+      // Skills at each level (Fundamentals, Intermediate, Specialization); null when the career has no skills.
+      levelCounts: sql<[number, number, number] | null>`(
+        SELECT CASE WHEN COUNT(*) FILTER (WHERE os.stage IN (1, 2, 3)) = 0 THEN NULL ELSE json_build_array(
+          COUNT(*) FILTER (WHERE os.stage = 1), COUNT(*) FILTER (WHERE os.stage = 2), COUNT(*) FILTER (WHERE os.stage = 3)) END
+        FROM occupation_skills os WHERE os.occupation_id = occupations.id)`,
+      factoryCount: sql<number>`(SELECT COUNT(*)::int FROM factory_occupations fo INNER JOIN factories f ON f.id = fo.factory_id WHERE fo.occupation_id = occupations.id AND ${factoryInScope('f')})`,
+    })
+    .from(occupations)
+    .leftJoin(skillDomains, eq(skillDomains.slug, occupations.homeDomain))
+    .leftJoin(companies, serviceJoin)
+    .where(whereClause)
+    .orderBy(orderByClause)
+    .limit(limitNum)
+    .offset(offsetNum);
+
+  const hasMore = offsetNum + result.length < total;
+
+  res.json({
+    data: result.map(({ homeSlug, homeName, serviceId, serviceName, serviceSlug, serviceKey, serviceDomain, code, codeSystem, officialTitle, ...row }) => ({
+      ...row,
+      home: homeOf({ homeSlug, homeName }),
+      ...militaryOf({ serviceId, serviceName, serviceSlug, serviceKey, serviceDomain, code, codeSystem, officialTitle }),
+    })),
+    total,
+    offset: offsetNum,
+    limit: limitNum,
+    hasMore,
+  });
+}));
 
 // GET /api/occupations/:id - Get single occupation with relationships
-router.get('/:id', async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
+router.get('/:id', handle(async (req: Request, res: Response) => {
+  const { id } = req.params;
 
-    // Get occupation
-    const occupationResult = await db.select().from(occupations).where(eq(occupations.id, id));
+  // Get occupation
+  const occupationResult = await db.select().from(occupations).where(eq(occupations.id, id));
 
-    if (occupationResult.length === 0) {
-      res.status(404).json({ error: 'Occupation not found' });
-      return;
-    }
-
-    const { homeDomain, serviceCompanyId, code, codeSystem, officialTitle, ...occupation } = occupationResult[0];
-    // Its home domain, and its place on a ladder: where a person comes from and where it leads.
-    // For a military career, its service, its code and the service's own title.
-    const [home, ladderOn, ladderBack, military] = await Promise.all([
-      findDomain(db, homeDomain),
-      leadsTo(db, id),
-      comesFrom(db, id),
-      militaryFacts(db, { serviceCompanyId, code, codeSystem, officialTitle }),
-    ]);
-
-    // The career's path in route order: its skills, each with its level, group and domain
-    // and how it is learned. The order is `routeOf`'s and nobody else's.
-    const occupationSkillsResult = await routeOf(db, id);
-
-    // Industries where this work is typically done, with how many in-scope
-    // factories each has and the states with the most of them.
-    const industriesResult = rowsOf(
-      await db.execute(sql`
-        SELECT io.industry, io.common, COUNT(f.id)::int AS factory_count
-        FROM industry_occupations io
-        LEFT JOIN factories f ON f.primary_naics_description = io.industry AND ${factoryInScope('f')}
-        WHERE io.occupation_id = ${id}
-        GROUP BY io.industry, io.common, io.rank
-        ORDER BY io.common ASC, factory_count DESC, io.industry ASC
-      `)
-    ).map((r) => ({ name: String(r.industry), common: Boolean(r.common), factoryCount: Number(r.factory_count) || 0 }));
-    // A career found everywhere is not pinned to industries; one that is, lists them.
-    const ownIndustries = industriesResult.filter((i) => !i.common);
-    const everywhere = ownIndustries.length === 0 && industriesResult.length > 0;
-    // Listed for some industries and present in all the others too.
-    const elsewhereToo = ownIndustries.length > 0 && industriesResult.some((i) => i.common);
-    const topStates = everywhere || ownIndustries.length === 0
-      ? []
-      : rowsOf(
-          await db.execute(sql`
-            SELECT f.state AS code, COUNT(*)::int AS factory_count
-            FROM factories f
-            INNER JOIN industry_occupations io ON io.industry = f.primary_naics_description
-            WHERE io.occupation_id = ${id} AND io.common = false AND ${factoryInScope('f')} AND f.state ~ '^[A-Z]{2}$'
-            GROUP BY f.state ORDER BY factory_count DESC, f.state ASC LIMIT 6
-          `)
-        ).map((r) => ({ code: String(r.code), factoryCount: Number(r.factory_count) || 0 }));
-
-    // Get in-scope factories hiring this role with headcount (include coordinates for map fly-to)
-    const factoriesResult = await db
-      .select({
-        id: factories.id,
-        name: factories.name,
-        city: factories.city,
-        state: factories.state,
-        companyId: factories.companyId,
-        companyName: sql<string>`(SELECT name FROM companies WHERE companies.id = ${factories.companyId})`,
-        headcount: factoryOccupations.headcount,
-        avgSalaryMin: factoryOccupations.avgSalaryMin,
-        avgSalaryMax: factoryOccupations.avgSalaryMax,
-        latitude: factories.latitude,
-        longitude: factories.longitude,
-      })
-      .from(factoryOccupations)
-      .innerJoin(factories, eq(factoryOccupations.factoryId, factories.id))
-      .where(and(eq(factoryOccupations.occupationId, id), factoryInScope()));
-
-    // Open jobs for this career at in-scope factories.
-    const jobsResult = await listOpenJobs(eq(jobs.occupationId, id), OPEN_JOBS_SHOWN);
-    const openJobCount = await countOpenJobs(eq(jobs.occupationId, id));
-    // The companies that have their own version of this career.
-    const versions = await versionsOfCareer(id, 60);
-    // Reach, computed from the two paths: for a military career the civilian careers its path covers, for a
-    // civilian career the military careers that cover its path. Each is empty on the other kind of page.
-    const [withinReach, reachedBy] = military.service
-      ? [await civilianCareersWithinReach(id), []]
-      : [[], await militaryCareersReaching(id)];
-
-    res.json({
-      ...occupation,
-      home,
-      ...military,
-      leadsTo: ladderOn,
-      comesFrom: ladderBack,
-      skills: occupationSkillsResult,
-      factories: factoriesResult,
-      jobs: jobsResult,
-      // How many are open in all: the page lists the newest few and links to the rest.
-      openJobCount,
-      versions,
-      withinReach,
-      reachedBy,
-      // Where the work is done, by industry. `everywhere` means the career is
-      // found in plants of every industry rather than a few.
-      industries: ownIndustries.map(({ name, factoryCount }) => ({ name, factoryCount })),
-      everywhere,
-      elsewhereToo,
-      topStates,
-    });
-  } catch (error) {
-    console.error('Error fetching occupation:', error);
-    res.status(500).json({ error: 'Failed to fetch occupation' });
+  if (occupationResult.length === 0) {
+    res.status(404).json({ error: 'Occupation not found' });
+    return;
   }
-});
+
+  const { homeDomain, serviceCompanyId, code, codeSystem, officialTitle, ...occupation } = occupationResult[0];
+  // Its home domain, and its place on a ladder: where a person comes from and where it leads.
+  // For a military career, its service, its code and the service's own title.
+  const [home, ladderOn, ladderBack, military] = await Promise.all([
+    findDomain(db, homeDomain),
+    leadsTo(db, id),
+    comesFrom(db, id),
+    militaryFacts(db, { serviceCompanyId, code, codeSystem, officialTitle }),
+  ]);
+
+  // The career's path in route order: its skills, each with its level, group and domain
+  // and how it is learned. The order is `routeOf`'s and nobody else's.
+  const occupationSkillsResult = await routeOf(db, id);
+
+  // Industries where this work is typically done, with how many in-scope
+  // factories each has and the states with the most of them.
+  const industriesResult = rowsOf(
+    await db.execute(sql`
+      SELECT io.industry, io.common, COUNT(f.id)::int AS factory_count
+      FROM industry_occupations io
+      LEFT JOIN factories f ON f.primary_naics_description = io.industry AND ${factoryInScope('f')}
+      WHERE io.occupation_id = ${id}
+      GROUP BY io.industry, io.common, io.rank
+      ORDER BY io.common ASC, factory_count DESC, io.industry ASC
+    `)
+  ).map((r) => ({ name: String(r.industry), common: Boolean(r.common), factoryCount: Number(r.factory_count) || 0 }));
+  // A career found everywhere is not pinned to industries; one that is, lists them.
+  const ownIndustries = industriesResult.filter((i) => !i.common);
+  const everywhere = ownIndustries.length === 0 && industriesResult.length > 0;
+  // Listed for some industries and present in all the others too.
+  const elsewhereToo = ownIndustries.length > 0 && industriesResult.some((i) => i.common);
+  const topStates = everywhere || ownIndustries.length === 0
+    ? []
+    : rowsOf(
+        await db.execute(sql`
+          SELECT f.state AS code, COUNT(*)::int AS factory_count
+          FROM factories f
+          INNER JOIN industry_occupations io ON io.industry = f.primary_naics_description
+          WHERE io.occupation_id = ${id} AND io.common = false AND ${factoryInScope('f')} AND f.state ~ '^[A-Z]{2}$'
+          GROUP BY f.state ORDER BY factory_count DESC, f.state ASC LIMIT 6
+        `)
+      ).map((r) => ({ code: String(r.code), factoryCount: Number(r.factory_count) || 0 }));
+
+  // Get in-scope factories hiring this role with headcount (include coordinates for map fly-to)
+  const factoriesResult = await db
+    .select({
+      id: factories.id,
+      name: factories.name,
+      city: factories.city,
+      state: factories.state,
+      companyId: factories.companyId,
+      companyName: sql<string>`(SELECT name FROM companies WHERE companies.id = ${factories.companyId})`,
+      headcount: factoryOccupations.headcount,
+      avgSalaryMin: factoryOccupations.avgSalaryMin,
+      avgSalaryMax: factoryOccupations.avgSalaryMax,
+      latitude: factories.latitude,
+      longitude: factories.longitude,
+    })
+    .from(factoryOccupations)
+    .innerJoin(factories, eq(factoryOccupations.factoryId, factories.id))
+    .where(and(eq(factoryOccupations.occupationId, id), factoryInScope()));
+
+  // Open jobs for this career at in-scope factories.
+  const jobsResult = await listOpenJobs(eq(jobs.occupationId, id), OPEN_JOBS_SHOWN);
+  const openJobCount = await countOpenJobs(eq(jobs.occupationId, id));
+  // The companies that have their own version of this career.
+  const versions = await versionsOfCareer(id, 60);
+  // Reach, computed from the two paths: for a military career the civilian careers its path covers, for a
+  // civilian career the military careers that cover its path. Each is empty on the other kind of page.
+  const [withinReach, reachedBy] = military.service
+    ? [await civilianCareersWithinReach(id), []]
+    : [[], await militaryCareersReaching(id)];
+
+  res.json({
+    ...occupation,
+    home,
+    ...military,
+    leadsTo: ladderOn,
+    comesFrom: ladderBack,
+    skills: occupationSkillsResult,
+    factories: factoriesResult,
+    jobs: jobsResult,
+    // How many are open in all: the page lists the newest few and links to the rest.
+    openJobCount,
+    versions,
+    withinReach,
+    reachedBy,
+    // Where the work is done, by industry. `everywhere` means the career is
+    // found in plants of every industry rather than a few.
+    industries: ownIndustries.map(({ name, factoryCount }) => ({ name, factoryCount })),
+    everywhere,
+    elsewhereToo,
+    topStates,
+  });
+}));
 
 // GET /api/occupations/:id/versions - the companies with their own version of this career.
-router.get('/:id/versions', async (req: Request, res: Response) => {
-  try {
-    res.json({ versions: await versionsOfCareer(req.params.id) });
-  } catch (error) {
-    console.error('Error fetching career versions:', error);
-    res.status(500).json({ error: 'Failed to fetch the versions of this career' });
-  }
-});
+router.get('/:id/versions', handle(async (req: Request, res: Response) => {
+  res.json({ versions: await versionsOfCareer(req.params.id) });
+}));
 
 // PUT /api/occupations/:id/path - set which skills a career needs.
 // Body: { skills: [{ skillId }], replace?: boolean, status?: 'draft' | 'approved' }.
@@ -341,19 +327,14 @@ router.put('/:id', async (req: Request, res: Response) => {
 // DELETE /api/occupations/:id - Delete a career. Refused (409) when one of
 // its jobs has applications. Otherwise its path, the jobs nobody applied to
 // and people's goals go with it; `removed` counts them.
-router.delete('/:id', async (req: Request, res: Response) => {
-  try {
-    if (await refuseDeleteWithJobs(res, 'career', req.params.id)) return;
-    const gone = await removeRecord('career', req.params.id, req.user!);
-    if (!gone) {
-      res.status(404).json({ error: 'Occupation not found' });
-      return;
-    }
-    res.json({ message: 'Occupation deleted', id: gone.id, removed: gone.removed });
-  } catch (error) {
-    console.error('Error deleting occupation:', error);
-    res.status(500).json({ error: 'Failed to delete occupation' });
+router.delete('/:id', handle(async (req: Request, res: Response) => {
+  if (await refuseDeleteWithJobs(res, 'career', req.params.id)) return;
+  const gone = await removeRecord('career', req.params.id, req.user!);
+  if (!gone) {
+    res.status(404).json({ error: 'Occupation not found' });
+    return;
   }
-});
+  res.json({ message: 'Occupation deleted', id: gone.id, removed: gone.removed });
+}));
 
 export default router;
