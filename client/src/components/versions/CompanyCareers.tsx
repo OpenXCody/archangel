@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { ApiError } from '../../lib/http';
 import { useAddVersion, useCompanyVersions, versionLine } from '../../lib/versions';
 import CareerPicker from '../account/CareerPicker';
-import { CardNote, ErrorNote, LoadError, RowsSkeleton, cardClass, outlineButtonClass, rowClass, textButtonClass, rowHoverClass } from '../account/parts';
+import { CardNote, ErrorNote, LoadError, RowsSkeleton, outlineButtonClass, rowClass, textButtonClass, rowHoverClass } from '../account/parts';
 import { PageSection } from '../layout/Page';
 import { versionEditorPath } from '../entity/CareerVersionView';
 
@@ -48,7 +48,7 @@ export default function CompanyCareers({ company, showCompanyName }: { company: 
         ) : list.length === 0 ? (
           <CardNote>None yet.</CardNote>
         ) : (
-          <ul className={cardClass}>
+          <ul>
             {list.map((version) => (
               <li key={version.occupation.id} className={rowClass} data-version-row={version.occupation.id}>
                 <Link

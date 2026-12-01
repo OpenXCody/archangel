@@ -6,7 +6,7 @@ import { industryLabel, industryPath } from '@shared/industry';
 import { kindLine } from '@shared/military';
 import FootprintMap from './FootprintMap';
 import { titleCase } from '../../lib/places';
-import { DetailSection, RecordList, RecordRow, ShowAll, recordListClass } from '../layout/Page';
+import { DetailSection, RecordList, RecordRow, ShowAll } from '../layout/Page';
 import { PanelFooterLink } from '../layout/Panel';
 import { Link } from 'react-router-dom';
 import { Map as MapIcon } from '@/components/ui/icons';
@@ -37,18 +37,6 @@ export const factLinkClass = 'py-[15px] text-text-1 underline';
 export function streetAddress(plant: { address?: string | null; curated?: boolean }): string | null {
   if (!plant.address) return null;
   return plant.curated ? plant.address : titleCase(plant.address);
-}
-
-/** The footprint: the map, and under it whatever places it. */
-export function Footprint({ children, ...map }: React.ComponentProps<typeof FootprintMap> & { children?: React.ReactNode }) {
-  return (
-    <div className={`${recordListClass} mt-6`} data-footprint>
-      <div className="py-4">
-        <FootprintMap {...map} className="mx-auto max-w-2xl" />
-      </div>
-      {children}
-    </div>
-  );
 }
 
 /**

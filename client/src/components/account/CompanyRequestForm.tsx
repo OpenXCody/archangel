@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useEmailOn } from '../../lib/account';
 import { requestField, useAskForCompany } from '../../lib/employerCompanies';
-import { ErrorNote, Field, busyButtonClass, cardClass, fieldClass, outlineButtonClass } from './parts';
+import { ErrorNote, Field, busyButtonClass, fieldClass, outlineButtonClass } from './parts';
 
 interface CompanyRequestFormProps {
   /** A factory of this company; without it, a company that is not listed. */
@@ -94,7 +94,7 @@ export default function CompanyRequestForm({ company, initialName = '', onDone, 
   );
 
   return (
-    <form onSubmit={submit} noValidate className={cn(cardClass, 'space-y-4')} data-company-request={company ? 'plant' : 'company'}>
+    <form onSubmit={submit} noValidate className="space-y-4" data-company-request={company ? 'plant' : 'company'}>
       <div>
         <p className="text-sm text-text-1">{company ? `Ask for a factory of ${company.name} to be added` : 'Ask for a company to be added'}</p>
         <p className="mt-0.5 text-sm text-text-2">

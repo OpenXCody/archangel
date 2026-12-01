@@ -35,15 +35,17 @@ async function assertHealthyLayout(page: Page, label: string): Promise<void> {
   // readable text, or — for canvas-first pages like the map — live controls.
   expect(metrics.bodyText > 20 || metrics.interactive >= 3, `${label}: page rendered nothing`).toBe(true);
   await expect(page.getByText('This page could not be shown'), `${label}: ErrorBoundary tripped`).toHaveCount(0);
-  // More of a list is the last row of the list's own frame, or a framed button by itself: never a bare row under a frame.
+  // More of a list is the last row of the card its list stands in, or a card-shaped button of its own: never a bare row under a card.
   const bare = await page.evaluate(() => {
-    const framed = (element: Element | null) => Boolean(element) && parseFloat(getComputedStyle(element as Element).borderLeftWidth) > 0;
-    return [...document.querySelectorAll('[data-show-all]')].filter((button) => !framed(button) && !framed(button.parentElement)).length;
+    const card = (element: Element | null) => Boolean(element) && getComputedStyle(element as Element).boxShadow !== 'none';
+    const inCard = (button: Element) => {
+      if (button.parentElement?.lastElementChild !== button) return false;
+      for (let at: Element | null = button.parentElement, up = 0; at && up < 5; at = at.parentElement, up++) if (card(at)) return true;
+      return false;
+    };
+    return [...document.querySelectorAll('[data-show-all]')].filter((button) => !card(button) && !inCard(button)).length;
   });
-  expect(bare, `${label}: "Show all" stands outside its list's frame`).toBe(0);
-  // Evidence, not an assertion: a slow tile or font server must not fail a layout check.
-  const file = `test-results/screens/${test.info().project.name}${label.replace(/[^A-Za-z0-9._-]/g, '_')}.png`;
-  await page.screenshot({ path: file, fullPage: false, timeout: 10_000 }).catch(() => undefined);
+  expect(bare, `${label}: "Show all" stands outside its list's card`).toBe(0);
 }
 
 /**
@@ -129,40 +131,115 @@ async function expectTree(tree: Locator, label: string): Promise<void> {
   expect(problems, `${label}: the tree keeps its rules`).toEqual([]);
 }
 
-/** The parts of a career's tree of skills (`components/route/SkillGroups.tsx`), on a career's page and a company's version of it. */
-function skillsTree(page: Page) {
+/** The parts of a career's skills (`components/route/SkillGroups.tsx`), on a career's page, a company's version and a job's page. */
+function skillsMenu(page: Page) {
   const section = page.locator('#skills');
-  const tree = section.locator('[data-skill-tree]');
+  const menu = section.locator('[data-skill-groups]');
   return {
     section,
-    tree,
-    /** The skill groups, each a node off the root. */
-    groups: tree.locator('[data-route-section]'),
-    /** A skill's node, drawn only while its group is open. */
-    skill: (skill: { id: string }) => tree.locator(`[data-skill-tag="${skill.id}"]`),
-    openAll: section.locator('[data-route-open-all]'),
+    menu,
+    /** The parts of the Atlas the path reaches (Fundamentals, then each field), each a branch that opens and closes. */
+    parts: menu.locator('.branch-group[data-atlas-section]'),
+    /** One part by its key ('fundamentals', a field's slug, 'other'). */
+    part: (key: string) => menu.locator(`.branch-group[data-atlas-section="${key}"]`),
+    /** A skill's row, drawn only while its part is open. */
+    skill: (skill: { id: string }) => menu.locator(`[data-skill-tag="${skill.id}"]`),
+    /** "Collapse all" / "Expand all", where there is more than one part. */
+    toggleAll: section.locator('[data-route-open-all]'),
     /** A seeker's figure beside the heading. */
     held: section.locator('[data-held-count]'),
   };
 }
 
+/** A branch's own row: the button that opens and closes it. */
+const partHead = (part: Locator) => part.locator(':scope > h3 > button');
+
 /**
- * A tree of skills as it arrives: every group open (the owner's decision: a group holds one to three skills more
- * often than not), every skill's card closed. Then closes the groups with "Close all" (a tree of one group has no
- * such button: its one group is closed by its own row), so a test can open what it means to.
+ * A path as the menu of a career's skills lays it out (`atlasSections` over `groupRoute`): the parts of the Atlas
+ * it reaches, Fundamentals first, then each field in the wheel's order, then what the Atlas does not place; in each,
+ * its skills, group by group in the wheel's order, each group's in the route's order.
  */
-async function arrivesOpenThenClose(page: Page, label = 'the tree of skills') {
-  const section = page.locator('[data-skills-section]');
-  const groups = section.locator('[data-route-section]');
-  await expect(groups.first()).toBeVisible();
-  const heads = section.locator('[data-route-section] > .tree-node button');
-  expect(await heads.evaluateAll((nodes) => nodes.every((node) => node.getAttribute('aria-expanded') === 'true')), `${label}: every group arrives open`).toBe(true);
+function partsOf<S extends { id: string; group: { slug: string; name: string } | null }>(skills: S[]): { key: string; name: string; skills: S[] }[] {
+  const parts: { key: string; name: string; skills: S[] }[] = [];
+  const into = (key: string, name: string, more: S[]) => {
+    const found = parts.find((part) => part.key === key);
+    if (found) found.skills.push(...more);
+    else parts.push({ key, name, skills: [...more] });
+  };
+  for (const group of groupsOf(skills)) {
+    const place = ATLAS_FILE.groups.find((each) => each.slug === group.skills[0].group?.slug);
+    if (!place) into('other', 'Other', group.skills);
+    else if (!place.field) into('fundamentals', 'Fundamentals', group.skills);
+    else into(place.field, ATLAS_FILE.fields.find((field) => field.slug === place.field)?.name ?? place.field, group.skills);
+  }
+  const loose = skills.filter((skill) => !skill.group);
+  if (loose.length > 0) into('other', 'Other', loose);
+  const rank = (key: string) => (key === 'fundamentals' ? -1 : key === 'other' ? Number.MAX_SAFE_INTEGER : ATLAS_FILE.fields.findIndex((field) => field.slug === key));
+  return parts.sort((a, b) => rank(a.key) - rank(b.key));
+}
+
+/**
+ * The menu of a career's skills held to its rules, at whatever width and with whatever open:
+ * - every part is a branch: a heading whose one button says whether it is open (`aria-expanded`) and is
+ *   a full row tall, the branch marked open exactly when it says so;
+ * - an open part holds its skills as one list, each row a link to the skill's page, stacked under one
+ *   another with nothing between them, each indented from the part's name; a closed part holds nothing;
+ * - every row stands inside the card, and nothing in it is a control of a mark.
+ */
+async function expectSkillMenu(section: Locator, label: string): Promise<void> {
+  await expect(section, `${label}: one card of skills`).toHaveCount(1);
+  const problems = await section.evaluate((card) => {
+    const found: string[] = [];
+    const frame = card.getBoundingClientRect();
+    const said = (element: Element | null | undefined) => (element?.textContent ?? '').trim().slice(0, 40);
+    for (const part of card.querySelectorAll('.branch-group')) {
+      const head = part.querySelector(':scope > h3 > button');
+      const name = said(head);
+      if (!head) {
+        found.push(`${said(part)}: a part with no button`);
+        continue;
+      }
+      const open = part.hasAttribute('data-open');
+      if ((head.getAttribute('aria-expanded') === 'true') !== open) found.push(`${name}: says ${head.getAttribute('aria-expanded')} and is ${open ? 'open' : 'closed'}`);
+      const box = head.getBoundingClientRect();
+      if (box.height < 40) found.push(`${name}: ${box.height}px tall`);
+      if (box.left < frame.left - 1 || box.right > frame.right + 1) found.push(`${name}: runs outside the card`);
+      const list = part.querySelector(':scope > ul.branch');
+      if (Boolean(list) !== open) found.push(`${name}: ${open ? 'open with nothing under it' : 'closed with something under it'}`);
+      if (!list) continue;
+      if (head.getAttribute('aria-controls') !== list.id) found.push(`${name}: its button does not name what it opens`);
+      const items = [...list.children];
+      items.forEach((item, at) => {
+        const link = item.querySelector(':scope > a.branch-skill');
+        if (!item.matches('li.branch-item') || !link) found.push(`${said(item)}: on a branch and no skill's row`);
+        else if (!/^\/skills\/[0-9a-f-]+$/.test(link.getAttribute('href') ?? '')) found.push(`${said(item)}: does not open its skill's page`);
+        const row = item.getBoundingClientRect();
+        if (row.left <= box.left) found.push(`${said(item)}: not indented under its part`);
+        if (row.right > frame.right + 1) found.push(`${said(item)}: runs outside the card`);
+        if (at > 0 && Math.abs(row.top - items[at - 1].getBoundingClientRect().bottom) > 1) found.push(`${said(item)}: apart from the skill before it`);
+      });
+    }
+    if (card.querySelector('[aria-pressed], [role="checkbox"], [role="switch"], input')) found.push('a control in the menu');
+    return found;
+  });
+  expect(problems, `${label}: the menu keeps its rules`).toEqual([]);
+}
+
+/**
+ * The menu of skills as it arrives: every part open (the owner's decision), each skill a row. Then closes every
+ * part with "Collapse all" (a menu of one part has no such button: its one part is closed by its own row), so a
+ * test can open what it means to.
+ */
+async function arrivesOpenThenCollapse(page: Page, label = 'the skills') {
+  const { section, parts, toggleAll } = skillsMenu(page);
+  await expect(parts.first()).toBeVisible();
+  const heads = section.locator('.branch-group > h3 > button');
+  expect(await heads.evaluateAll((nodes) => nodes.every((node) => node.getAttribute('aria-expanded') === 'true')), `${label}: every part arrives open`).toBe(true);
   expect(await section.locator('[data-skill-tag]').count(), `${label}: its skills are on show`).toBeGreaterThan(0);
-  await expect(section.locator('.tree-card'), `${label}: every card arrives closed`).toHaveCount(0);
-  const closeAll = section.locator('[data-route-open-all]');
-  if (await closeAll.count()) {
-    await expect(closeAll).toHaveText('Close all');
-    await closeAll.click();
+  if (await toggleAll.count()) {
+    await expect(toggleAll).toHaveText('Collapse all');
+    await toggleAll.click();
+    await expect(toggleAll).toHaveText('Expand all');
   } else {
     await heads.first().click();
   }
@@ -175,16 +252,17 @@ const head = (node: Locator) => node.locator(':scope > .tree-node button');
 const nodeName = (node: Locator) => node.locator(':scope > .tree-node .tree-name');
 
 /**
- * What stands in a detail page's heading block, in order: a career's is the
- * way back, the kind, the name and the paragraph, and nothing else.
+ * What stands in a detail page's heading card, in order (the way back stands above the card, and only in the
+ * installed app): a career's is the kind, the name, the paragraph and its figures, and nothing else.
  */
 async function headingParts(page: Page): Promise<string[]> {
   return page.locator('[data-detail-header]').evaluate((header) =>
-    [...header.children].map((part, at) => {
-      if (at === 0) return 'back';
-      if (part.matches('[data-detail-kind]')) return 'kind';
+    [...header.children].map((part) => {
+      if (part.querySelector('[data-detail-kind]')) return 'kind';
       if (part.querySelector('h1')) return 'name';
       if (part.matches('[data-record-tags]')) return 'tags';
+      if (part.matches('[data-tags]')) return 'chips';
+      if (part.matches('[data-figures]')) return 'figures';
       if (part.matches('[data-detail-action]')) return 'action';
       return part.tagName === 'P' ? 'paragraph' : part.tagName.toLowerCase();
     })
@@ -219,7 +297,7 @@ test('entity detail pages render without overflow', async ({ page, request }) =>
   }
 });
 
-test('a career page shows its skills as one tree, every group closed; a company page its factories', async ({ page, request }) => {
+test('a career page shows its skills as one menu, every part open; a company page its factories', async ({ page, request }) => {
   const career = await firstId(request, '/occupations');
   expect(career, 'the API returned a career to open').toBeTruthy();
   const record = (await (await request.get(`${API}/occupations/${career}`)).json()) as {
@@ -227,173 +305,104 @@ test('a career page shows its skills as one tree, every group closed; a company 
     description: string | null;
     skills: { id: string; name: string; description: string | null; howLearned: string | null; group: { slug: string; name: string } | null }[];
   };
-  const groups = groupsOf(record.skills);
-  expect(groups.length, 'the career has several skill groups').toBeGreaterThan(1);
-  const sized = (count: number) => `${count} ${count === 1 ? 'skill' : 'skills'}`;
+  const parts = partsOf(record.skills);
+  expect(parts.length, 'the career reaches several parts of the Atlas').toBeGreaterThan(1);
 
   await page.goto(`/occupations/${career}`, { waitUntil: 'domcontentloaded' });
   const view = page.locator('[data-entity-view="occupations"]');
   await expect(view).toHaveCount(1);
-  const { section, tree, groups: nodes, skill: skillNode, openAll, held } = skillsTree(page);
+  const { section, menu, parts: branches, part, skill: skillRow, toggleAll, held } = skillsMenu(page);
   await expect(section).toBeVisible();
-  // What it is and then its skills: the heading block holds the kind, the name and the sentences, and nothing else.
-  expect(await headingParts(page), 'the heading block').toEqual(record.description ? ['back', 'kind', 'name', 'paragraph'] : ['back', 'kind', 'name']);
+  // What it is and then its skills: the heading card holds the kind, the name, the sentences and its figures, and nothing else.
+  expect(await headingParts(page), 'the heading card').toEqual(record.description ? ['kind', 'name', 'paragraph', 'figures'] : ['kind', 'name', 'figures']);
+  // Its figures open their parts of the page: Skills leads to the skills.
+  await expect(view.locator('[data-figures] a[href="#skills"]')).toContainText(String(record.skills.length));
   expect(await view.locator('section').first().getAttribute('id'), 'the skills come first').toBe('skills');
-  await expect(section.locator('h2')).toHaveText('Skills');
-  // A heading, then what it heads: no sentence under any heading of the page, and nothing anywhere that asks a visitor to sign in.
-  await expect(view.locator('[data-section-heading] p')).toHaveCount(0);
+  await expect(section.locator('h2')).toHaveText(`Skills · ${record.skills.length}`);
+  // A heading, then what it heads: no sentence under the skills' heading, and nothing anywhere that asks a visitor to sign in.
+  await expect(section.locator('p')).toHaveCount(0);
   await expect(view.locator('a[href*="sign-in"]')).toHaveCount(0);
   await expect(view.getByText(/sign in/i)).toHaveCount(0);
-
-  // One frame holds the tree. Its root is the career, said as what hangs off it: the page's name is not said again.
-  await expectTree(tree, 'a career');
-  await expect(tree.locator('[data-tree-root]')).toHaveText(sized(record.skills.length));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(record.title);
-  await expect(tree.getByText(record.title, { exact: true }), "the tree of skills does not say the career's name again").toHaveCount(0);
-  // Every group is a node off the root with its name and its size. It arrives open; closed, no skill and no card is drawn.
-  await arrivesOpenThenClose(page, 'a career');
-  await expect(nodes).toHaveCount(groups.length);
-  for (const [at, group] of groups.entries()) {
-    await expect(head(nodes.nth(at)), `${group.name}: closed on arrival`).toHaveAttribute('aria-expanded', 'false');
-    await expect(nodeName(nodes.nth(at))).toHaveText(group.name);
-    await expect(nodes.nth(at).locator('[data-group-figure]')).toHaveText(sized(group.skills.length));
+  await expect(menu.getByText(record.title, { exact: true }), "the skills do not say the career's name again").toHaveCount(0);
+
+  // Every part of the Atlas the path reaches is a branch, named as the Atlas names it, with how many skills it holds;
+  // every one arrives open, its skills in order, each a link to the skill's page.
+  await expectSkillMenu(section, 'a career');
+  await expect(branches).toHaveCount(parts.length);
+  expect(await branches.evaluateAll((all) => all.map((each) => each.getAttribute('data-atlas-section'))), 'Fundamentals, then the fields in the wheel\'s order').toEqual(parts.map((each) => each.key));
+  for (const [at, each] of parts.entries()) {
+    const branch = branches.nth(at);
+    await expect(partHead(branch), `${each.name}: open on arrival`).toHaveAttribute('aria-expanded', 'true');
+    await expect(partHead(branch).locator('span').first()).toHaveText(each.name);
+    await expect(branch.locator('[data-group-figure]')).toHaveText(String(each.skills.length));
+    await expect(branch.locator('[data-skill-tag] a')).toHaveText(each.skills.map((one) => one.name));
   }
-  await expect(tree.locator('[data-skill-tag], .tree-card')).toHaveCount(0);
-  // No level is named on the tree. "Fundamentals" there is the Atlas's word for its core groups, the tree's first part,
-  // and every part is named as the Atlas names it (Fundamentals, then the fields the path reaches).
-  await expect(tree).not.toContainText(/Intermediate|Specialization/);
-  const parts = await tree.locator('[data-atlas-section]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-atlas-section')));
-  expect(parts.length, 'the groups stand under the parts of the Atlas').toBeGreaterThan(0);
-  if (parts.includes('fundamentals')) expect(parts[0], 'Fundamentals leads').toBe('fundamentals');
-  expect(parts.filter((part) => part !== 'fundamentals').every((part) => ATLAS_FILE.fields.some((field) => field.slug === part)), 'every other part is a field of the Atlas').toBe(true);
-  // To a visitor: no mark, no figure but a group's size, nothing held.
+  await expect(menu.locator('[data-skill-tag]')).toHaveCount(record.skills.length);
+  // No level is named on the menu: "Fundamentals" there is the Atlas's word for its core groups.
+  await expect(menu).not.toContainText(/Intermediate|Specialization/);
+  // To a visitor: no mark, no figure but a part's size, nothing held, nothing called next.
   await expect(held).toHaveCount(0);
+  await expect(menu.locator('[data-status], [data-skill-mark], [data-next]')).toHaveCount(0);
+  await assertHealthyLayout(page, '/occupations/:id skills');
 
-  // A group opens its own branch: its skills as nodes under it, in the route's order, each closed, and the next group follows its last skill directly.
-  const first = nodes.first();
-  await head(first).click();
-  await expect(head(first)).toHaveAttribute('aria-expanded', 'true');
-  const inside = first.locator('[data-skill-tag]');
-  await expect(inside).toHaveCount(groups[0].skills.length);
-  expect(await inside.evaluateAll((items) => items.map((item) => item.querySelector('.tree-name')?.textContent))).toEqual(groups[0].skills.map((each) => each.name));
-  for (const at of groups[0].skills.keys()) await expect(head(inside.nth(at))).toHaveAttribute('aria-expanded', 'false');
-  const box = async (locator: Locator) => (await locator.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
-  const [group, last, next] = [await box(head(first)), await box(inside.last()), await box(nodes.nth(1))];
-  expect((await box(inside.first())).x, 'a skill stands in from its group').toBeGreaterThan(group.x);
-  expect((await box(inside.first())).y, 'and under it').toBeGreaterThanOrEqual(group.y + group.height - 1);
-  expect(Math.abs(next.y - (last.y + last.height)), 'the next group follows the last skill directly').toBeLessThanOrEqual(1);
-  await expect(tree.locator('[data-skill-tag]')).toHaveCount(groups[0].skills.length);
-  await expectTree(tree, 'a career, a group open');
+  // A part closes and opens by its own row; the others stay as they were.
+  const first = branches.first();
+  await partHead(first).click();
+  await expect(partHead(first)).toHaveAttribute('aria-expanded', 'false');
+  await expect(first.locator('[data-skill-tag]')).toHaveCount(0);
+  await expect(partHead(branches.nth(1))).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggleAll, 'with one part closed, the button opens them all').toHaveText('Expand all');
+  await expectSkillMenu(section, 'a career, a part closed');
+  await partHead(first).click();
+  await expect(first.locator('[data-skill-tag]')).toHaveCount(parts[0].skills.length);
+  await expect(toggleAll).toHaveText('Collapse all');
 
-  // A skill opens what it is, as its card on its own line under it: its level, what it is, how it is learned and the way to its page.
-  const one = groups[0].skills[0];
-  await head(skillNode(one)).click();
-  await expect(head(skillNode(one))).toHaveAttribute('aria-expanded', 'true');
-  const card = skillNode(one).locator('[data-skill-preview]');
-  await expect(card).toBeVisible();
-  await expect(card.locator('[data-preview-level]')).toHaveText(/^(Fundamentals|Intermediate|Specialization)$/);
-  if (one.description) await expect(card.locator('[data-preview-description]')).toHaveText(`What it is${one.description}`);
-  if (one.howLearned) await expect(card.locator('[data-preview-learned]')).toHaveText(`How it is learned${one.howLearned}`);
-  await expect(card.getByRole('link')).toHaveCount(1);
-  await expect(card.locator('[data-preview-open]')).toHaveAttribute('href', `/skills/${one.id}`);
-  await expect(card.locator('[data-preview-open]')).toHaveText(new RegExp('Skill page$'));
-  await expect(card.locator('button')).toHaveCount(0);
-  const [row, drawn, frame] = [await box(head(skillNode(one))), await box(card), await box(tree)];
-  expect(drawn.y, 'the card stands under its skill').toBeGreaterThanOrEqual(row.y + row.height - 1);
-  expect(drawn.x, 'inside the frame').toBeGreaterThanOrEqual(frame.x);
-  expect(drawn.x + drawn.width, 'inside the frame').toBeLessThanOrEqual(frame.x + frame.width + 1);
-  // A full finger tall wherever a finger is used, at any width (a tablet too); smaller only under a mouse.
+  // "Collapse all" closes every part, and its word and state follow; "Expand all" opens them again.
+  await expect(toggleAll).toHaveAttribute('aria-expanded', 'true');
   const finger = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
-  expect((await box(card.locator('[data-preview-open]'))).height, 'the way to the skill is a full finger tall where a finger is used').toBeGreaterThanOrEqual(finger ? 44 : 32);
-  await expectTree(tree, 'a career, a card open');
-  await assertHealthyLayout(page, '/occupations/:id a skill open');
-  // Opening another skill of the group closes nothing: the first card stays, so the skill pressed does not move from under the finger.
-  let cards = 1;
-  if (groups[0].skills.length > 1) {
-    const other = groups[0].skills[1];
-    const follows = await box(skillNode(other));
-    expect(follows.y, 'the next skill follows under the card').toBeGreaterThanOrEqual(drawn.y + drawn.height);
-    const placeOf = (locator: Locator) => locator.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
-    const was = await placeOf(head(skillNode(other)));
-    await head(skillNode(other)).click();
-    await expect(skillNode(other).locator('[data-skill-preview]')).toBeVisible();
-    await expect(head(skillNode(one)), 'the first card stays open').toHaveAttribute('aria-expanded', 'true');
-    await expect(first.locator('[data-skill-preview]')).toHaveCount(2);
-    expect(Math.abs((await placeOf(head(skillNode(other)))) - was), 'the skill pressed stays where it was').toBeLessThanOrEqual(1);
-    await expectTree(tree, 'a career, two cards in one group');
-    cards = 2;
-  }
-  await head(nodes.nth(1)).click();
-  await head(skillNode(groups[1].skills[0])).click();
-  await expect(tree.locator('[data-skill-preview]')).toHaveCount(cards + 1);
-  await expect(first.locator('[data-skill-preview]')).toHaveCount(cards);
-  await expectTree(tree, 'a career, a card in each of two groups');
-  // Pressing an open skill closes its card; closing a group closes what was open inside it.
-  await head(skillNode(groups[1].skills[0])).click();
-  await expect(nodes.nth(1).locator('[data-skill-preview]')).toHaveCount(0);
-  await head(first).click();
-  await expect(head(first)).toHaveAttribute('aria-expanded', 'false');
-  await expect(first.locator('[data-skill-tag], [data-skill-preview]')).toHaveCount(0);
-  await head(first).click();
-  await expect(first.locator('[data-skill-preview]')).toHaveCount(0);
+  expect((await toggleAll.boundingBox())?.height ?? 0, '"Collapse all" is a row tall').toBeGreaterThanOrEqual(finger ? 40 : 36);
+  await arrivesOpenThenCollapse(page, 'a career');
+  await expect(toggleAll).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu.locator('.branch-group[data-open]')).toHaveCount(0);
+  await expectSkillMenu(section, 'a career, all closed');
+  await toggleAll.click();
+  await expect(toggleAll).toHaveText('Collapse all');
+  await expect(menu.locator('.branch-group:not([data-open])')).toHaveCount(0);
+  await expect(menu.locator('[data-skill-tag]')).toHaveCount(record.skills.length);
 
-  // "Open all" opens every group, and its word and state follow; to a visitor a skill is a ring and its name.
-  await head(first).click();
-  await head(nodes.nth(1)).click();
-  await expect(tree.locator('[data-route-section][data-open]')).toHaveCount(0);
-  await expect(openAll).toHaveText('Open all');
-  await expect(openAll).toHaveAttribute('aria-expanded', 'false');
-  expect((await box(openAll)).height, '"Open all" is a full finger tall where a finger is used').toBeGreaterThanOrEqual(finger ? 44 : 36);
-  await openAll.click();
-  await expect(openAll).toHaveText('Close all');
-  await expect(openAll).toHaveAttribute('aria-expanded', 'true');
-  await expect(tree.locator('[data-route-section]:not([data-open])')).toHaveCount(0);
-  await expect(tree.locator('[data-skill-tag]')).toHaveCount(record.skills.length);
-  await expect(tree.locator('[data-skill-preview]')).toHaveCount(0);
-  await expect(tree.locator('[data-status], [data-skill-mark], [data-next], [aria-pressed], [role="checkbox"]')).toHaveCount(0);
-  await expect(held).toHaveCount(0);
-  await expectTree(tree, 'a career, all open');
-  await assertHealthyLayout(page, '/occupations/:id all open');
-  // The keyboard reaches every node in the order they are drawn, and Enter and Space work each one.
-  const stops = tree.locator('button, a[href]');
-  await openAll.focus();
-  for (let at = 0; at < groups.length + record.skills.length; at += 1) {
+  // The keyboard reaches every part's row and every skill in the order they are drawn, and Enter and Space work a part.
+  const stops = menu.locator('button, a[href]');
+  await toggleAll.focus();
+  for (let at = 0; at < parts.length + record.skills.length; at += 1) {
     await page.keyboard.press('Tab');
-    await expect(stops.nth(at), `Tab reaches node ${at + 1}`).toBeFocused();
+    await expect(stops.nth(at), `Tab reaches row ${at + 1}`).toBeFocused();
   }
-  await head(first).focus();
+  await partHead(first).focus();
   await page.keyboard.press('Space');
-  await expect(head(first)).toHaveAttribute('aria-expanded', 'false');
-  // Closed, its skills are gone from the tab order: the next stop is the next group.
+  await expect(partHead(first)).toHaveAttribute('aria-expanded', 'false');
+  // Closed, its skills are gone from the tab order: the next stop is the next part.
   await page.keyboard.press('Tab');
-  await expect(head(nodes.nth(1))).toBeFocused();
-  await head(first).focus();
+  await expect(partHead(branches.nth(1))).toBeFocused();
+  await partHead(first).focus();
   await page.keyboard.press('Enter');
-  await expect(head(first)).toHaveAttribute('aria-expanded', 'true');
+  await expect(partHead(first)).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Tab');
-  await expect(head(skillNode(one))).toBeFocused();
-  await page.keyboard.press('Space');
-  await expect(skillNode(one).locator('[data-skill-preview]')).toBeVisible();
-  await page.keyboard.press('Tab');
-  await expect(skillNode(one).locator('[data-preview-open]')).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Enter');
-  await expect(skillNode(one).locator('[data-skill-preview]')).toHaveCount(0);
-  // "Close all" closes every group and every card with it.
-  await head(skillNode(one)).click();
-  await openAll.click();
-  await expect(openAll).toHaveText('Open all');
-  await expect(tree.locator('[data-route-section][data-open], [data-skill-tag], [data-skill-preview]')).toHaveCount(0);
-  await head(first).click();
-  await expect(first.locator('[data-skill-preview]')).toHaveCount(0);
+  await expect(skillRow(parts[0].skills[0]).locator('a')).toBeFocused();
 
-  // The skills are the tree alone: no switch to another view of them, no wheel, no column beside them and nothing above them.
+  // The skills are the menu alone: no switch to another view of them, no wheel and nothing beside them.
   await expect(page.getByRole('navigation', { name: 'Path as' })).toHaveCount(0);
   await expect(page.locator('#skills [data-path-view], #skills canvas, [data-atlas], #skills [data-atlas-link], [data-route], [data-next-up], [data-route-aside]')).toHaveCount(0);
   // A career's page names no industries: what it is, its skills, and what it leads to.
   await expect(page.locator('#where')).toHaveCount(0);
   await expect(page.getByText('Where this work is done')).toHaveCount(0);
-  await assertHealthyLayout(page, '/occupations/:id skills');
+
+  // A skill's row opens the skill's page.
+  const one = parts[0].skills[0];
+  await expect(part(parts[0].key).locator(`[data-skill-tag="${one.id}"] a`)).toHaveAttribute('href', `/skills/${one.id}`);
+  await skillRow(one).locator('a').click();
+  await expect(page).toHaveURL(new RegExp(`/skills/${one.id}$`));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(one.name);
 
   // A skill's page says where the skill sits: its domain and group, each a link into the Skills list, and its level.
   const skill = await firstId(request, '/skills');
@@ -425,13 +434,13 @@ test('a career page shows its skills as one tree, every group closed; a company 
   await expect(page.locator('[data-entity-view="companies"]')).toHaveCount(1);
   await expect(page.locator('#skills')).toHaveCount(0);
 
-  // A company's factories past twelve wait behind "Show all": the last row of the list's own frame, never a row under it.
+  // A company's factories past five wait behind "Show all": the last row of the list's own card, never a row under it.
   const companies = (await (await request.get(`${API}/companies?limit=50`)).json()) as { data: { id: string; factoryCount: number }[] };
-  const large = companies.data.find((each) => each.factoryCount > 12);
-  expect(large, 'a company with more than twelve factories').toBeTruthy();
+  const large = companies.data.find((each) => each.factoryCount > 5);
+  expect(large, 'a company with more than five factories').toBeTruthy();
   await page.goto(`/companies/${large!.id}`, { waitUntil: 'domcontentloaded' });
   const listed = page.locator('#factories [data-record-list]');
-  await expect(listed.locator('li')).toHaveCount(12);
+  await expect(listed.locator('li')).toHaveCount(5);
   const rest = page.locator('#factories [data-show-all]');
   await expect(rest).toHaveText(/^Show all \d/);
   await expect(rest).toHaveAttribute('aria-expanded', 'false');
@@ -440,62 +449,54 @@ test('a career page shows its skills as one tree, every group closed; a company 
   await assertHealthyLayout(page, '/companies/:id factories');
   await rest.click();
   await expect(rest).toHaveText('Show fewer');
-  expect(await listed.locator('li').count(), 'every factory is listed').toBeGreaterThan(12);
+  expect(await listed.locator('li').count(), 'every factory is listed').toBeGreaterThan(5);
 });
 
-test("what a person opened on a career's page is that career's: a link arrives closed, and the way back returns the page as it was left", async ({ page, request }) => {
-  // Two careers on one ladder, which share skill groups: what is open on one must never be drawn on the other.
+test("what a person opened on a career's page is that career's: a link arrives open, and the way back returns the page as it was left", async ({ page, request }) => {
+  // Two careers on one ladder, which share parts of the Atlas: what is closed on one must never be drawn on the other.
   const here = await careerByTitle(request, 'Maintenance Technician');
   expect(here.leadsTo.length, 'it leads somewhere').toBeGreaterThan(0);
   const next = await careerByTitle(request, here.leadsTo[0].title);
-  const shared = groupsOf(here.skills).filter((group) => groupsOf(next.skills).some((other) => other.name === group.name));
-  expect(groupsOf(next.skills).length, 'the next career has several skill groups').toBeGreaterThan(1);
-  const { tree, groups, skill } = skillsTree(page);
+  const nextParts = partsOf(next.skills);
+  expect(nextParts.length, 'the next career reaches several parts').toBeGreaterThan(1);
+  const { parts, part } = skillsMenu(page);
   const title = page.getByRole('heading', { level: 1 });
-  const openGroups = () => tree.locator('[data-route-section][data-open] > .tree-node .tree-name').allInnerTexts();
-  const groupNamed = (group: { skills: { group: { slug: string } | null }[] }) => tree.locator(`[data-route-section="${group.skills[0].group?.slug}"]`);
+  const openParts = () => parts.evaluateAll((all) => all.filter((each) => each.hasAttribute('data-open')).map((each) => each.getAttribute('data-atlas-section')));
 
   await page.goto(`/occupations/${here.id}`, { waitUntil: 'domcontentloaded' });
   await expect(title).toHaveText(here.title);
-  await arrivesOpenThenClose(page, 'the first career');
-  await expect(tree.locator('[data-route-section][data-open]')).toHaveCount(0);
-  // Open a group both careers have (else its first), and a skill's card in it.
-  const mine = shared[0] ?? groupsOf(here.skills)[0];
-  await head(groupNamed(mine)).click();
-  await head(skill(mine.skills[0])).click();
-  await expect(skill(mine.skills[0]).locator('[data-skill-preview]')).toBeVisible();
-  expect(await openGroups()).toEqual([mine.name]);
+  await arrivesOpenThenCollapse(page, 'the first career');
+  // Open one part both careers reach (else its first).
+  const mine = partsOf(here.skills).find((each) => nextParts.some((other) => other.key === each.key)) ?? partsOf(here.skills)[0];
+  await partHead(part(mine.key)).click();
+  expect(await openParts()).toEqual([mine.key]);
 
-  // On by the ladder: the next career arrives as every career does (its groups open, no card), whatever the two share.
+  // On by the ladder: the next career arrives as every career does (every part open), whatever the two share.
   await page.locator(`#ladder a[href="/occupations/${next.id}"]`).click();
   await expect(title).toHaveText(next.title);
-  await expect(groups.first()).toBeVisible();
-  await expect(tree.locator('[data-skill-preview]'), 'a card open on one career is not drawn on another').toHaveCount(0);
-  await arrivesOpenThenClose(page, 'a career reached by a link');
-  const theirs = groupsOf(next.skills).find((group) => group.name !== mine.name)!;
-  await head(groupNamed(theirs)).click();
-  expect(await openGroups()).toEqual([theirs.name]);
+  await expect(parts.first()).toBeVisible();
+  await arrivesOpenThenCollapse(page, 'a career reached by a link');
+  const theirs = nextParts.find((each) => each.key !== mine.key)!;
+  await partHead(part(theirs.key)).click();
+  expect(await openParts()).toEqual([theirs.key]);
 
-  // Back: the first career as it was left, its group and its card open, and nothing of the second's.
+  // Back: the first career as it was left, its one part open, and nothing of the second's.
   await page.goBack();
   await expect(title).toHaveText(here.title);
-  await expect(skill(mine.skills[0]).locator('[data-skill-preview]'), 'the way back returns the card left open').toBeVisible();
-  expect(await openGroups(), 'the way back returns the page as it was left').toEqual([mine.name]);
-  await expectTree(tree, 'a career come back to');
+  await expect.poll(openParts, { message: 'the way back returns the page as it was left' }).toEqual([mine.key]);
+  await expectSkillMenu(skillsMenu(page).section, 'a career come back to');
   // Forward: the second as it was left.
   await page.goForward();
   await expect(title).toHaveText(next.title);
-  await expect(head(groupNamed(theirs))).toHaveAttribute('aria-expanded', 'true');
-  expect(await openGroups()).toEqual([theirs.name]);
+  await expect.poll(openParts).toEqual([theirs.key]);
 
-  // The first career again, by a link this time: another visit, so it arrives as new (the card opened before is closed).
+  // The first career again, by a link this time: another visit, so it arrives as new, every part open.
   const back = page.locator(`#ladder a[href="/occupations/${here.id}"]`);
   if ((await back.count()) === 0) await page.locator('#ladder [data-ladder-more]').click();
   await back.click();
   await expect(title).toHaveText(here.title);
-  await expect(groups.first()).toBeVisible();
-  await expect(tree.locator('[data-skill-preview]'), 'a career reached by a link arrives with no card open').toHaveCount(0);
-  await arrivesOpenThenClose(page, 'the first career, by a link');
+  await expect(parts.first()).toBeVisible();
+  await arrivesOpenThenCollapse(page, 'the first career, by a link');
 });
 
 /**
@@ -643,7 +644,7 @@ test('a career stands on its ladder, a tree of its own after its skills; the Car
   const alone = await careerByTitle(request, 'Sign Fabricator');
   expect(alone.comesFrom.length + alone.leadsTo.length).toBe(0);
   await page.goto(`/occupations/${alone.id}`, { waitUntil: 'domcontentloaded' });
-  await expectTree(skillsTree(page).tree, 'a career on no ladder');
+  await expectSkillMenu(skillsMenu(page).section, 'a career on no ladder');
   await expect(page.locator('#ladder, [data-career-ladder], [data-path-ladder]')).toHaveCount(0);
 
   // A career whose path is not written yet says so under Skills, and still stands between the careers around it.
@@ -697,7 +698,10 @@ test('a career stands on its ladder, a tree of its own after its skills; the Car
 
 test('industry pages render without overflow', async ({ page, request }) => {
   await page.goto('/industries', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('[data-industries-view] [data-figure-list] a').first(), 'the list of industries is drawn').toBeVisible();
+  // The Industries tab lists the tags of what factories make, each opening the map narrowed to it.
+  const tag = page.locator('[data-industries-view] a[data-tag]').first();
+  await expect(tag, 'the list of industries is drawn').toBeVisible();
+  await expect(tag).toHaveAttribute('href', /^\/map\?industry=[a-z0-9-]+$/);
   await assertHealthyLayout(page, '/industries');
 
   // The industry with the most factories in the sample's fullest state: a page with every part.
@@ -1559,7 +1563,7 @@ test('a seeker and an employer are given different tools', async ({ page, baseUR
   expect(tools.hire.word).toBe('Your jobs');
 });
 
-test("a seeker's tree of skills says what is held and marks nothing; an employer sees no marks", async ({ page, baseURL, request }) => {
+test("a seeker's skills say what is held and mark nothing; an employer sees no marks", async ({ page, baseURL, request }) => {
   // Writes: it makes two accounts, marks skills through the API and deletes them. Never against a deployed copy.
   test.skip(!/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(baseURL ?? ''), 'creates accounts: local only');
   test.setTimeout(90_000);
@@ -1568,10 +1572,8 @@ test("a seeker's tree of skills says what is held and marks nothing; an employer
   // The order is the API's (the route's, read from the taxonomy as it stands): nothing here assumes which domain comes first.
   const career = await careerByTitle(request, 'CNC Machinist');
   const path = career.skills;
-  // By group: each group one node, where the route first reaches it.
-  const sections = groupsOf(path);
-  expect(sections.length, 'the path has groups').toBeGreaterThan(2);
-  const sized = (count: number) => `${count} ${count === 1 ? 'skill' : 'skills'}`;
+  const parts = partsOf(path);
+  expect(parts.length, 'the path reaches several parts').toBeGreaterThan(2);
 
   for (const purpose of ['work', 'hire'] as const) {
     const made = await page.request.post(`${API}/auth/sign-up`, {
@@ -1580,141 +1582,117 @@ test("a seeker's tree of skills says what is held and marks nothing; an employer
     expect(made.status(), `${purpose}: account made`).toBe(201);
     try {
       await page.goto(`/occupations/${career.id}`, { waitUntil: 'domcontentloaded' });
-      const { section: skills, tree, groups, skill, openAll, held: whole } = skillsTree(page);
-      await expect(groups.first()).toBeVisible();
-      const groupOf = (each: { id: string }) => groups.nth(sections.findIndex((group) => group.skills.some((one) => one.id === each.id)));
-      // Nobody marks a skill or sets a goal on a career's page: a node's row only opens it, and the heading has no action.
+      const { section: skills, menu, parts: branches, part, skill, toggleAll, held: whole } = skillsMenu(page);
+      await expect(branches.first()).toBeVisible();
+      // Nobody marks a skill or sets a goal on a career's page: a row only opens the skill's page, and the heading has no action.
       const noControls = async () => {
-        await expect(tree.locator('[aria-pressed], [role="checkbox"], [role="switch"], input')).toHaveCount(0);
+        await expect(menu.locator('[aria-pressed], [role="checkbox"], [role="switch"], input')).toHaveCount(0);
         await expect(page.locator('[data-detail-action] button, [data-detail-action] a')).toHaveCount(0);
         await expect(page.getByText(/Set as goal|I have done this/)).toHaveCount(0);
       };
       await noControls();
       if (purpose === 'hire') {
-        // Someone here to hire reads the same tree, every group open: no mark, no figure but a group's size, nothing held.
-        await expectTree(tree, 'here to hire');
-        expect(await tree.locator('[data-group-figure]').allInnerTexts()).toEqual(sections.map((group) => sized(group.skills.length)));
-        await expect(tree.locator('[data-skill-tag]')).toHaveCount(path.length);
-        await expect(tree.locator('[data-status], [data-skill-mark], [data-next]')).toHaveCount(0);
+        // Someone here to hire reads the same menu, every part open: no mark, no figure but a part's size, nothing held.
+        await expectSkillMenu(skills, 'here to hire');
+        expect(await menu.locator('[data-group-figure]').allInnerTexts()).toEqual(parts.map((each) => String(each.skills.length)));
+        await expect(menu.locator('[data-skill-tag]')).toHaveCount(path.length);
+        await expect(menu.locator('[data-status], [data-skill-mark], [data-next]')).toHaveCount(0);
         await expect(page.locator('[data-held-count], [data-next-up], [data-route-aside]')).toHaveCount(0);
         continue;
       }
       const hold = async (each: { id: string }, status: 'held' | 'learning' = 'held') =>
         expect((await page.request.put(`${API}/me/skills/${each.id}`, { data: { status } })).ok(), 'the skill was marked through the API').toBe(true);
 
-      // A seeker with nothing held: no "0 of" anywhere. The page names no skill next: no NEXT or THEN, no column
-      // beside the skills and no line above them, and every group arrives closed (the owner's call).
+      // A seeker with nothing held: no "0 of" anywhere. The page names no skill next: no NEXT or THEN, nothing
+      // beside the skills and no line above them, and every part arrives open.
       await expect(whole).toHaveCount(0);
       let held = new Set<string>();
       const check = async (label: string) => {
-        await expect(tree.locator('[data-next]'), `${label}: no skill is called next`).toHaveCount(0);
+        await expect(menu.locator('[data-next]'), `${label}: no skill is called next`).toHaveCount(0);
         await expect(skills.getByText(/^(Next|Then)$/i), `${label}: no skill is called next`).toHaveCount(0);
         await expect(page.locator('[data-next-up], [data-route-aside]'), `${label}: nothing beside or above the skills`).toHaveCount(0);
-        await expect(skills.locator('[data-section-heading] p'), `${label}: no sentence under the heading`).toHaveCount(0);
-        await arrivesOpenThenClose(page, label);
-        await expect(tree.locator('[data-route-section][data-open], [data-skill-tag], .tree-card'), `${label}: closed, nothing is drawn`).toHaveCount(0);
+        await expect(skills.locator('p'), `${label}: no sentence under the heading`).toHaveCount(0);
         // The heading's line says how many are held, once one is; never "0 of".
         if (held.size > 0) await expect(whole, `${label}: the figure`).toHaveText(`${held.size} of ${path.length} held`);
         else await expect(whole).toHaveCount(0);
         await expect(skills, `${label}: never "0 of"`).not.toContainText(/\b0 of \d/);
-        // A group says how much of it is held once some is, and its size until then.
-        expect(await tree.locator('[data-group-figure]').allInnerTexts(), `${label}: each group's figure`).toEqual(
-          sections.map((group) => {
-            const mine = group.skills.filter((each) => held.has(each.id)).length;
-            return mine > 0 ? `${mine} of ${group.skills.length} held` : sized(group.skills.length);
+        // A part says how much of it is held once some is, and its size until then.
+        expect(await menu.locator('[data-group-figure]').allInnerTexts(), `${label}: each part's figure`).toEqual(
+          parts.map((each) => {
+            const mine = each.skills.filter((one) => held.has(one.id)).length;
+            return mine > 0 ? `${mine} of ${each.skills.length}` : String(each.skills.length);
           })
         );
-        await expectTree(tree, label);
+        // Every skill is on show with what the seeker holds, as it arrives.
+        await expect(menu.locator('[data-skill-tag]')).toHaveCount(path.length);
+        await expectSkillMenu(skills, label);
         await noControls();
       };
       await check('nothing held');
-      // Open, a skill a seeker does not hold is the ring and its name, and says so to someone who hears it.
-      await openAll.click();
-      await expect(tree.locator('[data-skill-tag]')).toHaveCount(path.length);
-      await expect(tree.locator('[data-skill-tag][data-status="none"]')).toHaveCount(path.length);
-      await expect(tree.locator('[data-skill-mark]')).toHaveCount(0);
-      await expect(head(skill(path[0]))).toContainText(`${path[0].name}, not held`);
-      // Inside its group a skill does not say its group again.
-      await expect(tree.locator('[data-skill-tag] [data-tag-note]')).toHaveCount(0);
-      await openAll.click();
+      // A skill a seeker does not hold is its name and no mark, and says so to someone who hears it.
+      await expect(menu.locator('[data-skill-tag][data-status="none"]')).toHaveCount(path.length);
+      await expect(menu.locator('[data-skill-mark]')).toHaveCount(0);
+      await expect(skill(path[0]).locator('a')).toContainText(`${path[0].name}, not held`);
+      await expect(menu.locator('[data-skill-tag] [data-tag-note]')).toHaveCount(0);
 
-      // Skills marked elsewhere (Profile; here, the API): the first skill, then the whole of the first group, and one being learned.
-      const section = sections[0];
-      const place = groupOf(section.skills[0]);
+      // Skills marked elsewhere (Profile; here, the API): the first skill, then the whole of the first part, and one being learned.
+      const first = parts[0];
       await hold(path[0]);
-      await hold(section.skills[0]);
-      held = new Set([path[0].id, section.skills[0].id]);
+      await hold(first.skills[0]);
+      held = new Set([path[0].id, first.skills[0].id]);
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(whole).toHaveText(`${held.size} of ${path.length} held`);
       await check('one held');
       // The figure stands on the heading's own line, quietly, beside the word.
       const [word, figure] = [await skills.locator('h2').boundingBox(), await whole.boundingBox()];
       expect(figure && word && figure.y < word.y + word.height && figure.y + figure.height > word.y, 'the figure is on the heading\'s line').toBe(true);
-      // Open, a held skill carries the product's mark in place of the ring, and the rest stay rings; the card says nothing the mark already says.
-      await head(place).click();
-      await expect(skill(section.skills[0])).toHaveAttribute('data-status', 'held');
-      await expect(skill(section.skills[0]).locator('[data-skill-mark="held"]')).toBeVisible();
-      await expect(head(skill(section.skills[0]))).toContainText(`${section.skills[0].name}, held`);
-      await expect(place.locator('[data-skill-mark]')).toHaveCount(1);
-      await head(skill(section.skills[0])).click();
-      await expect(skill(section.skills[0]).locator('[data-skill-preview]')).not.toContainText(/You hold|held/i);
-      await expect(skill(section.skills[0]).locator('[data-skill-mark="held"]'), 'a held skill keeps its mark while it is open').toBeVisible();
-      await expectTree(tree, 'a held skill open');
-      // Left open: the page loaded again arrives closed all the same (the next check holds it).
+      // A held skill carries the product's mark after its name, and the rest none.
+      await expect(skill(first.skills[0])).toHaveAttribute('data-status', 'held');
+      await expect(skill(first.skills[0]).locator('[data-skill-mark="held"]')).toBeVisible();
+      await expect(skill(first.skills[0]).locator('a')).toContainText(`${first.skills[0].name}, held`);
+      await expect(part(first.key).locator('[data-skill-mark]')).toHaveCount(first.skills.filter((one) => held.has(one.id)).length);
 
-      for (const each of section.skills) await hold(each);
-      const learning = path.find((each) => !held.has(each.id) && !section.skills.includes(each))!;
+      for (const each of first.skills) await hold(each);
+      const learning = path.find((each) => !held.has(each.id) && !first.skills.includes(each))!;
       await hold(learning, 'learning');
-      held = new Set([path[0].id, ...section.skills.map((each) => each.id)]);
+      held = new Set([path[0].id, ...first.skills.map((each) => each.id)]);
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(whole).toHaveText(`${held.size} of ${path.length} held`);
-      await check('a group whole');
+      await check('a part whole');
       // A skill being learned is not held: it carries the half mark and is not in any figure.
-      await head(groupOf(learning)).click();
       await expect(skill(learning)).toHaveAttribute('data-status', 'learning');
       await expect(skill(learning).locator('[data-skill-mark="learning"]')).toBeVisible();
-      await expect(head(skill(learning))).toContainText(`${learning.name}, learning`);
-      await head(groupOf(learning)).click();
+      await expect(skill(learning).locator('a')).toContainText(`${learning.name}, learning`);
+      await expect(menu.locator('[data-skill-mark="held"]')).toHaveCount(held.size);
+      await expect(menu.locator('[data-skill-mark="learning"]')).toHaveCount(1);
 
-      // A group opens and closes by keyboard, and closed its skills are out of the tab order.
+      // A part opens and closes by keyboard, and closed its skills are out of the tab order.
+      const place = part(first.key);
       const inside = place.locator('[data-skill-tag]');
-      await expect(head(place)).toHaveAttribute('aria-expanded', 'false');
-      await expect(inside).toHaveCount(0);
-      const size = await head(place).boundingBox();
-      expect(size?.height ?? 0, 'a group\'s row is a full finger tall').toBeGreaterThanOrEqual(44);
-      await head(place).focus();
+      await partHead(place).focus();
       await page.keyboard.press('Enter');
-      await expect(head(place)).toHaveAttribute('aria-expanded', 'true');
-      await expect(inside).toHaveCount(section.skills.length);
-      await expect(inside.first()).toBeVisible();
-      await page.keyboard.press('Tab');
-      await expect(head(inside.first())).toBeFocused();
-      await page.keyboard.press('Space');
-      await expect(inside.first().locator('[data-skill-preview]')).toBeVisible();
-      await page.keyboard.press('Tab');
-      await expect(inside.first().locator('[data-preview-open]')).toBeFocused();
-      await head(place).focus();
-      await page.keyboard.press('Space');
-      await expect(head(place)).toHaveAttribute('aria-expanded', 'false');
+      await expect(partHead(place)).toHaveAttribute('aria-expanded', 'false');
       await expect(inside).toHaveCount(0);
       await page.keyboard.press('Tab');
-      await expect(head(groups.nth(1)), 'Tab passes a closed group by').toBeFocused();
-      // A page loaded again arrives as new, whatever was closed or open on it: every group open, no card. Close all
-      // closes every group, and Open all opens them again.
+      await expect(partHead(branches.nth(1)), 'Tab passes a closed part by').toBeFocused();
+      await partHead(place).focus();
+      await page.keyboard.press('Space');
+      await expect(partHead(place)).toHaveAttribute('aria-expanded', 'true');
+      await expect(inside).toHaveCount(first.skills.length);
+      await page.keyboard.press('Tab');
+      await expect(inside.first().locator('a')).toBeFocused();
+      // A page loaded again arrives as new, whatever was closed on it: every part open. Nothing is kept in browser storage.
+      await partHead(place).click();
       await page.reload({ waitUntil: 'domcontentloaded' });
-      expect(await page.evaluate(() => Object.keys(sessionStorage).filter((key) => /groups|route|skillTree/.test(key))), 'nothing a person opened is put in browser storage').toEqual([]);
-      await arrivesOpenThenClose(page, 'loaded again');
-      await expect(tree.locator('[data-route-section][data-open], [data-skill-tag], [data-skill-preview]')).toHaveCount(0);
-      await expect(openAll).toHaveText('Open all');
-      await openAll.click();
-      await expect(tree.locator('[data-route-section]:not([data-open])')).toHaveCount(0);
-      await expect(openAll).toHaveText('Close all');
-      await expect(tree.locator('[data-skill-mark="held"]')).toHaveCount(held.size);
-      await expect(tree.locator('[data-skill-mark="learning"]')).toHaveCount(1);
-      await expectTree(tree, 'a seeker, all open');
-      await assertHealthyLayout(page, '/occupations/:id a seeker, all open');
-      await openAll.click();
-      await expect(tree.locator('[data-route-section][data-open]')).toHaveCount(0);
+      expect(await page.evaluate(() => Object.keys(sessionStorage).filter((key) => /groups|route|skillTree|skills/.test(key))), 'nothing a person opened is put in browser storage').toEqual([]);
+      await arrivesOpenThenCollapse(page, 'loaded again');
+      await expect(menu.locator('.branch-group[data-open], [data-skill-tag]')).toHaveCount(0);
+      // Collapsed, each part still says how much of it is held.
+      expect((await menu.locator('[data-group-figure]').allInnerTexts())[0]).toBe(`${first.skills.length} of ${first.skills.length}`);
+      await toggleAll.click();
+      await expect(menu.locator('.branch-group:not([data-open])')).toHaveCount(0);
+      await expect(toggleAll).toHaveText('Collapse all');
+      await expectSkillMenu(skills, 'a seeker, all open');
       await assertHealthyLayout(page, '/occupations/:id a seeker');
     } finally {
       const gone = await page.request.delete(`${API}/me`, { data: { password } });
@@ -1741,11 +1719,11 @@ test("a skill's tools are rows that open each tool's page, after its group", asy
   await page.goto(`/skills/${skill.id}`, { waitUntil: 'domcontentloaded' });
   const section = page.locator('#tools');
   await expect(section.getByRole('heading', { name: 'Tools' })).toBeVisible();
-  // The tools by name, in the order the API gives them, six and then Show all: each a row to the tool's own page.
+  // The tools by name, in the order the API gives them, five and then Show all: each a row to the tool's own page.
   const rows = section.locator('[data-skill-tools] [data-tool]');
-  await expect(rows).toHaveCount(Math.min(6, skill.tools.length));
-  for (const [i, name] of skill.tools.slice(0, 6).entries()) await expect(rows.nth(i)).toContainText(name);
-  if (skill.tools.length > 6) {
+  await expect(rows).toHaveCount(Math.min(5, skill.tools.length));
+  for (const [i, name] of skill.tools.slice(0, 5).entries()) await expect(rows.nth(i)).toContainText(name);
+  if (skill.tools.length > 5) {
     await section.getByRole('button', { name: /Show all/ }).click();
     await expect(rows).toHaveCount(skill.tools.length);
   }
@@ -2199,61 +2177,54 @@ test("a company's version of a career, as a visitor: the same page, its changes 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(version!.title);
   await expect(page).toHaveTitle(`${version!.title} · Archangel`);
   await expect(page.locator('[data-detail-kind]')).toHaveText('Career');
-  // The same page as the standard's: the heading block with the company and the standard as tags, then the same tree of skills.
+  // The same page as the standard's: the heading card with the company and the standard as tags, then the same menu of skills.
   expect(await headingParts(page), 'the heading block').toContain('tags');
   expect(await headingParts(page), 'no action in the heading').not.toContain('action');
-  const { section, tree, groups, skill, openAll, held } = skillsTree(page);
-  const sized = (count: number) => `${count} ${count === 1 ? 'skill' : 'skills'}`;
-  await expectTree(tree, "a company's version");
-  // The root counts the version's skills, and says neither the version's name nor the company's again.
-  await expect(tree.locator('[data-tree-root]')).toHaveText(sized(skills.length));
-  await expect(tree.getByText(version!.title, { exact: true })).toHaveCount(0);
-  // Every group arrives open; no sentence, and nothing asks a visitor to sign in.
-  await arrivesOpenThenClose(page, 'a version');
-  await expect(tree.locator('[data-route-section][data-open], [data-skill-tag], .tree-card')).toHaveCount(0);
-  await expect(section.locator('[data-section-heading] p, [data-version-same]')).toHaveCount(0);
+  const { section, menu, parts: branches, skill, toggleAll, held } = skillsMenu(page);
+  await expectSkillMenu(section, "a company's version");
+  // The heading counts the version's skills, and the menu says neither the version's name nor the company's again.
+  await expect(section.locator('h2')).toHaveText(`Skills · ${skills.length}`);
+  await expect(menu.getByText(version!.title, { exact: true })).toHaveCount(0);
+  // Every part arrives open; no sentence, and nothing asks a visitor to sign in.
+  await expect(menu.locator('[data-skill-tag]')).toHaveCount(skills.length);
+  await expect(section.locator('p:not([data-left-out-names]), [data-version-same]')).toHaveCount(0);
   await expect(page.locator('[data-entity-view] a[href*="sign-in"]')).toHaveCount(0);
-  await openAll.click();
-  await expect(tree.locator('[data-skill-tag]')).toHaveCount(skills.length);
   await expect(page.getByText('Set as goal')).toHaveCount(0);
-  await expect(tree.locator('[aria-pressed], [role="checkbox"], [data-status], [data-skill-mark]')).toHaveCount(0);
+  await expect(menu.locator('[aria-pressed], [role="checkbox"], [data-status], [data-skill-mark]')).toHaveCount(0);
   await expect(held).toHaveCount(0);
-  // A skill the company adds says so on its node's second line, and only those do.
+  // A skill the company adds says so on its row's second line, and only those do.
   const added = skills.filter((each) => each.added);
-  await expect(tree.locator('[data-skill-tag][data-added]')).toHaveCount(added.length);
+  await expect(menu.locator('[data-skill-tag][data-added]')).toHaveCount(added.length);
   for (const each of added.slice(0, 2)) await expect(skill(each).locator('[data-tag-added]')).toHaveText('Added');
-  // A node names the tools the company runs on its second line; a skill it runs none of has no second line.
+  // A row names the tools the company runs on its second line; a skill it runs none of has no second line.
   const withTools = skills.find((each) => each.tools.some((tool) => tool.runs));
-  if (withTools) {
-    await expect(skill(withTools).locator('[data-tag-tool]')).toHaveText(withTools.tools.filter((tool) => tool.runs).map((tool) => tool.name));
-    // The second line is the node's own: opening the skill does not say its tools again in the card.
-    await head(skill(withTools)).click();
-    await expect(skill(withTools).locator('[data-skill-preview] [data-tag-tool]')).toHaveCount(0);
-    await head(skill(withTools)).click();
-  }
+  if (withTools) await expect(skill(withTools).locator('[data-tag-tool]')).toHaveText(withTools.tools.filter((tool) => tool.runs).map((tool) => tool.name));
   const plain = skills.find((each) => !each.added && !each.tools.some((tool) => tool.runs));
   if (plain) await expect(skill(plain).locator('[data-tag-line]')).toHaveCount(0);
-  await expectTree(tree, "a company's version, all open");
-  // What it leaves out is not among the groups: the tree's last node says how many, closed, and opens their names as its card.
+  // What it leaves out is not among the parts: the menu's last branch says how many, closed, and opens their names.
   for (const each of leftOut) await expect(skill(each)).toHaveCount(0);
-  const out = tree.locator('[data-left-out]');
+  const out = menu.locator('[data-left-out]');
   if (leftOut.length > 0) {
-    expect(await out.evaluate((node) => node.parentElement?.lastElementChild === node && node.parentElement?.parentElement?.matches('.tree-side')), 'the last node off the root').toBe(true);
-    await expect(nodeName(out)).toHaveText('Left out of the standard');
-    await expect(out.locator('[data-tree-figure]')).toContainText(sized(leftOut.length));
-    // "Open all" opens the groups of the path, and this is no group of it.
-    await expect(head(out)).toHaveAttribute('aria-expanded', 'false');
-    await expect(out.locator('.tree-card')).toHaveCount(0);
-    await head(out).click();
-    await expect(head(out)).toHaveAttribute('aria-expanded', 'true');
-    // One quiet run of names: nothing in the card is a node, a link or a button.
-    expect((await out.locator('[data-left-out-names] [data-name]').allInnerTexts()).map((name) => name.replace(/[,.]\s*$/, '').trim())).toEqual(leftOut.map((each) => each.name));
-    await expect(out.locator('.tree-card').locator('a, button, .tree-mark')).toHaveCount(0);
-    await expectTree(tree, "a company's version, what it leaves out open");
+    expect(await out.evaluate((node) => node.parentElement?.lastElementChild === node), 'the last branch').toBe(true);
+    await expect(partHead(out).locator('span').first()).toHaveText('Left out of the standard');
+    await expect(partHead(out)).toContainText(String(leftOut.length));
+    // "Collapse all" and "Expand all" work the parts of the path, and this is no part of it.
+    await expect(partHead(out)).toHaveAttribute('aria-expanded', 'false');
+    await expect(out.locator('[data-left-out-names]')).toHaveCount(0);
+    await partHead(out).click();
+    await expect(partHead(out)).toHaveAttribute('aria-expanded', 'true');
+    // One quiet run of names: nothing in it is a link or a button.
+    await expect(out.locator('[data-left-out-names]')).toHaveText(leftOut.map((each) => each.name).join(' · '));
+    await expect(out.locator('[data-left-out-names]').locator('a, button')).toHaveCount(0);
+    if (await toggleAll.count()) {
+      await toggleAll.click();
+      await expect(partHead(out), 'Collapse all leaves what is left out as it was').toHaveAttribute('aria-expanded', 'true');
+      await toggleAll.click();
+    }
   } else {
     await expect(out).toHaveCount(0);
   }
-  await expect(groups).toHaveCount(groupsOf(skills).length);
+  await expect(branches).toHaveCount(partsOf(skills).length);
   await assertHealthyLayout(page, '/occupations/:id?at=company');
 
   // After the skills, where the career leads: the career's own ladder, as its standard page draws it, each career
@@ -2354,13 +2325,9 @@ test("a seeker's progress on a company's version counts its skills, and a tool t
       expect((await page.request.put(`${API}/me/skills/${skill.id}/tools`, { data: { tools: [ran.id] } })).ok()).toBe(true);
     }
     await page.goto(`/occupations/${occupation.id}?at=${company.id}`, { waitUntil: 'domcontentloaded' });
-    const { tree, openAll, held: whole } = skillsTree(page);
-    const node = (each: { id: string }) => tree.locator(`[data-skill-tag="${each.id}"]`);
-    await expect(tree.locator('[data-route-section]').first()).toBeVisible();
-    // Every group arrives open for a seeker too; open, the version's skills are its nodes.
-    await arrivesOpenThenClose(page, 'a version, to a seeker');
-    await expect(tree.locator('[data-route-section][data-open], [data-skill-tag]')).toHaveCount(0);
-    await openAll.click();
+    const { section, menu: tree, parts, skill: node, held: whole } = skillsMenu(page);
+    await expect(parts.first()).toBeVisible();
+    // Every part arrives open for a seeker too: the version's skills are its rows.
     await expect(tree.locator('[data-skill-tag]')).toHaveCount(skills.length);
     // Progress is counted against the version's skills, not the standard's, beside the skills' heading; none held, it says nothing.
     if (skill) await expect(whole).toHaveText(`1 of ${skills.length} held`);
@@ -2381,10 +2348,10 @@ test("a seeker's progress on a company's version counts its skills, and a tool t
       expect((await page.request.put(`${API}/me/skills/${next.id}`, { data: { status: 'held' } })).ok()).toBe(true);
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(whole).toHaveText(`${skill ? 2 : 1} of ${skills.length} held`);
-      // Loaded again the page arrives as new, its groups open: the skill carries its mark.
+      // Loaded again the page arrives as new, every part open: the skill carries its mark.
       await expect(node(next)).toHaveAttribute('data-status', 'held');
     }
-    await expectTree(tree, "a seeker on a company's version");
+    await expectSkillMenu(section, "a seeker on a company's version");
     await assertHealthyLayout(page, '/occupations/:id?at=company seeker');
   } finally {
     const gone = await page.request.delete(`${API}/me`, { data: { password } });
@@ -2646,7 +2613,7 @@ async function careerOnWheel(request: APIRequestContext): Promise<CareerOnWheel>
  * the person holds, by whichever of the two tokens the strongest pixel there
  * is nearer.
  */
-async function inkOnLine(page: Page, skillId: string): Promise<'accent' | 'bright' | 'clear'> {
+async function inkOnLine(page: Page, skillId: string): Promise<'accent' | 'bright' | 'ink' | 'clear'> {
   return page.evaluate((id) => {
     const atlas = (window as AtlasWindow).__atlas!;
     const canvas = document.querySelector('[data-atlas-stage] canvas') as HTMLCanvasElement;
@@ -2664,19 +2631,28 @@ async function inkOnLine(page: Page, skillId: string): Promise<'accent' | 'brigh
       return [1, 3, 5].map((from) => parseInt(hex.slice(from, from + 2), 16));
     };
     const far = (colour: number[]) => Math.hypot(colour[0] - data[best], colour[1] - data[best + 1], colour[2] - data[best + 2]);
-    return far(token('--accent')) < far(token('--text-1')) ? 'accent' : 'bright';
+    const [accent, bright] = [token('--accent'), token('--text-1')];
+    // Where the theme's accent is its ink, the two cannot be told apart by colour: the line is in that one ink.
+    if (accent.every((part, at) => part === bright[at])) return far(accent) < 96 ? 'ink' : 'clear';
+    return far(accent) < far(bright) ? 'accent' : 'bright';
   }, skillId);
 }
 
-/** One skill's line is drawn in that ink. (Asked until it is so: the wheel is drawn again a frame after the list says a thing.) */
+/**
+ * One skill's line is drawn in that ink. (Asked until it is so: the wheel is drawn again a frame after the list says
+ * a thing.) Where the theme's accent is the ink itself, a line in either is drawn in full ink.
+ */
 async function expectInk(page: Page, skillId: string, ink: 'accent' | 'bright', message: string): Promise<void> {
-  await expect.poll(() => inkOnLine(page, skillId), { message }).toBe(ink);
+  await expect.poll(async () => {
+    const drawn = await inkOnLine(page, skillId);
+    return drawn === 'ink' ? ink : drawn;
+  }, { message }).toBe(ink);
 }
 
-test("a career's path is its tree of skills alone; an old address that named the atlas reads as it, and /atlas lays the career over the wheel", async ({ page, request }) => {
+test("a career's path is its menu of skills alone; an old address that named the atlas reads as it, and /atlas lays the career over the wheel", async ({ page, request }) => {
   const career = await careerOnWheel(request);
 
-  // No switch and no wheel on the career's page: the path is its tree of skills.
+  // No switch and no wheel on the career's page: the path is its menu of skills.
   await page.goto(`/occupations/${career.id}`, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#skills [data-skill-tree]')).toHaveCount(1);
   await expect(page.getByRole('navigation', { name: 'Path as' })).toHaveCount(0);
@@ -2932,31 +2908,15 @@ async function expectJobRows(scope: Page | Locator, label: string): Promise<numb
   );
   for (const [at, row] of rows.entries()) {
     const where = `${label}, row ${at} (${row.titles[0] ?? 'no first line'})`;
-    expect(['name', 'own'], `${where}: led by a job's name`).toContain(row.head);
+    expect(row.head, `${where}: led by a job's name`).toBe('name');
     expect(row.titles.length, `${where}: one first line`).toBe(1);
     expect(row.titles[0], `${where}: the first line is not empty`).not.toBe('');
     expect(row.titles[0], `${where}: the first line is not a place`).not.toMatch(A_PLACE);
-    // The own name is said once: as the first line, or as the line under the standard name.
-    expect(row.seconds.length, `${where}: the own name is said once`).toBe(row.head === 'own' ? 0 : row.seconds.length > 0 ? 1 : 0);
-    for (const line of [...row.seconds, ...row.lines]) expect(line, `${where}: no line is empty`).not.toBe('');
-    expect(row.seconds, `${where}: the own name is not the standard name again`).not.toContain(row.titles[0]);
+    // The opening's own name is said on the job's page alone: a row has no line for it.
+    expect(row.seconds, `${where}: no own name under the job's name`).toEqual([]);
+    for (const line of row.lines) expect(line, `${where}: no line is empty`).not.toBe('');
   }
   return rows.length;
-}
-
-/** A name that can be a sentence is given two lines at most: cut there with an ellipsis, its words wrapped, nothing pushed sideways. */
-async function expectTwoLinesAtMost(name: Locator, label: string): Promise<void> {
-  await expect(name, `${label}: the name is drawn`).toHaveCount(1);
-  const box = await name.evaluate((node) => {
-    const style = getComputedStyle(node);
-    const line = parseFloat(style.lineHeight);
-    return { height: node.getBoundingClientRect().height, line: Number.isFinite(line) ? line : parseFloat(style.fontSize) * 1.5, clamp: style.webkitLineClamp, overflow: style.overflow, wrap: style.overflowWrap, scrollWidth: node.scrollWidth, clientWidth: node.clientWidth };
-  });
-  expect(box.clamp, `${label}: cut at two lines, with an ellipsis`).toBe('2');
-  expect(box.overflow, `${label}: what is cut is hidden`).toBe('hidden');
-  expect(box.wrap, `${label}: a long word breaks rather than push the row wide`).toBe('break-word');
-  expect(box.height, `${label}: two lines at most`).toBeLessThanOrEqual(box.line * 2 + 1);
-  expect(box.scrollWidth, `${label}: nothing runs sideways`).toBeLessThanOrEqual(box.clientWidth + 1);
 }
 
 /**
@@ -3047,20 +3007,16 @@ test('the Jobs list at volume: two fields, how many match in all, and a page at 
   await expect(cards.nth(1)).not.toContainText(/Pay not listed|an hour/);
   await expect(cards.nth(0)).toContainText('$28–$42 an hour');
   await expect(cards.nth(0)).toContainText('Bastrop, TX');
-  // A card leads with its job's standard name, the career's; the opening's own name is the line under it, in the
-  // words its employer used. A posting that says nothing beyond its career has no such line.
+  // A card leads with its job's standard name, the career's, and the facts under it. The opening's own name, in the
+  // words its employer used, is said on the job's page alone: no card says it.
   await expect(cards.nth(0)).toHaveAttribute('data-job-head', 'name');
   await expect(cards.nth(0).locator('[data-row-title]')).toHaveText('CNC Machinist');
-  await expect(cards.nth(0).locator('[data-row-second]')).toHaveText(POSTED_OWN_NAME);
-  const [nameBox, ownBox, factsBox] = await Promise.all(['[data-row-title]', '[data-row-second]', '[data-row-line]'].map((part) => cards.nth(0).locator(part).first().boundingBox()));
-  expect(ownBox?.y ?? 0, 'the own name stands under the standard name').toBeGreaterThanOrEqual((nameBox?.y ?? 0) + (nameBox?.height ?? 0) - 1);
-  expect(factsBox?.y ?? 0, 'and the company and the place under the own name').toBeGreaterThanOrEqual((ownBox?.y ?? 0) + (ownBox?.height ?? 0) - 1);
-  expect(await cards.nth(0).locator('[data-row-second]').evaluate((node) => getComputedStyle(node).color), 'the own name is in secondary ink').not.toBe(await cards.nth(0).locator('[data-row-title]').evaluate((node) => getComputedStyle(node).color));
+  await expect(cards.locator('[data-row-second]')).toHaveCount(0);
+  await expect(cards.nth(0)).not.toContainText(POSTED_OWN_NAME);
+  const [nameBox, factsBox] = await Promise.all(['[data-row-title]', '[data-row-line]'].map((part) => cards.nth(0).locator(part).first().boundingBox()));
+  expect(factsBox?.y ?? 0, 'the company and the place stand under the name').toBeGreaterThanOrEqual((nameBox?.y ?? 0) + (nameBox?.height ?? 0) - 1);
+  await expect(cards.nth(0).locator('[data-row-line]').first()).toContainText('Space Exploration Technologies');
   await expect(cards.nth(3).locator('[data-row-title]')).toHaveText('Quality Control Inspector');
-  await expect(cards.nth(3).locator('[data-row-second]')).toHaveCount(0);
-  // A name as long as employers write them takes two lines at most and pushes nothing sideways, on the narrowest phone too.
-  await expect(cards.nth(1).locator('[data-row-second]')).toHaveText(LONG_OWN_NAME);
-  await expectTwoLinesAtMost(cards.nth(1).locator('[data-row-second]'), '/jobs, a long own name');
   expect(await expectJobRows(page, '/jobs'), 'every card is a job row').toBe(40);
   await assertHealthyLayout(page, '/jobs at volume');
   // The next page is asked for, never the whole of a long list.
@@ -3076,61 +3032,72 @@ test('the Jobs list at volume: two fields, how many match in all, and a page at 
   // What is typed is counted over everything that matches, not over what is on screen.
   await page.getByRole('searchbox', { name: 'Job, company or career' }).fill('machinist');
   await expect(page.getByRole('status').filter({ hasText: 'match' })).toHaveText(/4,812 jobs match/);
-  // A job found by a word of the title it was posted under shows why: its own name is on the card.
-  await expect(cards.nth(0).locator('[data-row-second]')).toHaveText(POSTED_OWN_NAME);
+  // A job found by a word of the title it was posted under is still named for its career.
+  await expect(cards.nth(0).locator('[data-row-title]')).toHaveText('CNC Machinist');
 
-  // Narrowed to one career, the line above the list has said the career: a card leads with the opening's own name,
-  // and with the career's title where the posting says nothing more. Never with its company or its place.
+  // Narrowed to one career, the line above the list has said the career: a card still leads with the job's name, and
+  // its facts do not say the career again. Never with its company or its place.
   await page.goto('/jobs?career=00000000-0000-4000-8000-0000000000d1', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('status').filter({ hasText: 'open jobs' })).toHaveText(/open jobs for CNC Machinist/);
-  await expect(cards.nth(0)).toHaveAttribute('data-job-head', 'own');
-  await expect(cards.nth(0).locator('[data-row-title]')).toHaveText(POSTED_OWN_NAME);
+  await expect(cards.nth(0)).toHaveAttribute('data-job-head', 'name');
+  await expect(cards.nth(0).locator('[data-row-title]')).toHaveText('CNC Machinist');
   await expect(cards.nth(0).locator('[data-row-second]')).toHaveCount(0);
   await expect(cards.nth(0)).toContainText('Space Exploration Technologies');
-  await expect(cards.nth(3)).toHaveAttribute('data-job-head', 'name');
   await expect(cards.nth(3).locator('[data-row-title]')).toHaveText('Quality Control Inspector');
-  await expectTwoLinesAtMost(cards.nth(1).locator('[data-row-title]'), '/jobs for one career, a long own name');
   expect(await expectJobRows(page, '/jobs for one career')).toBe(40);
   await assertHealthyLayout(page, '/jobs narrowed to one career');
 });
 
-test("a job from a company's careers site: its company before its career's name, its career as a tag, the career's skills as a tree with the posting's said, no prompt to sign in", async ({ page }) => {
+test("a job from a company's careers site: its company above its career's name, which opens the career, the posting's skills first and the career's whole list a press away, no prompt to sign in", async ({ page }) => {
   await standInForPostedJobs(page);
   await page.goto(`/jobs/${POSTED_JOB}`, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-detail-kind]')).toHaveText('Job');
-  // The company is the tag before the name, and opens the company; the name is the career's alone.
+  // The company is the tag above the name, and opens the company; the name is the career's alone, and opens the career.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('CNC Machinist');
+  await expect(page.locator('[data-detail-header] h1 a[data-job-career]')).toHaveAttribute('href', /^\/occupations\//);
   const whose = page.locator('[data-detail-header] [data-job-company] a');
   await expect(whose).toContainText('Space Exploration Technologies');
   await expect(whose).toHaveAttribute('href', /^\/companies\//);
   await expect(page).toHaveURL(new RegExp(`${POSTED_JOB_PATH}$`));
   await expect(page.locator('[data-detail-header] [data-job-own-name]')).toHaveText(POSTED_OWN_NAME);
-  // The factory and the career as tags (the company is not said again); the career by its own name.
+  // The day it was posted stands at the top of the card.
+  await expect(page.locator('[data-detail-header] [data-job-day]')).toBeVisible();
+  // The factory as a tag (the company is not said again); no career tag, since the title is the way to the career.
   const tags = page.locator('[data-job-tags] a');
-  await expect(tags).toHaveCount(2);
+  await expect(tags).toHaveCount(1);
   await expect(tags.nth(0)).toHaveAttribute('href', /^\/factories\//);
-  await expect(tags.nth(1)).toHaveAttribute('href', /^\/occupations\//);
-  await expect(tags.nth(1)).toContainText('CNC Machinist');
-  await expect(tags.nth(1)).not.toContainText('Standard');
-  // Its career's skills, as the tree a career's page draws. A group that holds a skill the posting names arrives
-  // open, and those skills say so under their names; the rest of the career's groups arrive closed.
-  const tree = page.locator('#skills [data-skill-tree]');
-  await expect(tree).toBeVisible();
-  const said = tree.locator('[data-skill-tag]', { hasText: 'In this posting' });
-  expect(await said.count(), 'the posting\'s own skills are on show').toBeGreaterThan(0);
-  expect(await tree.locator('[data-skill-tag]').count(), 'only the groups of the posting\'s skills are open').toBeGreaterThanOrEqual(await said.count());
-  // Nothing in the section asks anyone to sign in, and no button stands for the rest of the career.
+  await expect(tags.nth(0)).not.toContainText('Space Exploration Technologies');
+  // Its skills: those the posting names first, under their own heading, and the career's whole list one press away.
+  const { section, menu, toggleAll } = skillsMenu(page);
+  await expect(section.locator('h2')).toHaveText('Skills in this posting · 4');
+  // Only the posting's four are shown, part by part as the Atlas places them.
+  expect((await menu.locator('[data-skill-tag] a').allInnerTexts()).map((text) => text.trim()).sort()).toEqual(['Blueprint Reading', 'CNC Control Operation', 'Coordinate Measuring Machine Operation and Programming', 'GD&T Interpretation']);
+  await expectSkillMenu(section, "a posting's skills");
+  const scope = section.locator('[data-skills-scope]');
+  await expect(scope).toHaveText('All 9 skills of the career');
+  await scope.click();
+  await expect(section.locator('h2')).toHaveText('Skills · 9');
+  await expect(menu.locator('[data-skill-tag]')).toHaveCount(9);
+  // A skill the posting names says so on its second line; the rest do not.
+  const said = menu.locator('[data-skill-tag]', { hasText: 'In this posting' });
+  await expect(said).toHaveCount(4);
+  await expectSkillMenu(section, "a career's skills on a job");
+  if (await toggleAll.count()) await expect(toggleAll).toHaveText('Collapse all');
+  await expect(scope).toHaveText('Only the 4 in this posting');
+  await scope.click();
+  await expect(menu.locator('[data-skill-tag]')).toHaveCount(4);
+  // Nothing in the section asks anyone to sign in.
   await expect(page.locator('#skills a[href^="/sign-in"]')).toHaveCount(0);
   await expect(page.locator('[data-job-range]')).toHaveCount(0);
   // Every row of the page's lists of jobs leads with a name, never with a place.
   const heads = await page.locator('[data-job-head]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-job-head')));
   expect(heads.length).toBeGreaterThan(0);
-  expect(heads.every((kind) => kind === 'name' || kind === 'own')).toBe(true);
+  expect(heads.every((kind) => kind === 'name')).toBe(true);
   await assertHealthyLayout(page, 'a job from a careers site');
 });
 
 
-test('a job a company posted here by hand lists the skills it chose as the same tree a posting\'s are', async ({ page }) => {
+test('a job a company posted here by hand lists the skills it chose as the same menu a career\'s are', async ({ page }) => {
   await standInForPostedJobs(page, { byHand: true });
   await page.goto(POSTED_JOB_PATH, { waitUntil: 'domcontentloaded' });
   // It keeps the title its poster wrote, with no line under it, its career as the tag, and its tab as running text names it.
@@ -3140,24 +3107,20 @@ test('a job a company posted here by hand lists the skills it chose as the same 
   await expect(page.locator('[data-job-tags] a').nth(1)).toHaveText('Career: CNC Machinist');
   await expect(page.locator('[data-job-company] a')).toContainText('Space Exploration Technologies');
   await expect(page).toHaveTitle('CNC Machinist at Space Exploration Technologies · Archangel');
-  const skills = page.locator('#skills');
-  await expect(skills.locator('h2')).toHaveText('Skills');
-  // No sentence under the heading; one frame, the tree, every group closed on arrival.
+  const { section: skills, menu } = skillsMenu(page);
+  await expect(skills.locator('h2')).toHaveText('Skills · 3');
+  // No sentence under the heading; one card, the menu, every part open on arrival.
   await expect(skills.locator('p')).toHaveCount(0);
   const path = page.locator('[data-job-path="job"]');
   await expect(path.locator('[data-skill-groups]')).toHaveCount(1);
   await expect(path.locator('[data-job-groups], [data-group-box]'), 'the older boxes are gone').toHaveCount(0);
-  await arrivesOpenThenClose(page, 'a job posted by hand');
-  await expect(path.locator('[data-skill-tag]')).toHaveCount(0);
-  const openAll = skills.locator('[data-route-open-all]');
-  if (await openAll.count()) await openAll.click();
-  else await path.locator('button[aria-expanded="false"]').first().click();
-  await expect(path.locator('[data-skill-tag]')).toHaveCount(3);
+  await expect(menu.locator('[data-skill-tag]')).toHaveCount(3);
+  await expectSkillMenu(skills, 'a job posted by hand');
   await expect(path.locator(`[data-skill-tag="${SKILL(6)}"]`)).toContainText('Optional');
   await expect(path.locator(`[data-skill-tag="${SKILL(2)}"]`)).not.toContainText('Optional');
-  // Nothing of a posting's page: no list of what a posting names, no career's range, no tools.
-  await expect(page.locator('[data-job-own], [data-job-range], #tools')).toHaveCount(0);
-  await expect(skills).not.toContainText(/Named in the posting|career ·/);
+  // Nothing of a posting's page: no switch to the career's list, no career's range, no tools.
+  await expect(page.locator('[data-skills-scope], [data-job-own], [data-job-range], #tools')).toHaveCount(0);
+  await expect(skills).not.toContainText(/Named in the posting|In this posting|career ·/);
   // A visitor reads them with nothing above them: no line about signing in. Applying is the page's one action, and it
   // alone says how (a job posted here is applied to here).
   await expect(page.locator('[data-job-overlap], [data-job-overlap-sign-in]')).toHaveCount(0);
@@ -3496,17 +3459,17 @@ test("a military career's page: its kind and code above the service's own title,
   // The service's own title is said once, as the page's name: no tree's root and no line says it again.
   await expect(view.getByText(ht.officialTitle, { exact: true }), 'the name is said once').toHaveCount(1);
   await expect(view.getByText(ht.title, { exact: true })).toHaveCount(0);
-  expect(await headingParts(page), 'the heading block').toEqual(['back', 'kind', 'name', 'paragraph']);
-  // Its skills draw from the same parts as any career's: one tree, every group closed, and no other view of it.
-  const { tree, openAll } = skillsTree(page);
-  await expectTree(tree, 'a military career');
-  await expect(tree.locator('[data-tree-root]')).toHaveText(`${record.skills.length} skills`);
-  await arrivesOpenThenClose(page, 'a military career');
-  await expect(tree.locator('[data-route-section][data-open], [data-skill-tag]')).toHaveCount(0);
-  await openAll.click();
+  expect(await headingParts(page), 'the heading card').toEqual(['kind', 'name', 'paragraph', 'figures']);
+  // Its skills draw from the same parts as any career's: one menu, every part open, and no other view of it.
+  const { section: skillCard, menu: tree, toggleAll } = skillsMenu(page);
+  await expectSkillMenu(skillCard, 'a military career');
+  await expect(skillCard.locator('h2')).toHaveText(`Skills · ${record.skills.length}`);
   await expect(tree.locator('[data-skill-tag]')).toHaveCount(record.skills.length);
-  await expectTree(tree, 'a military career, all open');
-  await openAll.click();
+  await arrivesOpenThenCollapse(page, 'a military career');
+  await expect(tree.locator('.branch-group[data-open], [data-skill-tag]')).toHaveCount(0);
+  await expectSkillMenu(skillCard, 'a military career, all closed');
+  await toggleAll.click();
+  await expect(tree.locator('[data-skill-tag]')).toHaveCount(record.skills.length);
   // No sentence under a heading, and nothing that asks a visitor to sign in.
   await expect(view.locator('[data-section-heading] p')).toHaveCount(0);
   await expect(view.locator('a[href*="sign-in"]')).toHaveCount(0);
@@ -3573,7 +3536,7 @@ test("a military career's page: its kind and code above the service's own title,
   try {
     await page.goto(`/occupations/${ht.id}`, { waitUntil: 'domcontentloaded' });
     const action = view.locator('[data-detail-action]');
-    await expect(view.locator('[data-route-section]').first()).toBeVisible();
+    await expect(view.locator('#skills .branch-group').first()).toBeVisible();
     await expect(page.locator('[data-held-count]')).toHaveCount(0);
     await expect(action.locator('button, a')).toHaveCount(0);
     await expect(page.getByText('I have done this')).toHaveCount(0);
@@ -3588,9 +3551,9 @@ test("a military career's page: its kind and code above the service's own title,
     // Everything held: every group whole, nothing next, and still nothing to press but the nodes.
     await expect(view.locator('[data-next]')).toHaveCount(0);
     await expect(page.locator('[data-next-up], [data-route-aside]')).toHaveCount(0);
-    for (const figure of await tree.locator('[data-group-figure]').allInnerTexts()) expect(figure, 'a whole group says so').toMatch(/^(\d+) of \1 held$/);
+    for (const figure of await tree.locator('[data-group-figure]').allInnerTexts()) expect(figure, 'a whole part says so').toMatch(/^(\d+) of \1$/);
     await expect(tree.locator('[data-skill-mark="held"]')).toHaveCount(record.skills.length);
-    await expectTree(tree, 'a military career, held whole');
+    await expectSkillMenu(skillCard, 'a military career, held whole');
     await expect(action.locator('button, a')).toHaveCount(0);
     await assertHealthyLayout(page, '/occupations/:id military, held whole');
   } finally {

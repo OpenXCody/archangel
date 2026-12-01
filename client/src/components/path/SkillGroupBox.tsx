@@ -67,7 +67,7 @@ export function SkillGroupBox({ name, skills, marks, readOnly, share: given, cur
  * Group boxes with no levels between them, side by side where there is room:
  * a career whose path is not written, a domain's groups on a person's profile.
  */
-export function SkillGroups({
+export function SkillGroupBoxes({
   groups,
   marks,
   shareOfGroup,

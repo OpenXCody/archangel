@@ -27,8 +27,8 @@ export const SAMPLE_VERSIONS: SampleVersion[] = [
   {
     company: 'Pacific Aerospace Components',
     career: 'CNC Machinist',
-    leavesOut: ['Manual Lathe Operation', 'Thread Measurement'],
-    adds: ['5-Axis Machining', 'CMM Operation'],
+    leavesOut: ['Manual Lathe Operation', 'Manual Mill Operation'],
+    adds: ['Thread Measurement'],
     runs: {
       'CNC Control Operation': ['Haas CNC machines', 'Okuma machine tools', 'Heidenhain TNC control'],
       '5-Axis Machining': ['DMG Mori machine tools', 'Hermle 5-axis machining centers'],
@@ -39,9 +39,9 @@ export const SAMPLE_VERSIONS: SampleVersion[] = [
   {
     company: 'Pacific Aerospace Components',
     career: 'CNC Machine Operator',
-    leavesOut: ['CAM Programming'],
-    adds: [],
-    runs: { 'CNC Control Operation': ['Haas CNC machines', 'Okuma machine tools'] },
+    leavesOut: ['Overhead Crane Operation'],
+    adds: ['Multi-Axis Turning'],
+    runs: { 'CNC Control Operation': ['Haas CNC machines', 'Okuma machine tools'], 'Multi-Axis Turning': ['Okuma machine tools'] },
   },
   {
     company: 'Apex Manufacturing Corp',
@@ -53,7 +53,7 @@ export const SAMPLE_VERSIONS: SampleVersion[] = [
   {
     company: 'Apex Manufacturing Corp',
     career: 'Welder',
-    leavesOut: ['Pipe Welding'],
+    leavesOut: ['Submerged Arc Welding'],
     adds: ['Robotic Arc Welding'],
     runs: { 'Robotic Arc Welding': ['Fanuc robots', 'Yaskawa Motoman'] },
   },

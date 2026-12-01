@@ -8,7 +8,7 @@
 // A path is the list of skills a career needs. It names skills and sets no
 // level: each skill sits at its own level (data/skills/taxonomy.json), so the
 // path lays itself out as Fundamentals, Intermediate, Specialization. The file is
-// the only place the paths are decided; data/paths/*.json are the lists the
+// the only place the paths are decided; data/history/paths/*.json are the lists the
 // earlier path migrations (0011, 0016, 0018) were made from, kept as history.
 //
 // --check validates the file and writes nothing. It fails unless:

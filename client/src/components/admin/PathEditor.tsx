@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAdminPaths } from '../../lib/admin';
 import { editPath, useSavePath, type FoundRecord, type PathSkill, type RecordView } from '../../lib/records';
-import { ErrorNote, busyButtonClass, cardClass, outlineButtonClass, textButtonClass } from '../account/parts';
+import { ErrorNote, busyButtonClass, outlineButtonClass, textButtonClass } from '../account/parts';
 import Panel from './Panel';
 import { useAdminNotice } from './AdminNotice';
 import RecordPicker from './RecordPicker';
@@ -92,7 +92,7 @@ export default function PathEditor({ record, onChanged }: { record: RecordView; 
       description={`${statusWord}. ${total.toLocaleString('en-US')} ${total === 1 ? 'skill' : 'skills'}, each under its own level.`}
       className="scroll-mt-20"
     >
-      <div id="path" className={cardClass} data-path-editor data-path-status={status ?? 'none'}>
+      <div id="path" data-path-editor data-path-status={status ?? 'none'}>
         <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-3">
           {groups.map((group) => (
             <div key={group.label} className={cn('min-w-0', group.level === null && 'lg:col-span-3')} data-path-level={group.level ?? 'none'}>

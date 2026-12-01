@@ -26,11 +26,10 @@ import { type Head, OpenJobsSection, MilitaryCareerRows } from './parts';
  *    career's kind says its service, with the service's mark, and the
  *    service's word is the way to its page ("Air Force specialty · 2A7X1");
  *    its name is the service's own title for the job.
- * 2. Its skills, straight after (`SkillGroups`): one frame holding a
- *    connector tree (`Tree`): the career as the root, an elbow to each skill
- *    group, every group closed when the page arrives; a group opens its own
- *    branch of skills, and a skill opens what it is under itself
- *    (`SkillPreview`). A seeker's count stands beside the heading once they
+ * 2. Its skills, straight after (`SkillGroups`): one card holding the parts
+ *    of the Atlas the path reaches as branches, every one open when the page
+ *    arrives, each skill hanging off its part by a rounded elbow and opening
+ *    the skill's page. A seeker's count stands beside the heading once they
  *    hold a skill. Nothing asks anyone to sign in.
  * 3. Where it leads (a civilian career on a ladder): one frame, where people
  *    come from, this career, where it leads, as the same connector tree

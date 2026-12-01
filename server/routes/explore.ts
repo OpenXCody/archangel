@@ -5,12 +5,12 @@ import { browsableCompanyNameSql } from '../lib/companyFilters.js';
 import { factoryInArea, factoryInScope } from '../lib/scope.js';
 import { FOCUS_AREAS } from '../../shared/scope.js';
 import { STATE_CODE_TO_NAME } from '../../shared/states.js';
-import { INDUSTRY_NAME_LIST, byCompanyStanding, companyIndustries, companyStandings, listIndustries, standingOf } from '../lib/industries.js';
-import { industryByName, industryLabel } from '../../shared/industry.js';
+import { INDUSTRY_NAME_LIST, byCompanyStanding, companyStandings, standingOf } from '../lib/industries.js';
 import { int, rowsOf, text, type Row } from '../lib/rows.js';
 import { SKILL_LEVELS } from '../../shared/skillLevels.js';
 import { careerDomains, militaryCareerDomains } from '../lib/careers.js';
 import { civilianCareer, civilianPathLine } from '../lib/military.js';
+import { handle } from '../lib/auth.js';
 
 const router = Router();
 
@@ -21,7 +21,6 @@ const SKILLS_PER_DOMAIN = 6;
 const LEVEL_SKILL_NAMES = 3;
 const FULL_PATH_SKILLS = 10;
 const STATE_COUNT = 10;
-const INDUSTRY_COUNT = 10;
 /** The kind of a career whose skills have no domain (a database no taxonomy was loaded into). */
 const UNPLACED = '';
 
@@ -276,85 +275,37 @@ async function loadPlaces() {
   return { areas, states };
 }
 
-// The largest industries in the country: by people employed (official
-// figures) where published, else by plants listed.
-async function loadIndustries() {
-  const { industries, manufacturing } = await listIndustries({ kind: 'country', name: '' });
-  return {
-    industries: industries.slice(0, INDUSTRY_COUNT).map(({ slug, name, plants, employment }) => ({ slug, name, plants, employment })),
-    industriesYear: manufacturing?.year ?? null,
-  };
-}
-
 // GET /api/explore/overview - Everything the Explore overview shows, in one
 // response: featured employers, careers with a path, the most connected
 // skills, the focus areas and the states with the most factories.
-router.get('/overview', async (_req: Request, res: Response) => {
-  try {
+router.get(
+  '/overview',
+  handle(async (_req: Request, res: Response) => {
     const day = new Date().toISOString().slice(0, 10);
-    const [employers, careers, skillDomains, places, byIndustry] = await Promise.all([
+    const [employers, careers, skillDomains, places] = await Promise.all([
       loadEmployers(),
       loadCareers(day),
       loadSkillDomains(),
       loadPlaces(),
-      loadIndustries(),
     ]);
-    res.json({ employers, careers, skillDomains, areas: places.areas, states: places.states, ...byIndustry });
-  } catch (error) {
-    console.error('Error fetching explore overview:', error);
-    res.status(500).json({ error: 'Failed to fetch explore overview' });
-  }
-});
+    res.json({ employers, careers, skillDomains, areas: places.areas, states: places.states });
+  })
+);
 
 // GET /api/explore/facets - The values the browse lists can be filtered by,
 // taken from every row (not from the first page a list happens to load):
-// - `industries`: of the 21, those some plant carries (`plants`) and those
-//   that are some company's industry (`companies`: the one most of its plants
-//   are in), each by the name a plant carries, in the order of their short names;
 // - `skillDomains`: the domains with a skill some career uses, each
 //   `{ slug, name, groups: [{ slug, name }] }`, in the taxonomy's order;
 // - `careerDomains`: the domains that are some career's home, each
 //   `{ slug, name }`, in the same order, and `militaryCareerDomains` the same
 //   for the military careers (the Careers list's Military filter), each with
-//   `services`: the services that have a career at home in it;
-// `factoryIndustries` is the same list as `industries.plants`, kept under its
-// old name for the map's filter and for pages loaded before this.
-router.get('/facets', async (_req: Request, res: Response) => {
-  try {
-    const [factoryRows, skillDomains, companyIndustryRows, homes, militaryHomes] = await Promise.all([
-      db.execute(sql`
-        SELECT f.primary_naics_description AS value
-        FROM factories f
-        WHERE ${factoryInScope('f')} AND f.primary_naics_description IN (${INDUSTRY_NAME_LIST})
-        GROUP BY 1
-      `),
-      loadSkillFacets(),
-      db.execute(sql`SELECT DISTINCT ci.industry AS value FROM (${companyIndustries()}) ci`),
-      careerDomains(),
-      militaryCareerDomains(),
-    ]);
-    const values = (result: unknown) =>
-      rowsOf(result)
-        .map((r) => text(r.value))
-        .filter((v): v is string => v !== null)
-        .sort((x, y) => x.localeCompare(y));
-    // Of the 21 only, in the order a person reads them: by the short name.
-    const industries = (result: unknown) =>
-      values(result)
-        .filter((name) => industryByName(name) !== undefined)
-        .sort((x, y) => industryLabel(x).localeCompare(industryLabel(y)));
-    const plantIndustries = industries(factoryRows);
-    res.json({
-      industries: { plants: plantIndustries, companies: industries(companyIndustryRows) },
-      factoryIndustries: plantIndustries,
-      skillDomains,
-      careerDomains: homes,
-      militaryCareerDomains: militaryHomes,
-    });
-  } catch (error) {
-    console.error('Error fetching explore facets:', error);
-    res.status(500).json({ error: 'Failed to fetch explore facets' });
-  }
-});
+//   `services`: the services that have a career at home in it.
+router.get(
+  '/facets',
+  handle(async (_req: Request, res: Response) => {
+    const [skillDomains, homes, militaryHomes] = await Promise.all([loadSkillFacets(), careerDomains(), militaryCareerDomains()]);
+    res.json({ skillDomains, careerDomains: homes, militaryCareerDomains: militaryHomes });
+  })
+);
 
 export default router;

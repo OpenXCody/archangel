@@ -1,8 +1,8 @@
-// Turns data/paths/*.json into one idempotent SQL migration that loads career
+// Turns data/history/paths/*.json into one idempotent SQL migration that loads career
 // paths: it creates any missing skills, links each career to its skills with a
 // stage, and marks those careers' paths as drafts awaiting review.
 //
-//   node scripts/build-paths-sql.mjs <input.json> <output.sql>
+//   node scripts/history/build-paths-sql.mjs <input.json> <output.sql>
 //
 // The SQL only touches careers that exist (matched by exact title), never
 // deletes anything, and never overwrites a path a person has approved.
@@ -14,7 +14,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) {
-  console.error('usage: node scripts/build-paths-sql.mjs <input.json> <output.sql>');
+  console.error('usage: node scripts/history/build-paths-sql.mjs <input.json> <output.sql>');
   process.exit(1);
 }
 

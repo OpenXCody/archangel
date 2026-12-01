@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { formatCompanyName } from '@shared/displayName';
 import { stateName } from '../../lib/places';
 import type { CompanyDetail, FactoryDetail, OwnCareer } from '../../lib/api';
@@ -12,8 +11,6 @@ import { RecordList, RecordRow } from '../layout/Page';
  * was. Where a fact was read is kept with the record (the API still gives it,
  * and an admin sees it in the editor); the page states the fact and no more.
  */
-
-const quietLink = 'underline transition-colors hover:text-text-1';
 
 /** "4,500 people". */
 export function peopleCount(people: number): string {
@@ -58,49 +55,6 @@ export function placeOf(headquarters: NonNullable<CompanyDetail['headquarters']>
   const state = headquarters.state ? stateName(headquarters.state) : null;
   const country = headquarters.country && !/^(us|usa|united states)$/i.test(headquarters.country) ? headquarters.country : null;
   return [headquarters.city, state ?? country].filter(Boolean).join(', ');
-}
-
-/**
- * Where a company stands: what it is part of, where its headquarters are, and
- * how many people it has in a state when that is known. One quiet line
- * under the company's facts.
- */
-export function CompanyStanding({ data }: { data: CompanyDetail }) {
-  const parent = data.parent ?? null;
-  const headquarters = data.headquarters ?? null;
-  const people = data.peopleByState ?? [];
-  if (!parent && !headquarters && people.length === 0) return null;
-  const parts: React.ReactNode[] = [];
-  if (parent) {
-    parts.push(
-      <span key="parent">
-        Part of{' '}
-        <Link to={`/companies/${parent.slug ?? parent.id}`} className={`text-text-1 ${quietLink}`}>
-          {formatCompanyName(parent.name)}
-        </Link>
-      </span>
-    );
-  }
-  if (headquarters) parts.push(<span key="hq">Headquarters in {placeOf(headquarters)}</span>);
-  for (const entry of people.slice(0, 3)) {
-    const where = stateName(entry.state);
-    parts.push(
-      <span key={entry.state}>
-        {`${peopleCount(entry.people)} in ${where}`}
-        {entry.year ? `, ${entry.year}` : ''}
-      </span>
-    );
-  }
-  return (
-    <p className="mt-1.5 text-sm text-text-2" data-company-standing>
-      {parts.map((part, index) => (
-        <span key={index}>
-          {index > 0 && ' · '}
-          {part}
-        </span>
-      ))}
-    </p>
-  );
 }
 
 /** The companies that are part of this one, each with how many factories it has. */

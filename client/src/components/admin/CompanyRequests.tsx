@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { AdminCompany } from '../../lib/admin';
 import { useAdminCompanyRequests, useAnswerCompanyRequest, type AdminCompanyRequest } from '../../lib/employerCompanies';
-import { ErrorNote, busyButtonClass, cardClass, outlineButtonClass, rowClass, Dot } from '../account/parts';
+import { ErrorNote, busyButtonClass, outlineButtonClass, rowClass, Dot } from '../account/parts';
 import { formatOnDay } from '../../lib/dates';
 import Panel from './Panel';
 import CompanyPicker from './CompanyPicker';
@@ -36,7 +36,7 @@ export default function CompanyRequests() {
         </>
       }
     >
-      <ul className={cardClass} data-company-requests>
+      <ul data-company-requests>
         {requests.data.map((request) => (
           <RequestRow key={request.id} request={request} />
         ))}

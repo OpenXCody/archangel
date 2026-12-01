@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { cn, focusRing } from '@/lib/utils';
 import { useDataQuality, type QualityRow } from '../../lib/admin';
 import { stateName } from '../../lib/places';
-import { LoadError, RowsSkeleton, SegmentedChoice, cardClass } from '../account/parts';
+import { LoadError, RowsSkeleton, SegmentedChoice } from '../account/parts';
 import Panel from './Panel';
 import { Link } from 'react-router-dom';
 import { pairsPath } from './PlantPairs';
@@ -121,7 +121,7 @@ export default function QualityTable() {
           <div className="mb-3 flex">
             <SegmentedChoice label="Figures shown" options={SHOWN} value={shown} onChange={setShown} className="grid-cols-2" optionClassName="px-4" />
           </div>
-          <div className={cn(cardClass, 'overflow-x-auto')} data-quality-table>
+          <div className="overflow-x-auto" data-quality-table>
             <table className="w-full min-w-[40rem] border-collapse whitespace-nowrap text-sm tabular-nums">
               <thead>
                 <tr className="border-b border-line">

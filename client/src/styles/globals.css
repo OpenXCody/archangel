@@ -666,16 +666,9 @@ input {
    */
   /*
    * A path's skills as a branched menu (SkillGroups): a group is its name with a short bar at its left (bright while
-   * open); its skills hang off one trunk by rounded elbows; the skill pressed lights its elbow and the trunk above it,
-   * and what it is opens straight under it. No node marks, no frame inside the card.
+   * open); its skills hang off one trunk by rounded elbows, each a link to its page. No node marks, no frame inside
+   * the card.
    */
-  .branch-part {
-    margin: 18px 0 4px;
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-3);
-  }
   .branch-group {
     margin: 2px 0;
   }
@@ -725,10 +718,6 @@ input {
     bottom: 0;
     border-left: 1.5px solid var(--line-strong);
   }
-  .branch-item[data-lit]::after {
-    border-color: var(--text-1);
-    z-index: 1;
-  }
   .branch-skill {
     position: relative;
     display: flex;
@@ -754,25 +743,11 @@ input {
     border-bottom: 1.5px solid var(--line-strong);
     border-bottom-left-radius: 10px;
   }
-  .branch-item[data-chosen] > .branch-skill {
-    color: var(--text-1);
-    font-weight: 500;
-  }
-  .branch-item[data-chosen] > .branch-skill::before {
-    border-color: var(--text-1);
-  }
   @media (hover: hover) {
     .branch-skill:hover,
     .branch-group-head:hover {
       color: var(--text-1);
     }
-  }
-  .branch-detail {
-    padding: 0 0 10px;
-    max-width: 60ch;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--text-2);
   }
 
   .tree {
@@ -785,7 +760,7 @@ input {
     --tree-dot: 11px;
     --tree-reach: calc(var(--tree-pad) + (var(--tree-mark) - var(--tree-ring)) / 2);
     --tree-text: calc(var(--tree-pad) + var(--tree-mark) + var(--tree-gap));
-    /* How far under the middle of a node's first line its mark ends: half a ring, half a seeker's mark. */
+    /* How far under the middle of a node's first line its mark ends: half a ring. */
     --tree-under: calc(var(--tree-ring) / 2);
     min-width: 0;
   }
@@ -1045,12 +1020,8 @@ input {
   /*
    * A node that is open, at every width: its line runs on down from under its
    * mark to the foot of its row, where its branch's spine or its card's top
-   * edge takes it up. A seeker's mark is a little larger than a ring, so the
-   * line starts a little lower under it.
+   * edge takes it up.
    */
-  .tree-node:has(.tree-mark[data-mark='held'], .tree-mark[data-mark='learning']) {
-    --tree-under: 7px;
-  }
   .tree-item[data-open] > .tree-node::after {
     content: '';
     position: absolute;
@@ -1104,8 +1075,7 @@ input {
    * straight under the node's mark, so the line that runs down from the mark
    * runs on as the card's edge: that corner is square, the other three 8px.
    * Its words start under the node's name. It spans its row, to the frame's
-   * right edge; its words keep a reading measure (60 characters), and where
-   * it is wide enough its parts stand two abreast (`.tree-card-columns`).
+   * right edge; its words keep a reading measure (60 characters).
    */
   .tree-card {
     min-width: 0;
@@ -1121,20 +1091,6 @@ input {
   .tree-card-body > p,
   .tree-card-part {
     max-width: 60ch;
-  }
-  .tree-card-columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-  @container (min-width: 40rem) {
-    .tree-card-columns {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 32px;
-    }
-    .tree-card-columns > :only-child {
-      grid-column: 1 / -1;
-    }
   }
   /* The room under a card before the next node, inside the node's own item so its spine runs on through it. */
   .tree-item:has(> .tree-card) {
@@ -1353,8 +1309,7 @@ input {
    is the card's own rows, not a card in a card. */
 [data-section-body] > [data-record-list],
 [data-section-body] > [data-panel],
-[data-section-body] > .shadow-raise,
-[data-section-body] > .tree-frame {
+[data-section-body] > .shadow-raise {
   margin-inline: -1rem;
   border-radius: 0;
   background: transparent;
@@ -1363,12 +1318,10 @@ input {
 }
 [data-section-body] > [data-record-list]:first-child,
 [data-section-body] > [data-panel]:first-child,
-[data-section-body] > .shadow-raise:first-child,
-[data-section-body] > .tree-frame:first-child { margin-top: -0.75rem; }
+[data-section-body] > .shadow-raise:first-child { margin-top: -0.75rem; }
 [data-section-body] > [data-record-list]:last-child,
 [data-section-body] > [data-panel]:last-child,
-[data-section-body] > .shadow-raise:last-child,
-[data-section-body] > .tree-frame:last-child { margin-bottom: -0.75rem; }
+[data-section-body] > .shadow-raise:last-child { margin-bottom: -0.75rem; }
 
 /* A section of a page a person works in is one card; a list or a card inside it is the card's own rows. */
 [data-page-section-card] > [data-record-list],

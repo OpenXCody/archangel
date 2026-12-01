@@ -7,7 +7,7 @@ import { formatFactoryName } from '@shared/displayName';
 import { useDecidePlace, usePostingSources, useWaitingPlaces, type PostingSource, type WaitingPlace } from '../../lib/postings';
 import { formatDayCapital } from '../../lib/dates';
 import { cityState, titleCase } from '../../lib/places';
-import { CardNote, Dot, ErrorNote, LoadError, RowsSkeleton, busyButtonClass, cardClass, fieldClass, outlineButtonClass, rowClass, textButtonClass } from '../account/parts';
+import { CardNote, Dot, ErrorNote, LoadError, RowsSkeleton, busyButtonClass, fieldClass, outlineButtonClass, rowClass, textButtonClass } from '../account/parts';
 import Panel from './Panel';
 import { useAdminNotice } from './AdminNotice';
 
@@ -134,7 +134,7 @@ export function PlacesView() {
         ) : rows.length === 0 ? (
           <p className="text-sm text-text-2">None yet.</p>
         ) : (
-          <ul className={cardClass} data-posting-places>
+          <ul data-posting-places>
             {rows.map((place, index) => (
               <PlaceRow
                 key={`${place.source}:${place.placeKey}`}
@@ -232,7 +232,7 @@ export function PostingRuns() {
       {sources.isFetching && !sources.data ? (
         <RowsSkeleton rows={2} />
       ) : (
-        <ul className={cardClass} data-posting-sources>
+        <ul data-posting-sources>
           {sources.data.map((source) => (
             <li key={source.slug} className={cn(rowClass, 'py-3')} data-posting-source={source.slug}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { EMPLOYER_STATUSES, useUpdateApplication, useUpdateJob, type ApplicationStatus } from '../../lib/jobs';
 import { applicantsCsv, saveTextFile, type ApplicantSkill, type JobApplicants, type RankedApplicant } from '../../lib/employerJobs';
 import { applicationStatusLabel } from '../../lib/jobFormat';
-import { ErrorNote, Field, cardClass, fieldClass, outlineButtonClass, rowClass, textButtonClass, busyButtonClass, rowHoverClass } from '../account/parts';
+import { ErrorNote, Field, fieldClass, outlineButtonClass, rowClass, textButtonClass, busyButtonClass, rowHoverClass } from '../account/parts';
 import { formatDayCapital } from '../../lib/dates';
 import { SkillMark } from '../account/SkillStatusButton';
 
@@ -119,7 +119,7 @@ export default function ApplicantList({ data, job }: { data: JobApplicants; job?
         </div>
       </div>
 
-      <div className={cardClass}>
+      <div>
         <div
           className={cn('hidden items-center gap-x-4 border-b border-line py-2 text-xs text-text-3 sm:grid', COLUMNS)}
           aria-hidden="true"

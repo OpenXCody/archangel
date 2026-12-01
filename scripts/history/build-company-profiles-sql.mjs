@@ -1,7 +1,7 @@
 // Turns data/companies/profiles.json into one idempotent SQL migration that
 // sets each listed company's web domain (for its logo) and featured flag.
 //
-//   node scripts/build-company-profiles-sql.mjs <input.json> <output.sql>
+//   node scripts/history/build-company-profiles-sql.mjs <input.json> <output.sql>
 //
 // It matches companies by exact name, creates none, and never overwrites a
 // domain that is already set, so a correction made by hand survives a re-run.
@@ -9,7 +9,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) {
-  console.error('usage: node scripts/build-company-profiles-sql.mjs <input.json> <output.sql>');
+  console.error('usage: node scripts/history/build-company-profiles-sql.mjs <input.json> <output.sql>');
   process.exit(1);
 }
 const q = (text) => `'${String(text).replace(/'/g, "''")}'`;

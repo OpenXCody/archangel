@@ -33,11 +33,6 @@ export interface SessionUser {
 
 export type AccountKind = 'person' | 'agent';
 
-/** A stored kind as the type: anything but 'agent' is a person. */
-export function accountKind(value: unknown): AccountKind {
-  return value === 'agent' ? 'agent' : 'person';
-}
-
 /** The token an agent's request came with: which one, and the lanes it may propose in. */
 export interface AgentToken {
   id: string;

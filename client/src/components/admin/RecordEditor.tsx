@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ApiError } from '../../lib/http';
 import { editPath, useDeleteRecord, useMergeRecord, useRecord, type FoundRecord, type RecordKind, type RecordView } from '../../lib/records';
-import { CardNote, LoadError, RowsSkeleton, busyButtonClass, cardClass, outlineButtonClass, textButtonClass, rowHoverClass } from '../account/parts';
+import { CardNote, LoadError, RowsSkeleton, busyButtonClass, outlineButtonClass, textButtonClass, rowHoverClass } from '../account/parts';
 import Panel from './Panel';
 import { useAdminNotice } from './AdminNotice';
 import RecordPicker from './RecordPicker';
@@ -89,7 +89,7 @@ export default function RecordEditor({ kind, id }: { kind: RecordKind; id: strin
       </div>
 
       <Panel title="Details">
-        <div className={cardClass}>
+        <div>
           <RecordForm
             key={round}
             kind={kind}
@@ -131,7 +131,7 @@ function MergeSection({ record }: { record: RecordView }) {
 
   return (
     <Panel title="Merge" description={`When this is the same ${word} as another. Everything here moves to the other, and this name is kept as another name for it.`}>
-      <div className={cardClass}>
+      <div>
         <label htmlFor="merge-into" className="mb-1.5 block text-sm font-medium text-text-2">
           Merge into
         </label>
@@ -210,7 +210,7 @@ function PlantMergeSection({ record }: { record: RecordView }) {
       title="Merge"
       description="When this is the same factory as another row. One row is kept: it takes the facts it lacks from the other, and everything attached moves to it."
     >
-      <div className={cardClass} data-plant-merge>
+      <div data-plant-merge>
         <label htmlFor="merge-with" className="mb-1.5 block text-sm font-medium text-text-2">
           The other row
         </label>

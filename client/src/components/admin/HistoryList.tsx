@@ -4,7 +4,7 @@ import { Loader2 } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { editPath, useAudit, type AuditEntry, type RecordKind } from '../../lib/records';
-import { CardNote, LoadError, RowsSkeleton, cardClass, outlineButtonClass, rowClass } from '../account/parts';
+import { CardNote, LoadError, RowsSkeleton, outlineButtonClass, rowClass } from '../account/parts';
 
 /** What each stored action reads as at the start of a line. */
 const ACTION: Record<string, string> = {
@@ -265,7 +265,7 @@ export default function HistoryList({ filter = {}, ownRecord = false, empty = 'N
 
   return (
     <>
-      <ul className={cn(cardClass, audit.isPlaceholderData && 'opacity-60')} data-history>
+      <ul className={cn(audit.isPlaceholderData && 'opacity-60')} data-history>
         {audit.data.entries.map((entry) => {
           const words = detailWords(entry);
           const merged = entry.action === 'merged' ? (entry.detail?.merged as { name?: unknown } | undefined)?.name : null;

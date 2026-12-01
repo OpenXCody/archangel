@@ -5,7 +5,7 @@ import { isService, notAnEmployerHere } from '../lib/military.js';
 import { cleanText, currentSessionHash, handle, newToken, hashToken, normalizeEmail } from '../lib/auth.js';
 import { changedFields, isAuditKind, recordAudit, type Executor } from '../lib/audit.js';
 import { inviteDays, invitePath, isInviteRole } from '../lib/invites.js';
-import { RecordRefusal, changeRecord, isRecordKind, readRecord } from '../lib/records.js';
+import { RecordRefusal, isRecordKind, readRecord } from '../lib/records.js';
 import { mergeRecords } from '../lib/recordMerge.js';
 import { searchRecords, similarRecords } from '../lib/recordSearch.js';
 import { RESET_HOURS, resetPath } from '../lib/passwordResets.js';
@@ -681,27 +681,6 @@ router.get(
       .orderBy(sql`(${companies.name} ILIKE ${`${likeLiteral(term)}%`}) DESC`, desc(companies.featured), companies.name)
       .limit(8);
     res.json({ companies: rows });
-  })
-);
-
-// PATCH /api/admin/companies/:id { domain?, featured?, industry?, description? }
-// The logo is looked up from the domain; a featured company is listed and drawn
-// first; industry and description are the one line that introduces it. The
-// same change, with the rest of a company's fields, as PUT /api/companies/:id.
-router.patch(
-  '/companies/:id',
-  handle(async (req, res) => {
-    const body: Record<string, unknown> = req.body && typeof req.body === 'object' ? req.body : {};
-    const given = Object.fromEntries(['domain', 'featured', 'industry', 'description'].filter((field) => body[field] !== undefined).map((field) => [field, body[field]]));
-    if (Object.keys(given).length === 0) return res.status(400).json({ error: 'Nothing to change.' });
-    try {
-      await changeRecord('company', req.params.id, given, req.user!);
-    } catch (error) {
-      if (error instanceof RecordRefusal) return res.status(error.status).json({ error: error.message, ...error.extra });
-      throw error;
-    }
-    const [updated] = await db.select(companyProfile).from(companies).where(eq(companies.id, req.params.id)).limit(1);
-    res.json(updated);
   })
 );
 

@@ -734,7 +734,7 @@ export const intakeReview = pgTable(
 );
 
 // ============================================
-// FACTORY_REVIEW (written by scripts/enrich-naics.mjs)
+// FACTORY_REVIEW (written by a script since removed, which the epa-echo intake replaced)
 // A factory lands here when EPA has no NAICS for it, or only a
 // non-manufacturing one. Resolution: 'keep' | 'quarantine' | 'not_a_factory'.
 // There is no screen for it: rows are read and resolved in SQL.

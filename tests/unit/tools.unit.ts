@@ -68,7 +68,7 @@ test('the last makes migration is still what the makes file generates: the histo
   const dir = mkdtempSync(path.join(tmpdir(), 'makes-sql-'));
   try {
     const out = path.join(dir, 'out.sql');
-    execFileSync(process.execPath, ['scripts/build-makes-sql.mjs', MAKES, CATALOGUE, out], { stdio: 'pipe' });
+    execFileSync(process.execPath, ['scripts/history/build-makes-sql.mjs', MAKES, CATALOGUE, out], { stdio: 'pipe' });
     assert.equal(readFileSync(out, 'utf8'), readFileSync('migrations/0097_skill_makes_4.sql', 'utf8'));
   } finally {
     rmSync(dir, { recursive: true, force: true });

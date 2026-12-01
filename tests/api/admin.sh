@@ -84,7 +84,7 @@ check "the company's history"         200 "$OUT" '"action":"edited"'
 expect "a line says who"              "Ada Admin" "$(printf '%s' "$OUT" | j 'entries[0].actorName')"
 expect "and what changed, before and after" 'false>true' "$(printf '%s' "$OUT" | j 'entries[0].detail.changes.featured.join(">")')"
 expect "adding is on record too"      added "$(printf '%s' "$OUT" | j 'entries.slice(-1)[0].action')"
-check "the admin profile route records the same" 200 "$(req a PATCH /admin/companies/$CA '{"featured":false}')" '"featured":false'
+check "a second change"               200 "$(req a PUT /companies/$CA '{"featured":false}')" '"featured":false'
 expect "one more line"                3 "$(sql "SELECT COUNT(*) FROM audit_log WHERE record_id='$CA' AND action='edited'")"
 
 # --- Correcting a factory ---------------------------------------------------

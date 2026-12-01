@@ -19,7 +19,6 @@ import {
   ErrorNote,
   LoadError,
   RowsSkeleton,
-  cardClass,
   rowClass,
   textButtonClass,
 } from '../account/parts';
@@ -71,7 +70,7 @@ export default function GoalsSection() {
         <>
         {/* The ground every goal's small plate shows, drawn once. */}
         {model && model.N > 0 && <GoalPlateGround />}
-        <ul className={cardClass}>
+        <ul>
           {listed.map((goal) => {
             if (removedIds.has(goal.occupationId)) {
               return (
@@ -197,7 +196,7 @@ function CareersInReach() {
   return (
     <div className="mt-8" data-careers-in-reach={listed.within ? 'within' : 'closest'}>
       <h3 className="mb-2 text-sm font-medium text-text-2">{listed.within ? 'Within reach' : 'Closest careers'}</h3>
-      <ul className={cardClass}>
+      <ul>
         {careers.map((career) => (
           <li key={career.id} className={cn(rowClass, 'py-3')}>
             <div className="flex items-baseline gap-3">

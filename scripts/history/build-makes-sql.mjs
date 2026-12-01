@@ -1,8 +1,8 @@
 // Turns the makes of the skills (data/skills/makes.json) into one idempotent
 // SQL migration.
 //
-//   node scripts/build-makes-sql.mjs [makes.json] [catalogue.json] [output.sql]
-//   node scripts/build-makes-sql.mjs --check [makes.json] [catalogue.json]
+//   node scripts/history/build-makes-sql.mjs [makes.json] [catalogue.json] [output.sql]
+//   node scripts/history/build-makes-sql.mjs --check [makes.json] [catalogue.json]
 //
 // A make is the named equipment or software a skill is run on: "CNC Control
 // Operation" has Fanuc, Haas and Siemens; "PLC Programming" has Studio 5000

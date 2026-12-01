@@ -38,7 +38,6 @@ import {
   PageLoading,
   RowsSkeleton,
   busyButtonClass,
-  cardClass,
   fieldClass,
   outlineButtonClass,
   rowClass,
@@ -220,7 +219,7 @@ function YourCompanies({ companies, instant }: { companies: EmployerCompany[]; i
   const [leaving, setLeaving] = useState<EmployerCompany | null>(null);
   return (
     <>
-      <ul className={cardClass} data-company-access>
+      <ul data-company-access>
         {companies.map((company) => (
           <li key={company.companyId} className={cn(rowClass, 'flex min-h-11 items-center justify-between gap-4 py-1')} data-access-row={company.companyId}>
             <Link to={`/companies/${company.companyId}`} className="min-w-0 break-words text-sm text-text-1 hover:underline">
@@ -269,7 +268,7 @@ function YourCompanies({ companies, instant }: { companies: EmployerCompany[]; i
 function HiringSwitch() {
   const update = useUpdateProfile();
   return (
-    <div className={cn(cardClass, 'mb-6 flex flex-wrap items-center gap-x-4 gap-y-3')} data-hiring-switch>
+    <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3" data-hiring-switch>
       <div className="min-w-0 flex-1 basis-56">
         <p className="text-sm text-text-1">This account is set to find a career.</p>
         <p className="mt-0.5 text-sm text-text-2">Set it to hire and this page leads your menu. Nothing is removed.</p>
@@ -393,7 +392,7 @@ function JobFormPage({ mode, jobId, fromJob }: { mode: 'edit' | 'copy'; jobId: s
             : `Copied from job #${from.serial}, ${from.title}. Posted as a new job, open for 60 days.`
         }
       />
-      <div className={cardClass}>
+      <div>
         <JobForm company={company} mode={mode} source={source} onCancel={() => navigate(back.to)} />
       </div>
     </PageContainer>
@@ -425,7 +424,7 @@ function PendingRequests({ user, companies, requests }: PendingRequestsProps) {
   const hears = emailOn && user.emailNotices ? `An email goes to ${user.email} when an admin answers.` : 'The answer shows here.';
   return (
     <PageSection title="Waiting for approval" description={hears}>
-      <ul className={cardClass}>
+      <ul>
         {companies.map((company) => {
           const cancelling = cancel.isPending && cancel.variables === company.companyId;
           return (
@@ -499,7 +498,7 @@ function DeclinedRequests({ companies, requests }: { companies: EmployerCompany[
   const request = useRequestMembership();
   return (
     <PageSection title="Declined">
-      <ul className={cardClass}>
+      <ul>
         {companies.map((company) => {
           const again = canAskAgain(company);
           const asking = request.isPending && request.variables === company.companyId;
@@ -621,7 +620,7 @@ function CompanySearch({ memberships, instant }: { memberships: EmployerCompany[
               No company is named “{query}”. The closest:
             </p>
           )}
-          <div className={cn(cardClass, 'mt-2')}>
+          <div className="mt-2">
             {results.isPending ? (
               <p className="flex items-center gap-2 py-3 text-sm text-text-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -781,7 +780,7 @@ function CompanyJobs({ company, showCompanyName }: { company: EmployerCompany; s
   return (
     // One company is named in the page's heading; several each head their own list.
     <PageSection title={showCompanyName ? company.companyName : undefined}>
-      <ul className={cardClass}>
+      <ul>
         {jobs.map(({ job, state }) => (
           <li key={job.id} className={cn(rowClass, 'flex items-stretch')} data-job-row={job.id}>
             <Link
@@ -876,7 +875,7 @@ function PostJob({ user, companies, onCancel }: { user: AccountUser; companies: 
 
   return (
     <>
-      <div className={cardClass}>
+      <div>
         {companies.length > 1 && (
           <Field label="Company" htmlFor="job-company" className="mb-4">
             <Select value={company.companyId} onValueChange={setCompanyId}>

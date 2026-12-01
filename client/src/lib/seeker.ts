@@ -100,8 +100,6 @@ const seekerApi = {
   setSkill: (skillId: string, status: SkillStatus) =>
     request<{ skillId: string; status: SkillStatus }>(`/me/skills/${skillId}`, { method: 'PUT', body: { status } }),
   removeSkill: (skillId: string) => request<{ ok: true }>(`/me/skills/${skillId}`, { method: 'DELETE' }),
-  setTools: (skillId: string, tools: string[]) =>
-    request<{ skillId: string; tools: Tool[] }>(`/me/skills/${skillId}/tools`, { method: 'PUT', body: { tools } }),
   goals: () => request<{ goals: MyGoal[] }>('/me/goals').then((r) => r.goals),
   addGoal: (occupationId: string) =>
     request<{ occupationId: string }>(`/me/goals/${occupationId}`, { method: 'PUT' }),
@@ -299,39 +297,6 @@ export function useMarkSkill() {
       for (const queryKey of [accountKeys.skills, accountKeys.goals, accountKeys.jobDetails, accountKeys.jobApplicants]) {
         void queryClient.invalidateQueries({ queryKey });
       }
-    },
-  });
-}
-
-// ---------------------------------------------------------------------------
-// The tools of a skill a person has run
-// ---------------------------------------------------------------------------
-
-const toolsKey = ['me', 'skill-tools'] as const;
-
-/**
- * Set which tools of one skill the person has run, as the whole list, showing
- * the change at once. Only a skill on their list has tools to mark. If the
- * server refuses, that skill's tools go back to what they were.
- */
-export function useSetSkillTools() {
-  const queryClient = useQueryClient();
-  const put = (skillId: string, tools: Tool[] | undefined) =>
-    queryClient.setQueryData<MySkill[]>(accountKeys.skills, (list) => (list ?? []).map((skill) => (skill.skillId === skillId ? { ...skill, tools } : skill)));
-  return useMutation({
-    mutationKey: toolsKey,
-    mutationFn: ({ skillId, tools }: { skillId: string; tools: Tool[] }) => seekerApi.setTools(skillId, tools.map((tool) => tool.id)),
-    onMutate: async ({ skillId, tools }) => {
-      await queryClient.cancelQueries({ queryKey: accountKeys.skills, exact: true });
-      const before = queryClient.getQueryData<MySkill[]>(accountKeys.skills)?.find((skill) => skill.skillId === skillId)?.tools;
-      put(skillId, tools);
-      return { before };
-    },
-    onError: (_error, { skillId }, context) => put(skillId, context?.before),
-    onSettled: () => {
-      // Several presses can be in flight; the list is read again once, after the last.
-      if (queryClient.isMutating({ mutationKey: toolsKey }) > 1) return;
-      void queryClient.invalidateQueries({ queryKey: accountKeys.skills, exact: true });
     },
   });
 }

@@ -25,7 +25,6 @@ import {
   LoadError,
   RowsSkeleton,
   busyButtonClass,
-  cardClass,
   fieldClass,
   rowClass,
   textButtonClass,
@@ -124,7 +123,7 @@ function InviteForm({ onCreated }: { onCreated: (created: CreatedInvite) => void
   };
 
   return (
-    <form onSubmit={submit} noValidate className={cardClass}>
+    <form onSubmit={submit} noValidate>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
         <Field label="Email" htmlFor="invite-email">
           <input
@@ -205,7 +204,7 @@ function InviteForm({ onCreated }: { onCreated: (created: CreatedInvite) => void
 function InviteLink({ created }: { created: CreatedInvite }) {
   const emailOn = useEmailOn();
   return (
-    <div className={cn(cardClass, 'mt-3')} data-invite-link>
+    <div className="mt-3" data-invite-link>
       <CopyLinkField
         id="invite-link"
         label={`Invite link for ${created.invite.email}`}
@@ -257,7 +256,7 @@ function PendingInvites({ onRevoked }: { onRevoked: (inviteId: string) => void }
           {shown.length === 0 ? (
             <CardNote>No match.</CardNote>
           ) : (
-            <ul className={cardClass}>
+            <ul>
               {shown.map((invite, index) => (
                 <li
                   key={invite.id}
@@ -312,7 +311,7 @@ function EarlierInvites() {
   if (!past.data || past.data.length === 0) return null;
   return (
     <Panel title="Earlier" description="Accepted, or expired without being used. Revoked invites are under History.">
-      <ul className={cardClass} data-earlier-invites>
+      <ul data-earlier-invites>
         {past.data.map((invite) => (
           <li key={invite.id} className={cn(rowClass, 'py-3')} data-earlier-invite={invite.state}>
             <p className="break-all text-sm text-text-1">{invite.email}</p>

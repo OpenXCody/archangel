@@ -258,23 +258,14 @@ export interface Company {
   featured?: boolean;
   createdAt: string;
   factoryCount?: number;
-  totalWorkforce?: number;
+  /** People at its factories whose headcount is recorded; null on a company's record when none is. */
+  totalWorkforce?: number | null;
   /** People at its factories whose headcount is recorded; null when none is. */
   people?: number | null;
   openJobCount?: number;
-  occupationCount?: number;
 }
 
 // Company with relations
-export interface CompanyOccupation {
-  id: string;
-  title: string;
-  onetCode: string | null;
-  /** How many of the company's factories employ this occupation. */
-  factoryCount: number;
-  headcount: number;
-}
-
 /**
  * A career a company, or one of its factories, has: of its open jobs (with how many are open), one the
  * company has its own version of, or one recorded at its factories. Never a career that is only typical
@@ -295,7 +286,6 @@ export interface CompanyDetail extends Company {
   /** How many jobs are open here in all. */
   openJobCount?: number;
   factories: RelatedFactory[];
-  occupations?: CompanyOccupation[];
   /** The company this one is part of. */
   parent?: { id: string; name: string; slug: string | null; domain: string | null } | null;
   /** The companies that are part of this one, the one with the most sites first. */
@@ -362,7 +352,6 @@ export interface Factory {
   curated?: boolean;
   openPositions: number | null;
   createdAt: string;
-  occupationCount?: number;
   /** The company's website domain, for its logo, where a response carries it. */
   companyDomain?: string | null;
 }
@@ -837,35 +826,16 @@ export interface ExploreState {
 }
 
 /** One of the country's largest industries. */
-export interface ExploreIndustry {
-  slug: string;
-  name: string;
-  plants: number;
-  /** Official: people employed, where published. */
-  employment: number | null;
-}
-
 export interface ExploreOverview {
   employers: ExploreEmployer[];
   careers: ExploreCareer[];
   skillDomains: ExploreSkillDomain[];
   areas: ExploreArea[];
   states: ExploreState[];
-  /** The largest industries, and the year their official figures are for. */
-  industries?: ExploreIndustry[];
-  industriesYear?: number | null;
 }
 
 /** What the browse lists can be filtered by, from every row. */
 export interface ExploreFacets {
-  /**
-   * Of the 21 industries, those some factory carries and those that are some
-   * company's industry (the one most of its factories are in), by the name a
-   * factory carries. Absent from an answer cached before this field existed.
-   */
-  industries?: { plants: string[]; companies: string[] };
-  /** The same list as `industries.plants`, under its older name. */
-  factoryIndustries: string[];
   /** The domains with a skill some career uses, each with such groups, in the taxonomy's order. */
   skillDomains: (TaxonomyRef & { groups: TaxonomyRef[] })[];
   /** The domains that are some career's home, in the taxonomy's order. Absent from an answer cached before this field existed. */

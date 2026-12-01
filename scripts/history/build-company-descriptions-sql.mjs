@@ -1,7 +1,7 @@
 // Turns the `industry` and `description` of each company in
 // data/companies/profiles.json into one idempotent SQL migration.
 //
-//   node scripts/build-company-descriptions-sql.mjs <input.json> <output.sql>
+//   node scripts/history/build-company-descriptions-sql.mjs <input.json> <output.sql>
 //
 // It matches companies by exact name and creates none. A description that is
 // already set is kept, and so is an industry unless it is empty or the generic
@@ -11,7 +11,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) {
-  console.error('usage: node scripts/build-company-descriptions-sql.mjs <input.json> <output.sql>');
+  console.error('usage: node scripts/history/build-company-descriptions-sql.mjs <input.json> <output.sql>');
   process.exit(1);
 }
 const q = (text) => `'${String(text).replace(/'/g, "''")}'`;

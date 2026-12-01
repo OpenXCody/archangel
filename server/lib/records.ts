@@ -49,7 +49,7 @@ export function answerRefusal(res: Response, error: unknown, what: string): void
 export const NOT_FOUND: Record<RecordKind, string> = {
   company: 'Company not found',
   factory: 'Factory not found',
-  career: 'Occupation not found',
+  career: 'Career not found',
   skill: 'Skill not found',
 };
 

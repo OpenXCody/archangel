@@ -8,7 +8,7 @@ import { publicKeys } from '../../lib/queryKeys';
 import { useChangeTools, type EditorTool, type RecordView, type ToolChange } from '../../lib/records';
 import { TOOL_KIND_WORD, toolMaker } from '../../lib/tools';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
-import { ErrorNote, busyButtonClass, cardClass, fieldClass, outlineButtonClass, rowClass, selectTriggerClass, textButtonClass } from '../account/parts';
+import { ErrorNote, busyButtonClass, fieldClass, outlineButtonClass, rowClass, selectTriggerClass, textButtonClass } from '../account/parts';
 import ConfirmDialog from '../layout/ConfirmDialog';
 import Panel from './Panel';
 import { useAdminNotice } from './AdminNotice';
@@ -85,7 +85,7 @@ export default function ToolsEditor({ record, onChanged }: { record: RecordView;
 
   return (
     <Panel title="Tools" description="The product lines this skill is run on, in the order they are shown. A person who has the skill marks the ones they have run.">
-      <div className={cardClass} data-tools-editor>
+      <div data-tools-editor>
         {tools.length === 0 ? (
           <p className="text-sm text-text-2">None yet.</p>
         ) : (
