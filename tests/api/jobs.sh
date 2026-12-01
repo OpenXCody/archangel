@@ -404,7 +404,7 @@ check "marked added with no factory" 400 "$(req admin PATCH /admin/company-reque
 check "nor with another company's factory" 400 "$(req admin PATCH /admin/company-requests/$PLANT_ID "{\"decision\":\"add\",\"factoryId\":\"$FA\"}")" '"field":"factoryId"'
 TEMPLE=$(sql "INSERT INTO factories (name, company_id, latitude, longitude, city, state) VALUES ('JOBTEST TEMPLE', '$CO_ID', '31.1', '-97.3', 'Temple', 'TX') RETURNING id")
 check "the admin marks the plant added" 200 "$(req admin PATCH /admin/company-requests/$PLANT_ID "{\"decision\":\"add\",\"factoryId\":\"$TEMPLE\"}")" "\"path\":\"/factories/$TEMPLE\""
-expect "the request waits no longer" added "$(sql "SELECT status FROM company_requests WHERE id='$PLANT_ID'")"
+expect "the request waits no longer, and keeps the factory" "added|$TEMPLE" "$(sql "SELECT status || '|' || added_factory_id FROM company_requests WHERE id='$PLANT_ID'")"
 # Declined, withdrawn, and how many can wait.
 OUT=$(req s2 POST /employer/company-requests "{\"name\":\"$ASK Two\",\"place\":\"Kyle, TX\"}"); check "another person asks" 201 "$OUT"
 ASK2=$(printf '%s' "$OUT" | j request.id)

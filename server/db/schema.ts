@@ -1301,10 +1301,13 @@ export const companyRequests = pgTable(
     decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
     // The company the person was given access to when the request was met.
     addedCompanyId: uuid('added_company_id').references(() => companies.id, { onDelete: 'set null' }),
+    // Migration 0110. The factory a request for a factory was answered "added" with.
+    addedFactoryId: uuid('added_factory_id').references(() => factories.id, { onDelete: 'set null' }),
   },
   (table) => ({
     userIdx: index('company_requests_user_idx').on(table.userId),
     statusIdx: index('company_requests_status_idx').on(table.status),
+    addedFactoryIdx: index('company_requests_added_factory_idx').on(table.addedFactoryId).where(sql`${table.addedFactoryId} IS NOT NULL`),
   })
 );
 

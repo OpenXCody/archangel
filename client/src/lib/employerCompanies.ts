@@ -68,6 +68,7 @@ export interface CompanyRequest {
   createdAt: string;
   decidedAt: string | null;
   addedCompanyId: string | null;
+  addedFactoryId: string | null;
 }
 
 export interface NewCompanyRequest {

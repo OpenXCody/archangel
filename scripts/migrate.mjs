@@ -98,6 +98,10 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   '0106_texas_hubs_4.sql', '0107_posting_places_3.sql',
   // Eighteen factories filed under the state across a river or a line from their town's (found by assign-keys).
   '0108_factory_states.sql',
+  // Company names the old legal-form rule cut ("Gra" for Graco, "Benjamin Moore &") given back (data/companies/names.json).
+  '0109_company_names.sql',
+  // A factory request answered "added" keeps the factory it was answered with.
+  '0110_company_request_factory.sql',
   // Four Textron factories given their own codes (vehicles, ships), Arctic Cat moved to its own company (data/employers/textron-divisions.json).
   '0111_textron_divisions.sql'];
 
