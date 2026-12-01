@@ -6,7 +6,7 @@
 //
 // The person signs up in the app first. The script changes one row and
 // nothing else, says what it did, and refuses when there is no such account.
-import postgres from 'postgres';
+import { openDatabase } from './lib/db.mjs';
 
 const email = (process.argv[2] ?? '').trim().toLowerCase();
 const url = process.env.DATABASE_URL;
@@ -28,7 +28,7 @@ try {
   // An unusual connection string: postgres will say what is wrong with it.
 }
 
-const sql = postgres(url, { max: 1, connect_timeout: 15, onnotice: () => {} });
+const sql = openDatabase(url, { max: 1, connect_timeout: 15, onnotice: () => {} });
 try {
   // Addresses are stored lower-cased.
   // An agent's account (kind 'agent', migration 0101) is never an admin; the kind is read so the script runs before 0101 too.

@@ -20,7 +20,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import postgres from 'postgres';
+import { openDatabase } from './lib/db.mjs';
 
 export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.sql', '0012_company_profile.sql', '0013_company_profiles.sql', '0014_company_slugs.sql', '0015_invites.sql', '0016_career_paths_2.sql', '0017_remove_safety_careers.sql', '0018_career_paths_3.sql', '0019_company_descriptions.sql', '0020_password_resets.sql', '0021_industry_careers.sql', '0022_data_cleanup.sql', '0023_remove_legacy.sql', '0024_email_notices.sql', '0025_admin_upkeep.sql', '0026_company_requests.sql', '0027_career_aliases.sql', '0028_indexes_and_checks.sql', '0029_remove_puerto_rico.sql', '0030_depth_and_provenance.sql', '0033_skills_catalogue.sql', '0034_account_purpose.sql', '0035_industries.sql', '0036_industry_stats.sql', '0037_company_domains.sql', '0038_remove_construction_materials.sql', '0039_restore_cement_plants.sql', '0040_texas_employers.sql', '0041_largest_plants.sql', '0042_skill_taxonomy.sql', '0043_intake.sql', '0044_geo_keys.sql', '0045_company_domains_2.sql', '0046_careers_catalogue.sql', '0047_career_lists.sql', '0048_skills_catalogue_2.sql', '0049_skill_taxonomy_2.sql', '0050_skill_makes.sql', '0051_plant_duplicates.sql', '0052_career_paths.sql', '0053_company_careers.sql', '0054_job_postings.sql',
   // The vocabulary pass for reading postings: careers' other names, skills' other names, makes.
@@ -95,7 +95,9 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   // Four Texas factories employers' postings name, held under companies of their own that are the employers' (an old
   // name, a business bought), moved to the employer (data/employers/texas-hubs-4.json); then the 51 Texas places the
   // postings waited at, decided by the data (data/employers/places.json): 7 pointed at a factory, 44 left.
-  '0106_texas_hubs_4.sql', '0107_posting_places_3.sql'];
+  '0106_texas_hubs_4.sql', '0107_posting_places_3.sql',
+  // Eighteen factories filed under the state across a river or a line from their town's (found by assign-keys).
+  '0108_factory_states.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
@@ -170,7 +172,7 @@ async function main() {
     return;
   }
 
-  const sql = postgres(url, { max: 1, connect_timeout: 15, onnotice: () => {} });
+  const sql = openDatabase(url, { max: 1, connect_timeout: 15, onnotice: () => {} });
   try {
     await applyMigrations(sql);
     console.log('migrate: database is up to date.');
