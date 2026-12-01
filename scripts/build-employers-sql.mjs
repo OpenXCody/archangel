@@ -32,6 +32,7 @@
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { applyDescriptions, readDescriptions } from './build-descriptions-sql.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -557,13 +558,16 @@ async function main() {
   const corrections = { companies: {} };
   for (const file of correctionPaths) Object.assign(corrections.companies, JSON.parse(await readFile(file, 'utf8')).companies ?? {});
   const corrected = new Set();
+  // Companies described as a whole (data/companies/descriptions.json, scripts/build-descriptions-sql.mjs): their
+  // description, never the one a research file wrote from a site, since the loader keeps the longer of two.
+  const descriptions = await readDescriptions();
 
   const states = await readStates();
   const problems = [];
   const read = async (file) => {
     const fixed = applyCorrections(JSON.parse(await readFile(file, 'utf8')), corrections);
     for (const name of fixed.used) corrected.add(name);
-    const normalised = normaliseFile(fixed.raw, states, path.basename(file, '.json'));
+    const normalised = normaliseFile(applyDescriptions(fixed.raw, descriptions).raw, states, path.basename(file, '.json'));
     problems.push(...normalised.problems);
     return normalised.file;
   };

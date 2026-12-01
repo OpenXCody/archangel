@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { checkRows, buildSql as notTheirsSql } from '../../scripts/build-not-theirs-sql.mjs';
 import { checkPlaces, cityKey, researchPlants, sourcesForSql, buildSql as placesSql } from '../../scripts/build-posting-places-sql.mjs';
 import { MIGRATIONS } from '../../scripts/migrate.mjs';
+import { layDescriptions } from '../../scripts/build-descriptions-sql.mjs';
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) as T;
 const RESEARCH = 'data/employers/posting-employers.json';
@@ -59,11 +60,15 @@ const loadParts = (sql: string) => {
   const { protect, ...data } = JSON.parse(sql.slice(at + '$el_data$'.length, end)) as { protect: string[] };
   return { text: sql.slice(0, at) + sql.slice(end), data, protect };
 };
+// The companies described as a whole since (data/companies/descriptions.json, 0105): the builder loads them with that
+// description, so the stored data is compared with it laid over.
+const described = JSON.parse(readFileSync('data/companies/descriptions.json', 'utf8'));
 
 test('the research file loads as the migration says, and the builder changes nothing in it', () => {
   const out = execFileSync('node', ['scripts/build-employers-sql.mjs', ...KNOWN_AT_0065, RESEARCH], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
   const run = `run: node scripts/build-employers-sql.mjs ${KNOWN_AT_0065.join(' ')} --out ${EMPLOYERS_MIGRATION} ${RESEARCH}`;
   const [stored, now] = [loadParts(readFileSync(EMPLOYERS_MIGRATION, 'utf8')), loadParts(out)];
+  stored.data = layDescriptions(stored.data, described);
   assert.equal(stored.text, now.text, run);
   assert.deepEqual(stored.data, now.data, run);
   const protectedNow = new Set(now.protect);

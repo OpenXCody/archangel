@@ -1196,7 +1196,9 @@ first: the loader's merge does not carry it (`el_merge_guard`, which
 when there is none. Never a partial or similar name; and a name that is
 another company or a parent in any research file is never used as an alias,
 whatever a file says. Then: domain (kept when the row has one), industry and
-description (the fuller of the two), headquarters, parent (created bare when
+description (the fuller of the two; a company `data/companies/descriptions.json`
+describes as a whole is loaded with that description, whatever a file says:
+`scripts/build-descriptions-sql.mjs`), headquarters, parent (created bare when
 missing), a slug, people in a state, sources. It becomes a featured employer
 when it has a profile (a web domain or a description); a company a file only
 names is loaded and left unfeatured.
