@@ -7,7 +7,7 @@ import { distance } from '../../lib/intake';
 import { PAIRS_PAGE, useKeepApart, useMergePlants, usePairList, type PairList, type PlantPair, type PlantSide } from '../../lib/plantPairs';
 import { stateName } from '../../lib/places';
 import { onGroupArrowKeys } from '../../lib/roving';
-import { CardNote, Dot, ErrorNote, LoadError, RowsSkeleton, busyButtonClass, cardClass, outlineButtonClass } from '../account/parts';
+import { CardNote, Dot, ErrorNote, LoadError, RowsSkeleton, busyButtonClass, outlineButtonClass } from '../account/parts';
 import ConfirmDialog from '../layout/ConfirmDialog';
 import Panel from './Panel';
 import { useAdminNotice } from './AdminNotice';
@@ -90,7 +90,7 @@ export function PairCard({ pair, nextFocus, onMerged }: PairCardProps) {
   };
 
   return (
-    <div className={cardClass} data-pair={`${pair.a.id}:${pair.b.id}`}>
+    <div data-pair={`${pair.a.id}:${pair.b.id}`}>
       <p className="break-words text-xs text-text-3" data-pair-reason>
         {head.map((part, index) => (
           <span key={part} className={index === 1 && pair.reason ? 'text-text-1' : undefined}>

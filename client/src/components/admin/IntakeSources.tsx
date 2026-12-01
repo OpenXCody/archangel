@@ -1,6 +1,6 @@
 import { useIntakeSources, type IntakeRun, type IntakeSource } from '../../lib/intake';
 import { formatDayCapital } from '../../lib/dates';
-import { CardNote, Dot, LoadError, RowsSkeleton, cardClass, rowClass } from '../account/parts';
+import { CardNote, Dot, LoadError, RowsSkeleton, rowClass } from '../account/parts';
 import Panel from './Panel';
 import { cn } from '@/lib/utils';
 
@@ -100,7 +100,7 @@ export default function IntakeSources() {
       ) : sources.data.length === 0 ? (
         <CardNote>None yet.</CardNote>
       ) : (
-        <ul className={cardClass} data-intake-sources>
+        <ul data-intake-sources>
           {sources.data.map((source) => (
             <SourceRow key={source.slug} source={source} />
           ))}

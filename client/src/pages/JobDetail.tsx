@@ -23,7 +23,6 @@ import {
   Field,
   LoadError,
   PageLoading,
-  cardClass,
   fieldClass,
   busyButtonClass,
 } from '../components/account/parts';
@@ -316,7 +315,7 @@ export default function JobDetail() {
 
       {!sourced && data.job.description && (
         <DetailSection title="About the job" className={jobSectionClass}>
-          <div className={cn(cardClass, 'text-sm leading-relaxed text-text-1')}>
+          <div className="text-sm leading-relaxed text-text-1">
             <JobDescription text={data.job.description} />
           </div>
         </DetailSection>
@@ -456,7 +455,7 @@ function ApplyPanel({ data, signedIn, here }: { data: JobDetailResponse; signedI
   const canReapply = myApplication?.status === 'withdrawn' && job.isOpen && !job.applyUrl;
   if (myApplication && !canReapply) {
     return (
-      <div className={cn(cardClass, 'flex flex-wrap items-center gap-x-4 gap-y-2')}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-48">
           <p className="text-sm text-text-1">
             {myApplication.status === 'withdrawn' ? 'You withdrew this application.' : `You applied ${formatDay(myApplication.createdAt)}.`}
@@ -481,7 +480,7 @@ function ApplyPanel({ data, signedIn, here }: { data: JobDetailResponse; signedI
   if (job.applyUrl) {
     const host = hostOf(job.applyUrl);
     return (
-      <div className={cardClass}>
+      <div>
         <p className="mb-3 text-sm text-text-2">
           {job.companyName} takes applications for this job on its own website{host ? ` (${host})` : ''}.
         </p>
@@ -497,7 +496,7 @@ function ApplyPanel({ data, signedIn, here }: { data: JobDetailResponse; signedI
 
   if (!signedIn) {
     return (
-      <div className={cardClass}>
+      <div>
         <p className="mb-3 text-sm text-text-2">Apply here with your name, email and the skills on your profile.</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <Button asChild className="h-11 w-full rounded-lg sm:w-auto">
@@ -520,7 +519,7 @@ function ApplyPanel({ data, signedIn, here }: { data: JobDetailResponse; signedI
   };
 
   return (
-    <form onSubmit={submit} className={cn(cardClass, 'space-y-4')}>
+    <form onSubmit={submit} className="space-y-4">
       <Field
         label="Note to the company"
         htmlFor="apply-note"

@@ -336,13 +336,6 @@ export function DetailSection({ id, title, note, column, action, description, cl
 export const sectionLinkClass = cn('shrink-0 text-sm text-text-1 underline transition-colors', focusRing);
 
 /**
- * A list of records: one panel (`Panel.tsx`), its rows parted by hairlines.
- * The rows carry the lines (`RecordRow`, or `rowClass`); the panel is the
- * frame. Kept by name for the footprint's map, which stands in the same frame.
- */
-export const recordListClass = panelClass;
-
-/**
  * A row that is one link or button, under the pointer: the fill reaches a
  * little past the words on both sides, so they keep their place on the page's
  * left edge and the hairlines stay the width of the column.

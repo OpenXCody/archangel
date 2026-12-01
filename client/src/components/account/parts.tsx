@@ -10,7 +10,6 @@ import { errorMessage } from '../../lib/http';
 import { applicationStatusLabel } from '../../lib/jobFormat';
 import { onGroupArrowKeys } from '../../lib/roving';
 import { PageContainer } from '../layout/Page';
-import { ShareRing } from '../path/HeldShare';
 
 /** Small shared pieces for the account, jobs, employer and admin pages. */
 
@@ -37,13 +36,6 @@ export const selectContentClass = 'max-w-[calc(100vw-2rem)] rounded-lg border-li
 
 /** A button that is busy keeps focus: it is marked, not disabled. */
 export const busyButtonClass = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-40';
-
-/**
- * What used to be a card. A section of content is not a card: it has no fill
- * and no border, and stands apart by the space around it and its heading. The
- * name is kept so every block that was one says so; it adds nothing.
- */
-export const cardClass = '';
 
 /** A row of a list: a hairline between rows, none above the first, and no box around the list. */
 export const rowClass = 'border-t border-line first:border-t-0';
@@ -164,7 +156,7 @@ export function ErrorNote({ error, className }: { error: unknown; className?: st
 /** A list or section that failed to load, with a way to try again. */
 export function LoadError({ error, onRetry, retrying, className }: { error: unknown; onRetry?: () => void; retrying?: boolean; className?: string }) {
   return (
-    <div role="alert" className={cn(cardClass, 'flex flex-col items-start gap-3 py-2 sm:flex-row sm:items-center sm:justify-between', className)}>
+    <div role="alert" className={cn('flex flex-col items-start gap-3 py-2 sm:flex-row sm:items-center sm:justify-between', className)}>
       <p className="flex min-w-0 items-start gap-2 text-sm text-text-2">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
         <span className="min-w-0 break-words">{errorMessage(error)}</span>
@@ -192,7 +184,7 @@ export function LoadError({ error, onRetry, retrying, className }: { error: unkn
 /** Placeholder rows while a list loads. */
 export function RowsSkeleton({ rows = 3, className }: { rows?: number; className?: string }) {
   return (
-    <div className={cardClass} aria-busy="true" aria-label="Loading">
+    <div aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className={cn(rowClass, 'flex items-center gap-3 py-4', className)}>
           <div className="min-w-0 flex-1 space-y-2">
@@ -241,21 +233,6 @@ export function ApplicationStatusBadge({ status, className }: { status: string; 
     >
       {applicationStatusLabel(status)}
     </span>
-  );
-}
-
-/** How much is held: the ring every path uses, then "N of M" and what is counted. */
-export function HeldMeter({ held, total, noun, className }: { held: number; total: number; noun: string; className?: string }) {
-  return (
-    <p className={cn('flex min-w-0 items-center gap-2 text-sm text-text-2', className)}>
-      {total > 0 && <ShareRing share={{ held, learning: 0, total }} />}
-      <span className="min-w-0">
-        <span className="font-semibold tabular-nums text-text-1">
-          {held} of {total}
-        </span>{' '}
-        {noun}
-      </span>
-    </p>
   );
 }
 

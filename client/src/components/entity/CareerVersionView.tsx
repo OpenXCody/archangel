@@ -27,11 +27,11 @@ export function versionEditorPath(companyId: string, occupationId: string): stri
  * drawn from the standard's skills with the company's changes applied: a
  * skill it adds says "Added", one it leaves out is not among the groups (the
  * tree's last node, "Left out of the standard", says how many and opens
- * their names), and a skill's node names the makes the company runs. A
- * version that changes nothing is the standard's tree, with neither.
+ * their names), and a skill's second line names the tools the company runs.
+ * A version that changes nothing is the standard's tree, with neither.
  *
  * A seeker's marks and progress work as on the standard, counted against the
- * version's skills; a make the company runs that the person has run too is
+ * version's skills; a tool the company runs that the person has run too is
  * brighter. The tags under the name lead to the company and back to the
  * standard. After the skills, where the career leads: the same ladder as the
  * standard's page (`CareerLadderSection`).

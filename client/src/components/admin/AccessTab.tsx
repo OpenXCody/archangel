@@ -9,7 +9,6 @@ import {
   LoadError,
   RowsSkeleton,
   busyButtonClass,
-  cardClass,
   outlineButtonClass,
   rowClass,
   Dot,
@@ -107,7 +106,7 @@ export default function AccessTab() {
         ) : requests.data.length === 0 ? (
           <CardNote>None yet.</CardNote>
         ) : (
-          <ul className={cardClass}>
+          <ul>
             {requests.data.map((request) => (
               <li
                 key={`${request.companyId}:${request.userId}`}
@@ -167,7 +166,7 @@ export default function AccessTab() {
       {/* Only when there is one: an empty "Declined" heading says nothing. */}
       {declined.data && declined.data.length > 0 && (
         <Panel title="Declined" description="In the last 30 days. The person can ask again a week after a decline.">
-          <ul className={cardClass}>
+          <ul>
             {declined.data.map((request) => (
               <li
                 key={`${request.companyId}:${request.userId}`}

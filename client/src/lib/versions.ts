@@ -94,9 +94,6 @@ export const versionsApi = {
   remove: (companyId: string, occupationId: string) => request<{ ok: true; title: string }>(`${base(companyId)}/${occupationId}`, { method: 'DELETE' }),
 };
 
-/** The tools a version runs for a skill, by name. */
-export const runTools = (skill: VersionSkill): string[] => skill.tools.filter((tool) => tool.runs).map((tool) => tool.name);
-
 /** How a version differs, in a few words: "2 skills added · 1 left out". Empty when it does not. */
 export function versionDifference(version: { added: number; leftOut: number }): string {
   return [version.added > 0 ? `${version.added} ${version.added === 1 ? 'skill' : 'skills'} added` : null, version.leftOut > 0 ? `${version.leftOut} left out` : null]

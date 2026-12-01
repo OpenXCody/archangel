@@ -18,7 +18,6 @@ import {
   ErrorNote,
   LoadError,
   RowsSkeleton,
-  cardClass,
   fieldClass,
   outlineButtonClass,
   rowClass,
@@ -27,7 +26,7 @@ import {
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { SkillHeldToggle } from '../account/SkillStatusButton';
 import { PageSection } from '../layout/Page';
-import { SkillGroupBox, SkillGroups } from '../path/SkillGroupBox';
+import { SkillGroupBox, SkillGroupBoxes } from '../path/SkillGroupBox';
 import { shareOf, type SkillMarks } from '../path/model';
 import { useTaxonomy } from '../../lib/queries';
 import { publicKeys } from '../../lib/queryKeys';
@@ -127,7 +126,7 @@ function MySkillGroups({ skills, taxonomy, marks }: { skills: MySkill[]; taxonom
       {domains.map((domain) => (
         <section key={domain.slug} aria-label={domain.name} data-my-domain={domain.slug} className="mb-6 break-inside-avoid">
           <h3 className="mb-1 text-[11px] font-medium uppercase tracking-[0.08em] text-text-2">{domain.name}</h3>
-          <SkillGroups
+          <SkillGroupBoxes
             groups={domain.groups.map((each) => each.group)}
             marks={marks}
             shareOfGroup={(group) => shareOf(wholeOf.get(group.slug) ?? group.skills, marks)}
@@ -168,7 +167,7 @@ function SuggestedSkills({ mySkills, onMark }: { mySkills: MySkill[]; onMark: (s
   return (
     <div className="mt-8" data-suggested-skills>
       <h3 className="mb-2 text-sm font-medium text-text-2">Suggested</h3>
-      <ul className={cn(cardClass, suggested.isPlaceholderData && 'opacity-60')}>
+      <ul className={cn(suggested.isPlaceholderData && 'opacity-60')}>
         {shown.map((skill) => (
           <li key={skill.id} className={cn(rowClass, 'flex items-center gap-1 py-0.5')}>
             <SkillHeldToggle value={statusOf.get(skill.id) ?? 'none'} label={skill.name} onChange={(mark) => onMark(skill.id, skill.name, mark)} className="-ml-3" />
@@ -270,7 +269,7 @@ function SkillSearch({ mySkills, onAdd, disabled }: SkillSearchProps) {
       </div>
 
       {showResults && (
-        <div className={cn(cardClass, 'mt-2')} aria-live="polite">
+        <div className="mt-2" aria-live="polite">
           {results.isPending ? (
             <p className="flex items-center gap-2 py-3 text-sm text-text-2">
               <Loader2 className="h-4 w-4 animate-spin" />

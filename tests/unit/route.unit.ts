@@ -129,7 +129,6 @@ test("a career's page and its trees hold no way to sign in", () => {
     'client/src/components/entity/OccupationDetailView.tsx',
     'client/src/components/entity/CareerVersionView.tsx',
     'client/src/components/route/SkillGroups.tsx',
-    'client/src/components/route/SkillPreview.tsx',
     'client/src/components/route/CareerLadder.tsx',
     'client/src/components/reach/CivilianReach.tsx',
     'client/src/components/layout/Tree.tsx',

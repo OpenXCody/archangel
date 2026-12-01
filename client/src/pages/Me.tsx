@@ -12,7 +12,6 @@ import {
   ErrorNote,
   RowsSkeleton,
   busyButtonClass,
-  cardClass,
   outlineButtonClass,
   rowClass,
 } from '../components/account/parts';
@@ -127,7 +126,7 @@ function Starter({ onStart }: { onStart: () => void }) {
           <h3 className="mb-1 text-sm font-medium text-text-2">Careers to aim for</h3>
         )}
         {careers.length > 0 && (
-          <ul className={cardClass}>
+          <ul>
             {careers.map((career) => {
               const busy = addGoal.isPending && addGoal.variables === career.id;
               const count = (career.levels ?? []).reduce((sum, level) => sum + level.count, 0);

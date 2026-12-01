@@ -7,7 +7,7 @@ import { REVIEW_PAGE, distance, useDecideReview, useReviewQueue, type ReviewCand
 import { cityState } from '../../lib/places';
 import { onGroupArrowKeys } from '../../lib/roving';
 import { shownIndustry } from '@shared/industry';
-import { CardNote, Dot, ErrorNote, LoadError, RowsSkeleton, busyButtonClass, cardClass, outlineButtonClass } from '../account/parts';
+import { CardNote, Dot, ErrorNote, LoadError, RowsSkeleton, busyButtonClass, outlineButtonClass } from '../account/parts';
 import Panel from './Panel';
 import { useAdminNotice } from './AdminNotice';
 
@@ -90,7 +90,7 @@ function MatchRow({ item, next }: { item: ReviewItem; next: ReviewItem | undefin
   };
 
   return (
-    <li className={cardClass} data-match={item.id} data-match-record={recordName}>
+    <li data-match={item.id} data-match-record={recordName}>
       <p className="break-words text-xs text-text-3" data-match-reason>
         {item.sourceName}
         <Dot />

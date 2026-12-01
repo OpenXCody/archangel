@@ -15,15 +15,13 @@ interface Group {
   skills: PlacedSkill[];
 }
 
-/** What a person has open in the tree: skill groups by key, skills' cards by skill, and a version's left-out skills. */
+/** What a person has open: the parts of the Atlas by key, and a version's left-out skills. */
 interface Opened {
   groups: Record<string, boolean>;
-  cards: Record<string, boolean>;
   leftOut: boolean;
 }
 
-const CLOSED: Opened = { groups: {}, cards: {}, leftOut: false };
-
+const CLOSED: Opened = { groups: {}, leftOut: false };
 
 interface SkillGroupsProps {
   /** The path's skills, in the route's order (the server's `routeOf`): never reordered here. */
@@ -45,33 +43,28 @@ interface SkillGroupsProps {
 }
 
 /**
- * A career's skills (`#skills`), drawn as the same connector tree as where it
- * leads (`Tree`, `components/layout/Tree.tsx`): the heading, with a seeker's
- * count beside it once they hold a skill ("2 of 24 held"; never "0 of") and
- * "Open all" at its right, then one frame holding the tree. Nothing else:
- * no sentence, and nothing that asks anyone to sign in.
+ * A career's skills (`#skills`), on a career's page, a company's version and
+ * a job's page: one card, its heading with the count beside it ("Skills ·
+ * 24"; a seeker's "2 of 24 held" once they hold one, never "0 of") and, where
+ * there is more than one part, "Collapse all" / "Expand all" at its right.
+ * Nothing else: no sentence, and nothing that asks anyone to sign in.
  *
- * The root is the career, said as what hangs off it ("24 skills": the page's
- * heading has its name). An elbow runs to each skill group, in the order the
- * route first reaches it, each one row: the group's name and its size
- * straight after it ("Shop basics · 2 skills"; "1 of 2 held" for a seeker
- * who holds some of it).
+ * Under it the parts of the Atlas the path reaches (`atlasSections`:
+ * Fundamentals, then each field in the wheel's order), each a branch: its
+ * name with a short bar at its left (bright while open) and how many skills
+ * it holds ("1 of 4" for a seeker who holds some of it). Its skills hang off
+ * one trunk by rounded elbows, in the route's order, each a link to the
+ * skill's page with the seeker's mark after its name and its second line (a
+ * company's tools, "Added", "In this posting"). Every part arrives open;
+ * going Back to the page returns it as it was left (`useKept`).
  *
- * A group is a node that opens its own branch: its skills, in the route's
- * order, each on an elbow off the group's own spine, straight under the group
- * and indented, at every width, the groups after it following straight after
- * its last skill. A skill is a node that opens its card under itself
- * (`SkillPreview`), the skill's line running into the card. Opening one
- * closes no other, so nothing a person presses moves from under their finger;
- * a card closes with its group. Every group arrives open and every card closed,
- * for everyone; going Back to the page returns it as it was left (`useKept`).
+ * On a job whose posting names skills, the posting's own skills come first,
+ * and the career's whole list is one press away at the foot of the card.
  *
  * A company's version that leaves skills of the standard out ends in one more
- * node off the root, "Left out of the standard", which opens their names as
- * its card.
+ * branch, "Left out of the standard", which opens their names.
  *
- * A seeker's held skills carry the product's mark on their node in place of
- * the ring; nothing else about them changes. No skill is called next or then.
+ * No skill is called next or then.
  */
 export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named }: SkillGroupsProps) {
   const headingId = useId();

@@ -7,7 +7,7 @@ import type { JobDetail as JobDetailData } from '../../lib/jobs';
 import { useUpdateJob } from '../../lib/jobs';
 import { useApplicantList, useDeleteJob, useExtendJob } from '../../lib/employerJobs';
 import { DAY_MS, formatDay } from '../../lib/dates';
-import { CardNote, ErrorNote, Field, LoadError, RowsSkeleton, busyButtonClass, cardClass, fieldClass, outlineButtonClass } from '../account/parts';
+import { CardNote, ErrorNote, Field, LoadError, RowsSkeleton, busyButtonClass, fieldClass, outlineButtonClass } from '../account/parts';
 import ConfirmDialog from '../layout/ConfirmDialog';
 import { DetailSection, detailActionClass } from '../layout/Page';
 import ApplicantList from './ApplicantList';
@@ -81,7 +81,7 @@ function JobStatusControl({ job, applicantCount }: { job: JobDetailData; applica
   };
 
   return (
-    <div className={cardClass}>
+    <div>
       <p className="text-sm text-text-1" data-job-state={closed ? 'closed' : job.isOpen ? 'open' : 'expired'}>
         {closed ? 'Closed' : job.isOpen ? 'Open' : 'Expired'}
         <span className="font-normal text-text-2">

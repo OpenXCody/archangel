@@ -3,15 +3,13 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from '@/components/ui/icons';
 import { cn, focusRing, labelClass } from '@/lib/utils';
 import { useMediaQuery } from '../../lib/media';
-import { SkillMark } from '../account/SkillStatusButton';
 import { OpenChevron } from './Panel';
 
 /*
  * The connector tree: one thing (the root) and what hangs off it, drawn as
- * nodes joined by hairlines. A career's skills (`SkillGroups`: the career,
- * its skill groups, each group's skills), a career's ladder (`CareerLadder`:
- * where people come to it from, where it leads) and a military career's
- * civilian careers within reach (`CivilianReach`) are each one.
+ * nodes joined by hairlines. A career's ladder (`CareerLadder`: where people
+ * come to it from, where it leads) and a military career's civilian careers
+ * within reach (`CivilianReach`) are each one.
  *
  * The rule: everything in a tree is a node on a line, or inside a node's own
  * card that the node's line runs into. Nothing stands loose, no stretch of
@@ -22,28 +20,24 @@ import { OpenChevron } from './Panel';
  * The grammar, the same at every level:
  * - The root is the page's own record, so it never says the record's name
  *   again: it is the one larger filled dot and what hangs off it, as a count
- *   ("23 skills", "22 careers") or, on a ladder, "This career".
+ *   ("22 careers") or, on a ladder, the career's own name among the careers
+ *   beside it.
  * - A branch is a spine (an upright hairline) with an elbow out to each of
  *   its nodes. The parent's own line meets the spine; every line is whole and
  *   ends on a node, on the spine, or on the edge of a card.
  * - A node is one row, the same height everywhere (44px for a name of one
  *   line), running to the frame's right edge: its mark, its name with its
- *   figure straight after it in meta ink ("Measuring · 4 skills"), and at
- *   the row's right end what it does: a chevron pointing
- *   right goes to another page (`TreeLink`), one pointing down opens
- *   something here (`TreeToggle`), up while it is open. A node that only
- *   names what hangs off it (a ladder's "Comes from" down a phone) is
- *   `TreeHeading`: the mark and the words in small capitals, nothing to
- *   press. A second line under the name is for what is particular to one
- *   node (the makes a company runs on a skill), never for a figure every
- *   node has.
+ *   figure straight after it in meta ink ("Shipfitter · 13 of 18 skills"),
+ *   and at the row's right end what it does: a chevron pointing right goes
+ *   to another page (`TreeLink`), one pointing down opens something here
+ *   (`TreeToggle`), up while it is open. A node that only names what hangs
+ *   off it (a ladder's "Comes from" down a phone) is `TreeHeading`: the mark
+ *   and the words in small capitals, nothing to press.
  * - Open and closed are told apart by the mark, the ink and the chevron
  *   together: a closed node is a quiet ring and its name at body weight; an
  *   open one is the same ring in full ink, heavier, its name heavier, its
  *   chevron turned, and its line running on down into what it opened. Fill
- *   is never a node's state: a filled mark is the root, or a skill a seeker
- *   holds (the product's filled check, open or closed; one being learned the
- *   half mark), so an open skill is never taken for a held one.
+ *   is never a node's state: the one filled mark is the root.
  * - Opening a node closes no other: nothing a person presses moves from
  *   under their finger.
  * - What a node opens stands straight under it, at every width, and its
@@ -52,9 +46,9 @@ import { OpenChevron } from './Panel';
  *   its elbows down the left, or a card (`TreeCard`), a hairline frame hung
  *   from the node, its line running down from under the mark into the card's
  *   top edge. A card spans its row and keeps its words at a reading measure.
- *   It holds what the node is (a skill's level, what it is, how it is
- *   learned) and the way to its page as a link; names in it are one quiet run
- *   of words (`TreeCardNames`), never more nodes.
+ *   It holds what the node is (the skills a civilian career asks that the
+ *   military path does not) and the way to its page as a link; names in it
+ *   are one quiet run of words (`TreeCardNames`), never more nodes.
  *
  * The root's own branch stands across from `across` (the root on the left,
  * its branch in the next column, the lines running right; a branch on the
@@ -118,15 +112,14 @@ export function Tree({ across, shape, before = false, after = false, className, 
   );
 }
 
-/** What a node's mark is: the root's filled dot, a node's ring (quiet while it is closed, in full ink while it is open), or a seeker's mark on a skill. */
-export type TreeMark = 'root' | 'node' | 'held' | 'learning';
+/** What a node's mark is: the root's filled dot, or a node's ring (quiet while it is closed, in full ink while it is open). */
+type TreeMark = 'root' | 'node';
 
 /** A node's mark, in a box the width of every mark so the names line up and the lines meet each one at its edge. */
 function TreeMarker({ mark }: { mark: TreeMark }) {
   return (
     <span className="tree-mark" aria-hidden="true" data-mark={mark}>
-      {/* A seeker's mark, a little larger than a ring so its check reads and it is never taken for an open node's dot. */}
-      {mark === 'held' || mark === 'learning' ? <SkillMark status={mark} className="h-3.5 w-3.5" /> : <span className="tree-dot" />}
+      <span className="tree-dot" />
     </span>
   );
 }
@@ -258,8 +251,8 @@ export function TreeItem({ node, open = false, children, ...rest }: TreeItemProp
  */
 const rowClass = 'tree-row flex w-full min-w-0 items-start gap-2.5 px-2 py-3 text-left';
 
-/** The name with its figure straight after it, and, for what is particular to this node, a second line. */
-function Words({ title, figure, meta }: { title: ReactNode; figure?: ReactNode; meta?: ReactNode }) {
+/** The name with its figure straight after it. */
+function Words({ title, figure }: { title: ReactNode; figure?: ReactNode }) {
   return (
     <span className="min-w-0 flex-1">
       <span className="block break-words text-sm leading-5 text-text-1">
@@ -272,7 +265,6 @@ function Words({ title, figure, meta }: { title: ReactNode; figure?: ReactNode; 
           </span>
         )}
       </span>
-      {meta && <span className="block break-words text-xs font-normal leading-[18px] text-text-3">{meta}</span>}
     </span>
   );
 }
@@ -283,18 +275,11 @@ function End({ children }: { children: ReactNode }) {
 }
 
 /** A node that goes to another page: a chevron pointing right. */
-export function TreeLink({
-  to,
-  mark = 'node',
-  meta,
-  figure,
-  children,
-  ...rest
-}: { to: string; mark?: TreeMark; meta?: ReactNode; figure?: ReactNode; children: ReactNode } & Record<`data-${string}`, string | undefined>) {
+export function TreeLink({ to, figure, children, ...rest }: { to: string; figure?: ReactNode; children: ReactNode } & Record<`data-${string}`, string | undefined>) {
   return (
     <Link to={to} className={cn(rowClass, 'group')} {...rest}>
-      <TreeMarker mark={mark} />
-      <Words title={children} figure={figure} meta={meta} />
+      <TreeMarker mark="node" />
+      <Words title={children} figure={figure} />
       <End>
         <ChevronRight aria-hidden="true" className="h-4 w-4 text-text-3 group-hover:text-text-1" />
       </End>
@@ -303,30 +288,24 @@ export function TreeLink({
 }
 
 interface TreeToggleProps {
-  mark?: TreeMark;
   title: ReactNode;
-  /** A second line under the name, for what is particular to this node (a company's tools on a skill). */
-  meta?: ReactNode;
-  /** Its figure, straight after its name in meta ink ("10 skills", "1 of 2 held"). */
+  /** Its figure, straight after its name in meta ink ("11 of 14 skills"). */
   figure?: ReactNode;
   open: boolean;
   onToggle: () => void;
   /** The id of what it opens. */
   controls: string;
-  /** Words a screen reader hears after the name (", held"). */
-  said?: string;
   /** The heading level it is, when its name heads what it opens. */
   as?: 'h3' | 'h4';
 }
 
 /** A node that opens something here (its branch, or what it is): a button with the chevron that points down, up while open. */
-export function TreeToggle({ mark = 'node', title, meta, figure, open, onToggle, controls, said, as: Heading, ...rest }: TreeToggleProps & Record<`data-${string}`, string | undefined>) {
+export function TreeToggle({ title, figure, open, onToggle, controls, as: Heading, ...rest }: TreeToggleProps & Record<`data-${string}`, string | undefined>) {
   const button = (
     // It names what it opens only while that is there to name.
     <button type="button" aria-expanded={open} aria-controls={open ? controls : undefined} onClick={onToggle} className={rowClass} {...rest}>
-      <TreeMarker mark={mark} />
-      <Words title={title} figure={figure} meta={meta} />
-      {said && <span className="sr-only">{said}</span>}
+      <TreeMarker mark="node" />
+      <Words title={title} figure={figure} />
       <End>
         <OpenChevron open={open} />
       </End>
@@ -355,30 +334,14 @@ export function TreeHeading({ children, as: Heading = 'h3' }: { children: ReactN
  * What a node is, opened straight under it as its card: a hairline frame with
  * an 8px corner, hung from the node, the node's line running down from under
  * its mark into the card's top edge. It spans its row; its words keep a
- * reading measure, and where the card is wide enough two parts of it stand
- * side by side (`TreeCardColumns`). It holds what the node is and the way to
- * its page (`TreeCardLink`); names in it are one quiet run of words
- * (`TreeCardNames`), never more nodes.
+ * reading measure. It holds what the node is and the way to its page
+ * (`TreeCardLink`); names in it are one quiet run of words (`TreeCardNames`),
+ * never more nodes.
  */
 export function TreeCard({ id, children, ...rest }: { id: string; children: ReactNode; 'aria-label': string } & Record<`data-${string}`, string | undefined>) {
   return (
     <div id={id} role="region" className="tree-card" {...rest}>
       <div className="tree-card-body">{children}</div>
-    </div>
-  );
-}
-
-/** Two parts of a card side by side where it is wide enough (what a skill is, how it is learned); one under the other where it is not. */
-export function TreeCardColumns({ children }: { children: ReactNode }) {
-  return <div className="tree-card-columns">{children}</div>;
-}
-
-/** One part of a card, under its label in small capitals where the node's own name does not already say what it is. */
-export function TreeCardPart({ label, children, ...rest }: { label?: string; children: ReactNode } & Record<`data-${string}`, string | undefined>) {
-  return (
-    <div className="tree-card-part" {...rest}>
-      {label && <h4 className={labelClass}>{label}</h4>}
-      <div className={cn('text-sm leading-relaxed text-text-2', label && 'mt-1')}>{children}</div>
     </div>
   );
 }
@@ -390,16 +353,19 @@ export function TreeCardPart({ label, children, ...rest }: { label?: string; chi
  */
 export function TreeCardNames({ label, names, ...rest }: { label?: string; names: readonly { id: string; name: string }[] } & Record<`data-${string}`, string | undefined>) {
   return (
-    <TreeCardPart label={label} {...rest}>
-      <p>
-        {names.map((item, at) => (
-          <span key={item.id} data-name="">
-            {item.name}
-            {at < names.length - 1 ? ', ' : '.'}
-          </span>
-        ))}
-      </p>
-    </TreeCardPart>
+    <div className="tree-card-part" {...rest}>
+      {label && <h4 className={labelClass}>{label}</h4>}
+      <div className={cn('text-sm leading-relaxed text-text-2', label && 'mt-1')}>
+        <p>
+          {names.map((item, at) => (
+            <span key={item.id} data-name="">
+              {item.name}
+              {at < names.length - 1 ? ', ' : '.'}
+            </span>
+          ))}
+        </p>
+      </div>
+    </div>
   );
 }
 

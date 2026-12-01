@@ -123,7 +123,7 @@ function View({ view }: { view: Exclude<ExploreView, 'atlas'> }) {
 function AtlasView() {
   useTaxonomy();
   return (
-    <div className="flex h-[calc(100dvh-57px)] flex-col overflow-hidden" data-atlas-page>
+    <div className="flex h-[calc(100dvh-var(--header-height))] flex-col overflow-hidden" data-atlas-page>
       {/* In the page's width, where the tab row stands on Explore's other views. */}
       <div className={cn(pageWidthClass, '[@media(max-height:519px)]:hidden')}>
         <ExploreNav active="atlas" />

@@ -35,17 +35,3 @@ export function formatDayCapital(iso: string): string {
   return day.charAt(0).toUpperCase() + day.slice(1);
 }
 
-/**
- * How long ago, for the list of open jobs alone: "today", "yesterday",
- * "5 days ago", then "on Nov 16, 2026" once it is a month old (always with
- * the year).
- */
-export function formatAgo(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const days = daysSince(date);
-  if (days <= 0) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days < 30) return `${days} days ago`;
-  return `on ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
-}

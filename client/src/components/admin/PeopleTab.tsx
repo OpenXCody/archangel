@@ -27,7 +27,6 @@ import {
   LoadError,
   RowsSkeleton,
   busyButtonClass,
-  cardClass,
   fieldClass,
   outlineButtonClass,
   rowClass,
@@ -125,7 +124,7 @@ export default function PeopleTab({ me }: { me: AccountUser }) {
         <CardNote>{q || role ? 'No match.' : 'None yet.'}</CardNote>
       ) : (
         <>
-          <ul className={cn(cardClass, people.isPlaceholderData && 'opacity-60')} aria-busy={people.isPlaceholderData}>
+          <ul className={cn(people.isPlaceholderData && 'opacity-60')} aria-busy={people.isPlaceholderData}>
             {rows.map((person) => (
               <PersonRow
                 key={person.id}

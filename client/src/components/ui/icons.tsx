@@ -42,7 +42,6 @@ function make(name: string, body: ReactNode, weight = 2) {
 const dot = (x: number, y: number, s = 3) => <rect x={x} y={y} width={s} height={s} fill="currentColor" stroke="none" />;
 
 export const ChevronRight = make('ChevronRight', <path d="M9 5l7 7-7 7" />, 2.75);
-export const ChevronLeft = make('ChevronLeft', <path d="M15 5l-7 7 7 7" />, 2.75);
 export const ChevronDown = make('ChevronDown', <path d="M5 9l7 7 7-7" />, 2.75);
 export const ChevronUp = make('ChevronUp', <path d="M5 15l7-7 7 7" />, 2.75);
 export const ArrowLeft = make('ArrowLeft', <><path d="M20 12H5" /><path d="M11 6l-6 6 6 6" /></>, 2.5);
@@ -54,8 +53,6 @@ export const Check = make('Check', <path d="M4.5 12.5l5 5L19.5 7" />);
 export const Search = make('Search', <><path d="M7.5 3.5h5l4 4v5l-4 4h-5l-4-4v-5z" /><path d="M16 16l4.5 4.5" /></>);
 /** Filters: three lines, each shorter than the last. */
 export const Filter = make('Filter', <path d="M3 6h18M6.5 12h11M10 18h4" />);
-export const SlidersHorizontal = Filter;
-export const ListFilter = Filter;
 export const MapPin = make('MapPin', <><path d="M12 21.5l-6.5-8V7.5l3-4h7l3 4v6z" />{dot(10.5, 8.5)}</>);
 export const Map = make('Map', <><path d="M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5z" /><path d="M9 3.5v14.5M15 6v14.5" /></>);
 export const ExternalLink = make('ExternalLink', <><path d="M13.5 4H20v6.5" /><path d="M20 4l-9 9" /><path d="M17 14v6H4V7h6" /></>);

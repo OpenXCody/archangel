@@ -14,7 +14,6 @@ import {
   LoadError,
   RowsSkeleton,
   busyButtonClass,
-  cardClass,
   outlineButtonClass,
   rowClass,
 } from '../account/parts';
@@ -46,7 +45,7 @@ export default function ApplicationsSection({ email }: { email: string }) {
       ) : applications.isError ? (
         <LoadError error={applications.error} onRetry={() => void applications.refetch()} retrying={applications.isFetching} />
       ) : (
-        <ul className={cardClass}>
+        <ul>
           {listed.map((application) => (
             <ApplicationRow key={application.id} application={application} email={email} />
           ))}
