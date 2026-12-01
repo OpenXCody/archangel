@@ -1,0 +1,223 @@
+{
+  "brief": "textron-divisions",
+  "retrieved": "2026-12-01",
+  "source": {
+    "name": "Textron's stored factories with no industry code, which took the company's hand tags (aircraft, military), read one by one against current sources",
+    "publisher": "Archangel research, 2026-12-01",
+    "url": "https://www.textron.com/",
+    "licence": "Facts read from company, economic development and press pages. Points from the Census Bureau's geocoder, or the stored row the plant fills (its EPA registry point) where the geocoder finds no match; each plant's coordinatesFrom says which."
+  },
+  "notes": "WHAT THIS FILE IS. Production held 74 factories under Textron, all but four with no NAICS code, so each took the company's hand tags in data/tags/companies.json (aircraft, military): a golf-car plant, a shipyard and a deicer plant read as Aircraft. This file writes the four still-working sites whose product is clear from current sources, each naming the stored row it is (sameAs), with the six-digit code their tags follow: Textron Specialized Vehicles at Augusta, GA (E-Z-GO golf cars and utility vehicles, 336999), Textron Systems' New Orleans shipyard (the Navy's Ship-to-Shore Connector landing craft, 336611), Textron GSE's Premier deicer plant at Marinette, WI (truck-mounted aircraft deicers, 336211), and Arctic Cat's plant at Thief River Falls, MN, which is no longer Textron's: Textron sold its powersports business to a group led by Brad Darling in April 2025 and production restarted under Arctic Cat in August 2025, so the plant is filed under the stored company Arctic Cat (336999). Textron agreed in November 2026 to sell Kautex and Textron Specialized Vehicles to Kingswood Capital, closing expected in 2027: until then the Augusta plant stays Textron's. The rest of Textron's rows are long-gone divisions, sold businesses or not factories; they are listed under alreadyListed and notFactories for the owner and nothing is deleted.",
+  "companies": [
+    {
+      "name": "Textron",
+      "alsoKnownAs": [
+        "Textron Inc."
+      ],
+      "sources": [],
+      "plants": [
+        {
+          "name": "Textron Specialized Vehicles Augusta",
+          "city": "Augusta",
+          "state": "GA",
+          "address": "1451 Marvin Griffin Rd",
+          "zip": "30906",
+          "latitude": 33.3956,
+          "longitude": -81.98777,
+          "subsector": "Transportation Equipment Manufacturing",
+          "naics": "336999",
+          "products": "E-Z-GO golf cars, Cushman utility vehicles and personal transportation vehicles",
+          "employees": null,
+          "opened": null,
+          "status": "operating",
+          "sameAs": "E-Z-GO DIV TEXTRON INC",
+          "sources": [
+            "https://augustamagazine.com/2024/04/23/golf-cart-godfathers/",
+            "https://www.assemblymag.com/articles/93251-textron-plans-major-expansion-of-georgia-assembly-plant",
+            "https://www.plasticstoday.com/automotive-mobility/textron-sells-industrial-unit-for-1-2-billion",
+            "https://geocoding.geo.census.gov/geocoder/locations/address?street=1451+Marvin+Griffin+Rd&city=Augusta&state=GA&zip=30906&benchmark=Public_AR_Current&format=json"
+          ],
+          "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 1451 MARVIN GRIFFIN RD, AUGUSTA, GA, 30906",
+          "note": "E-Z-GO's plant on Marvin Griffin Road, run by Textron Specialized Vehicles; more than 1,000 people build golf cars and utility vehicles there (Augusta Magazine, 2024). Stored twice at one point: E-Z-GO DIV TEXTRON INC (7ddf7b88) and TEXTRON SPECIALIZED VEHICLES (ba343f55), both under Textron, 125 m from the Census point. This file writes the first; the second is the same factory and waits for a merge in Admin Tools. Textron agreed in November 2026 to sell Textron Specialized Vehicles with Kautex to Kingswood Capital; the sale had not closed."
+        },
+        {
+          "name": "Textron Systems New Orleans Shipyard",
+          "city": "New Orleans",
+          "state": "LA",
+          "address": "19401 Chef Menteur Hwy",
+          "zip": "70129",
+          "latitude": 30.07599,
+          "longitude": -89.85963,
+          "subsector": "Transportation Equipment Manufacturing",
+          "naics": "336611",
+          "products": "Ship-to-Shore Connector air-cushion landing craft for the U.S. Navy",
+          "employees": null,
+          "opened": null,
+          "status": "operating",
+          "sameAs": "TEXTRON INC - TEXTRON MARINE AND LAND SYSTEMS",
+          "sources": [
+            "https://www.opportunitylouisiana.gov/news/textron-systems-expands-louisiana-operations-with-multi-site-investment",
+            "https://www.textronsystems.com/sites/default/files/_documents/TS_Shipyard%20Manufacturing_Facility%20Sheet_Sea_WEB_V1.pdf",
+            "https://geocoding.geo.census.gov/geocoder/locations/address?street=19401+Chef+Menteur+Hwy&city=New+Orleans&state=LA&zip=70129&benchmark=Public_AR_Current&format=json"
+          ],
+          "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 19401 CHEF MENTEUR HWY, NEW ORLEANS, LA, 70129",
+          "note": "Louisiana Economic Development (April 2026): the shipyard at 19401 Chef Menteur Hwy is where Textron designs and manufactures the Ship-to-Shore Connector for the U.S. Navy, and the project expands employment there. Our row stands 352 m from the Census point (a large waterfront site). Textron Systems' two Slidell rows (252 Stone Rd, 2585 Front St) are left: the same release puts engineering and development for armored vehicles on Stone Road, and no source read here says what either address builds today."
+        },
+        {
+          "name": "Textron GSE Premier Marinette",
+          "city": "Marinette",
+          "state": "WI",
+          "address": "2312 Sherman St",
+          "zip": "54143",
+          "latitude": 45.09418,
+          "longitude": -87.63674,
+          "subsector": "Transportation Equipment Manufacturing",
+          "naics": "336211",
+          "products": "Premier aircraft deicers, built on truck chassis",
+          "employees": null,
+          "opened": null,
+          "status": "operating",
+          "sameAs": "TEXTRON GSE - PREMIER",
+          "sources": [
+            "https://www.aviationpros.com/gse/article/12202617/textron-acquires-premier-engineering-manufacturing",
+            "https://textrongse.com/products/deicers",
+            "https://geocoding.geo.census.gov/geocoder/locations/address?street=2312+Sherman+St&city=Marinette&state=WI&zip=54143&benchmark=Public_AR_Current&format=json"
+          ],
+          "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 2312 SHERMAN ST, MARINETTE, WI, 54143",
+          "note": "Textron Specialized Vehicles bought Premier Engineering & Manufacturing of Marinette in 2016 and kept its plant there; Textron GSE names Marinette among the sites its ground support equipment is built at, and sells Premier deicers today. Deicers are bodies mounted on purchased truck chassis, hence 336211. Our row is 97 m from the Census point."
+        }
+      ]
+    },
+    {
+      "name": "Arctic Cat",
+      "sources": [
+        "https://www.startribune.com/arctic-cat-new-snowmobile-line-rehiring-workers/601348318",
+        "https://www.valleynewslive.com/2025/04/24/thief-river-falls-based-arctic-cat-sold/"
+      ],
+      "plants": [
+        {
+          "name": "Arctic Cat Thief River Falls",
+          "city": "Thief River Falls",
+          "state": "MN",
+          "address": "601 Brooks Ave S",
+          "zip": "56701",
+          "latitude": 48.1132,
+          "longitude": -96.19228,
+          "subsector": "Transportation Equipment Manufacturing",
+          "naics": "336999",
+          "products": "Snowmobiles, ATVs and side-by-side vehicles",
+          "employees": null,
+          "opened": null,
+          "status": "operating",
+          "sameAs": "ARCTIC CAT INC",
+          "sources": [
+            "https://www.arcticcat.com/about-arctic-cat/news/arctic-cat-restores-jobs-minnesota",
+            "https://www.yahoo.com/news/articles/arctic-cats-thief-river-falls-143300786.html",
+            "https://www.valleynewslive.com/2025/04/24/thief-river-falls-based-arctic-cat-sold/",
+            "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110054843675"
+          ],
+          "coordinatesFrom": "the stored row it fills (\"ARCTIC CAT INC\", the EPA registry's facility 110054843675); the Census geocoder finds no match for 601 Brooks Ave S",
+          "note": "Arctic Cat's plant in Thief River Falls. Textron (through Textron Specialized Vehicles, owner since 2017) suspended production there in December 2024 and sold the powersports business in April 2025 to a group led by former Arctic Cat executive Brad Darling; vehicle production restarted at Thief River Falls in August 2025, beginning with the snowmobile line. Our row ARCTIC CAT INC was still filed under Textron; it moves to the stored company Arctic Cat (which holds the St. Cloud engine plant)."
+        }
+      ]
+    }
+  ],
+  "unplaced": [],
+  "alreadyListed": [
+    {
+      "name": "TEXTRON SPECIALIZED VEHICLES",
+      "city": "Augusta",
+      "state": "GA",
+      "why": "The same factory as E-Z-GO DIV TEXTRON INC (same address and point); to be merged into Textron Specialized Vehicles Augusta in Admin Tools."
+    },
+    {
+      "name": "GREENLEE TEXTRON INC / GREENLEE TEXTRON (Rockford, IL; Genoa, IL; Vista, CA; Fairmont, MN; Louisville, KY)",
+      "why": "Greenlee was sold by Textron to Emerson in 2018; these rows are not Textron's. Rockford is listed twice at 2136 12th St. Whether each still makes anything was not settled here."
+    },
+    {
+      "name": "KAUTEX TEXTRON",
+      "city": "Wilmington",
+      "state": "OH",
+      "why": "No current source places a Kautex plant at 474 S Nelson Ave; left for a source."
+    },
+    {
+      "name": "FUEL SYS TEXTRON (Harvard, IL; Holland, MI)",
+      "why": "Textron's former fuel systems sites; no current source found."
+    },
+    {
+      "name": "TEXTRON MARINE & LAND SYSTEMS / TEXTRON MARINE & LAND SYSTEMS INC",
+      "city": "Slidell",
+      "state": "LA",
+      "why": "Textron Systems is in Slidell (Stone Road: armored vehicle engineering and development, April 2026), but no source says what either stored address builds today."
+    }
+  ],
+  "notFactories": [
+    {
+      "name": "ARCTIC CAT/TEXTRON TRAINING CENTER-SHOP RO WATER COOLER",
+      "city": "Thief River Falls",
+      "state": "MN",
+      "why": "A training center's water-treatment permit, not a factory."
+    },
+    {
+      "name": "ARCTIC CAT DIVISION TEXTRON INC",
+      "city": "Bucyrus",
+      "state": "OH",
+      "why": "Arctic Cat's distribution center in the Crossroads Industrial Park (Crawford County Now); a warehouse."
+    }
+  ],
+  "closedNote": "Rows still under Textron that look closed or sold, from the divisions' names and what is generally known of them; not checked source by source in this pass, and nothing is loaded or deleted from them. For the owner.",
+  "closed": [
+    {
+      "name": "JACOBSEN TEXTRON / JACOBSEN A TEXTRON CO",
+      "city": "Charlotte",
+      "state": "NC",
+      "why": "Jacobsen left Charlotte in 2017 for Augusta and moved production to Ipswich, England in 2020 (Textron, 27 Aug 2020)."
+    },
+    {
+      "name": "TEXTRON TURF CARE & SPECIALTY PRODUCTS",
+      "city": "Racine",
+      "state": "WI",
+      "why": "Jacobsen's old Racine plant; gone with Jacobsen's moves."
+    },
+    {
+      "name": "SPEIDEL DIV OF TEXTRON",
+      "city": "Providence",
+      "state": "RI",
+      "why": "Speidel watchbands; Textron sold Speidel decades ago."
+    },
+    {
+      "name": "GORHAM CHINA DIV OF TEXTRON",
+      "city": "San Dimas",
+      "state": "CA",
+      "why": "Gorham was sold by Textron in 1989."
+    },
+    {
+      "name": "COLLINS & AIKMAN",
+      "city": "Westland",
+      "state": "MI",
+      "why": "Textron's automotive trim business went to Collins & Aikman in 2001; Collins & Aikman was liquidated in 2007."
+    },
+    {
+      "name": "TALON DIV OF TEXTRON PLT 7",
+      "city": "Meadville",
+      "state": "PA",
+      "why": "Talon zippers; sold by Textron in the 1980s."
+    },
+    {
+      "name": "CAMCAR / TEXTRON FASTENING SYSTEMS / RAYCARL / BRAINARD RIVET / ELCO / TOWNSEND rows (Rockford, IL; Girard, OH; Greensburg, IN; Greenville, MS; Sterling Heights, MI; Braintree, MA; Beaver Falls, PA)",
+      "why": "Textron Fastening Systems was sold in 2006 (Acument Global Technologies); none is Textron's."
+    },
+    {
+      "name": "RANDALL TEXTRON (Blytheville, AR; Vevay, IN; Grenada, MS; Cambridge, OH)",
+      "why": "Randall made automotive trim and bearings for Textron's automotive business, which Textron left in 2001; not Textron's today."
+    },
+    {
+      "name": "MCCORD WINN TEXTRON (Winchester, MA; Derry, NH; Cookeville, TN), NORWOOD PRECISION PRODUCTS TEXTRON (Melvindale, MI), MICROMATIC TEXTRON (Angola, IN), TEXTRON CWC DIVISION and TEXTRON INC (Muskegon, MI)",
+      "why": "Former automotive and industrial divisions, sold or closed long ago."
+    },
+    {
+      "name": "AIRFOIL TEXTRON (Elwood, IN; Fostoria, Lima and Monroe, OH), TEXTRON LYCOMING TURBINE SERVICES (Greer, SC), CADILLAC GAGE DIV OF TEXTRON (Warren, MI), HR TEXTRON (Pacoima and Valencia, CA), BMI-TEXTRON (Lake Park, FL), BABCO TEXTRON (Danvers, MA), DATACOM TEXTRON (Everett, WA), TEXTRON COATING (Los Angeles, CA), ACE INDUSTRIES TEXTRON (Santa Fe Springs, CA), MAAG PUMP SYSTEMS TEXTRON (Charlotte, NC), ARDEL CHERRY TEXTRON (Stanfield, NC), TEXTRON INC WATERBURY FARREL DIV (Cheshire, CT), TEXTRON INC (East Windsor, CT), TEXTRON SPECIALTY MATERIALS (Lowell, MA), TEXTRON TECHNOLOGY CENTER (Dover, NH)",
+      "why": "Divisions sold, closed or merged away (Cadillac Gage's work went to Slidell; HR Textron to Woodward in 2009; Lycoming's turbines to AlliedSignal in 1994; Maag Pump to Dover in 2012); left as they are for the owner."
+    }
+  ]
+}

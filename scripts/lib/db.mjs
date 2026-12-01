@@ -77,9 +77,10 @@ function webSocketStream(address) {
     stream.push(null);
     stream.emit('close');
   };
-  // postgres.js asks these of a TCP socket.
+  // postgres.js asks these of a TCP socket; it ends the connection only when readyState is 'open'.
   stream.setKeepAlive = () => stream;
   stream.setNoDelay = () => stream;
+  Object.defineProperty(stream, 'readyState', { get: () => (ws.readyState === WebSocket.OPEN ? 'open' : 'closed') });
   return stream;
 }
 

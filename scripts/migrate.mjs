@@ -97,7 +97,9 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   // postings waited at, decided by the data (data/employers/places.json): 7 pointed at a factory, 44 left.
   '0106_texas_hubs_4.sql', '0107_posting_places_3.sql',
   // Eighteen factories filed under the state across a river or a line from their town's (found by assign-keys).
-  '0108_factory_states.sql'];
+  '0108_factory_states.sql',
+  // Four Textron factories given their own codes (vehicles, ships), Arctic Cat moved to its own company (data/employers/textron-divisions.json).
+  '0111_textron_divisions.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
