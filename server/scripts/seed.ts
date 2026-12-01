@@ -1,19 +1,34 @@
 import '../loadEnv.js';
+import { sql } from 'drizzle-orm';
 import { assertSafeToWipe } from '../lib/wipeGuard.js';
 import { db } from '../db/index.js';
+import { rowsOf } from '../lib/rows.js';
 import {
   companies,
   factories,
   occupations,
+  occupationLinks,
+  occupationAliases,
   skills,
+  skillAliases,
   factoryOccupations,
   occupationSkills,
 } from '../db/schema.js';
 import { FICTIONAL_COMPANIES, REAL_COMPANIES, MAJOR_COMPANIES, MID_TIER_COMPANIES } from './seed-data/companies.js';
-import { OCCUPATIONS_DATA } from './seed-data/occupations.js';
-import { SKILLS_DATA } from './seed-data/skills.js';
+import { readCatalogue } from './seed-data/catalogue.js';
 import { FACTORY_LOCATIONS, SPECIALIZATION_INDUSTRIES } from './seed-data/factories.js';
-import { OCCUPATION_SKILL_MAPPINGS } from './seed-data/occupationSkills.js';
+
+/** Rows in batches, so no statement carries more parameters than Postgres takes. */
+function chunks<T>(rows: T[], size = 1000): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < rows.length; i += size) out.push(rows.slice(i, i + size));
+  return out;
+}
+
+async function tableExists(name: string): Promise<boolean> {
+  const [row] = rowsOf<{ found: boolean }>(await db.execute(sql`SELECT to_regclass(${`public.${name}`}) IS NOT NULL AS found`));
+  return Boolean(row?.found);
+}
 
 /**
  * The NAICS subsector a sample plant belongs to, from its specialization, so
@@ -96,65 +111,131 @@ async function seed() {
     // Create company lookup map
     const companyMap = new Map(insertedCompanies.map((c, i) => [allCompaniesData[i].name, { id: c.id, industries: allCompaniesData[i].industries }]));
 
-    // Insert occupations
-    console.log('Inserting occupations...');
-    const insertedOccupations = await db.insert(occupations).values(
-      OCCUPATIONS_DATA.map((o) => ({
-        title: o.title,
-        onetCode: o.onetCode,
-        description: o.description,
-      }))
-    ).returning();
-    console.log(`Inserted ${insertedOccupations.length} occupations.\n`);
+    // The catalogue: skills, careers, ladders and paths, read from the curated files
+    // (seed-data/catalogue.ts), so the sample is today's catalogue.
+    const catalogue = readCatalogue();
 
-    // Insert skills
+    // A skill's group is written only where the taxonomy's migration has made it:
+    // a database built from nothing has them; one older than 0042 does not.
+    const storedGroups = (await tableExists('skill_groups'))
+      ? new Set(rowsOf<{ slug: string }>(await db.execute(sql`SELECT slug FROM skill_groups`)).map((row) => row.slug))
+      : new Set<string>();
+
     console.log('Inserting skills...');
-    const insertedSkills = await db.insert(skills).values(
-      SKILLS_DATA.map((s) => ({
-        name: s.name,
-        category: s.category,
-        description: s.description,
-      }))
-    ).returning();
+    const insertedSkills = [];
+    for (const batch of chunks(catalogue.skills)) {
+      insertedSkills.push(
+        ...(await db
+          .insert(skills)
+          .values(
+            batch.map((s) => {
+              const placed = s.groupSlug !== null && storedGroups.has(s.groupSlug);
+              return {
+                name: s.name,
+                category: s.category,
+                description: s.description,
+                howLearned: s.howLearned,
+                tools: s.tools,
+                groupSlug: placed ? s.groupSlug : null,
+                level: placed ? s.level : null,
+                groupPosition: placed ? s.groupPosition : null,
+              };
+            })
+          )
+          .returning({ id: skills.id, name: skills.name }))
+      );
+    }
+    const skillMap = new Map(insertedSkills.map((s) => [s.name, s.id]));
     console.log(`Inserted ${insertedSkills.length} skills.\n`);
 
-    // Create skill and occupation lookup maps
-    const skillMap = new Map(insertedSkills.map((s) => [s.name, s.id]));
+    // Other names of a skill: once each, never another skill's own name.
+    const takenSkillNames = new Set(catalogue.skills.map((s) => s.name.toLowerCase()));
+    const skillAliasValues: Array<{ aliasText: string; canonicalSkillId: string }> = [];
+    for (const s of catalogue.skills) {
+      for (const alias of s.aliases) {
+        const key = alias.toLowerCase();
+        if (takenSkillNames.has(key)) continue;
+        takenSkillNames.add(key);
+        skillAliasValues.push({ aliasText: alias, canonicalSkillId: skillMap.get(s.name)! });
+      }
+    }
+    for (const batch of chunks(skillAliasValues)) await db.insert(skillAliases).values(batch).onConflictDoNothing();
+
+    console.log('Inserting careers...');
+    const insertedOccupations = await db
+      .insert(occupations)
+      .values(
+        catalogue.careers.map((c) => ({
+          title: c.title,
+          description: c.description,
+          homeDomain: c.home,
+          pathStatus: catalogue.paths.has(c.title) ? 'draft' : null,
+        }))
+      )
+      .returning();
     const occupationMap = new Map(insertedOccupations.map((o) => [o.title, o.id]));
+    console.log(`Inserted ${insertedOccupations.length} careers.\n`);
 
-    // Insert occupation-skill relationships
-    console.log('Creating occupation-skill relationships...');
-    const occupationSkillValues: Array<{
-      occupationId: string;
-      skillId: string;
-      importance: 'required' | 'preferred' | 'nice_to_have';
-    }> = [];
+    // The ladder, each career's next rungs in the file's order.
+    const linkValues = catalogue.careers.flatMap((c) =>
+      c.leadsTo
+        .filter((to) => occupationMap.has(to))
+        .map((to, position) => ({ fromOccupationId: occupationMap.get(c.title)!, toOccupationId: occupationMap.get(to)!, position }))
+    );
+    for (const batch of chunks(linkValues)) await db.insert(occupationLinks).values(batch);
 
-    for (const [occupationTitle, skillNames] of Object.entries(OCCUPATION_SKILL_MAPPINGS)) {
-      const occupationId = occupationMap.get(occupationTitle);
+    // Earlier titles folded into a career are its other names: once each, never a career's own title.
+    const takenTitles = new Set(catalogue.careers.map((c) => c.title.toLowerCase()));
+    const careerAliasValues: Array<{ aliasText: string; canonicalOccupationId: string }> = [];
+    for (const c of catalogue.careers) {
+      for (const was of c.was) {
+        const key = was.toLowerCase();
+        if (takenTitles.has(key)) continue;
+        takenTitles.add(key);
+        careerAliasValues.push({ aliasText: was, canonicalOccupationId: occupationMap.get(c.title)! });
+      }
+    }
+    for (const batch of chunks(careerAliasValues)) await db.insert(occupationAliases).values(batch).onConflictDoNothing();
+
+    // Paths. A line's stage is set by the database to its skill's level (migration 0042).
+    console.log('Creating career paths...');
+    const occupationSkillValues: Array<{ occupationId: string; skillId: string }> = [];
+    const unknownSkills = new Set<string>();
+    for (const [title, skillNames] of catalogue.paths) {
+      const occupationId = occupationMap.get(title);
       if (!occupationId) continue;
-
-      skillNames.forEach((skillName, index) => {
+      for (const skillName of new Set(skillNames)) {
         const skillId = skillMap.get(skillName);
-        if (!skillId) return;
-
-        // First 2 skills are required, next 2 preferred, rest nice to have
-        let importance: 'required' | 'preferred' | 'nice_to_have' = 'nice_to_have';
-        if (index < 2) importance = 'required';
-        else if (index < 4) importance = 'preferred';
-
-        occupationSkillValues.push({
-          occupationId,
-          skillId,
-          importance,
-        });
-      });
+        if (skillId) occupationSkillValues.push({ occupationId, skillId });
+        else unknownSkills.add(skillName);
+      }
     }
+    for (const batch of chunks(occupationSkillValues)) await db.insert(occupationSkills).values(batch);
+    if (unknownSkills.size > 0) console.log(`Skipped path lines naming skills the catalogue does not have: ${[...unknownSkills].join(', ')}`);
+    console.log(`Created ${occupationSkillValues.length} path lines.\n`);
 
-    if (occupationSkillValues.length > 0) {
-      await db.insert(occupationSkills).values(occupationSkillValues);
+    // A skill's tools, where the tools' migration (0103) has made them: deleting the
+    // skills above took their links with them.
+    let toolLinks = 0;
+    if (await tableExists('tool_skills')) {
+      const storedTools = new Map(
+        rowsOf<{ id: string; name: string }>(await db.execute(sql`SELECT id, name FROM tools`)).map((row) => [row.name.toLowerCase(), String(row.id)])
+      );
+      const positions = new Map<string, number>();
+      for (const { tool, skills: toolSkillNames } of catalogue.toolSkills) {
+        const toolId = storedTools.get(tool.toLowerCase());
+        if (!toolId) continue;
+        for (const skillName of toolSkillNames) {
+          const skillId = skillMap.get(skillName);
+          if (!skillId) continue;
+          const position = (positions.get(skillId) ?? 0) + 1;
+          positions.set(skillId, position);
+          await db.execute(sql`INSERT INTO tool_skills (tool_id, skill_id, position) VALUES (${toolId}, ${skillId}, ${position}) ON CONFLICT DO NOTHING`);
+          toolLinks += 1;
+        }
+      }
     }
-    console.log(`Created ${occupationSkillValues.length} occupation-skill relationships.\n`);
+    console.log(`Linked ${toolLinks} tools to their skills.\n`);
 
     // Insert factories with intelligent assignment
     console.log('Inserting factories...');
@@ -279,9 +360,10 @@ async function seed() {
     console.log('='.repeat(50));
     console.log(`Companies: ${insertedCompanies.length}`);
     console.log(`Factories: ${insertedFactories.length}`);
-    console.log(`Occupations: ${insertedOccupations.length}`);
+    console.log(`Careers: ${insertedOccupations.length}`);
     console.log(`Skills: ${insertedSkills.length}`);
-    console.log(`Occupation-Skill Links: ${occupationSkillValues.length}`);
+    console.log(`Path lines: ${occupationSkillValues.length}`);
+    console.log(`Tool links: ${toolLinks}`);
     console.log(`Factory-Occupation Links: ${factoryOccupationValues.length}`);
     console.log('='.repeat(50));
 

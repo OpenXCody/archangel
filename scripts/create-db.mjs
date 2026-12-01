@@ -12,12 +12,18 @@
 // That is the same history production's schema went through, so a database
 // built here has the same tables, columns, indexes and constraints.
 //
-// --sample then loads the sample companies, factories, careers and skills
-// (`npm run db:seed`) and applies the runner's migrations a second time. The
-// curated lists in them (career paths, company profiles, slugs, the careers
-// typical of an industry) match records by name, so on the empty database of
-// step 3 they matched nothing; over the sample data they do. Every migration
-// is written to be safe to repeat, and this is where that is checked. Last, the
+// --sample then loads the sample (`npm run db:seed`: made-up companies and
+// factories, and today's skills, careers and paths read from the curated files
+// in data/) and applies the runner's migrations a second time. The curated
+// lists in them (company profiles, slugs, the careers typical of an industry,
+// the research files' companies and factories, the military careers) match
+// records by name, so on the empty database of step 3 they matched nothing;
+// over the sample data they do. Every migration is written to be safe to
+// repeat, and this is where that is checked. The second pass says, as the
+// first did, that it builds from nothing: the sample already holds the latest
+// catalogue, which an earlier catalogue or taxonomy migration (0042 to 0083)
+// would refuse as skills it does not know, though replaying them leaves the
+// latest catalogue as it was once 0095 and 0096 have run again. Last, the
 // sample's made-up companies are given their versions of a few careers
 // (server/scripts/seed-versions.ts). Sample data only goes into a database on
 // this machine.
@@ -80,8 +86,7 @@ try {
 
   // Said for this session only: a migration that holds the stored records to a
   // curated file (0042, the skill taxonomy) has nothing to hold them to yet.
-  // The second pass below, over the sample data, runs in a new session and is
-  // checked like any other database.
+  // The second pass below, over the sample data, says it again (see above).
   await sql`SELECT set_config('archangel.from_nothing', 'on', false)`;
   await applyMigrations(sql);
 
@@ -93,6 +98,7 @@ try {
     // helpers in pg_temp, which lasts as long as the connection.
     await sql.end({ timeout: 5 });
     sql = connect();
+    await sql`SELECT set_config('archangel.from_nothing', 'on', false)`;
     await applyMigrations(sql, { reapply: true });
     // Last, now that the catalogue is laid over the sample: the made-up companies' versions of a few careers.
     const versions = spawnSync(tsx, ['server/scripts/seed-versions.ts'], { cwd: ROOT, stdio: 'inherit', env: process.env });
