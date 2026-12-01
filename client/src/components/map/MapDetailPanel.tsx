@@ -1,18 +1,5 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import {
-  X,
-  ChevronUp,
-  ChevronDown,
-  Factory,
-  Building2,
-  Briefcase,
-  Wrench,
-  MapPin,
-  Loader2,
-  ArrowLeft,
-  MapPinned,
-  Navigation,
-} from '@/components/ui/icons';
+import { X, Loader2, ArrowLeft } from '@/components/ui/icons';
 import { useMapStore, type MapEntityType, type SheetDetent } from '../../stores/mapStore';
 import { PANEL_WIDTH_PX, SHEET_BAR_PX, SHEET_FULL_VH, sheetPeekPx } from './camera';
 import { isNotFound, useSelection } from './selection';
@@ -21,7 +8,8 @@ import CompanyView from './panel/CompanyView';
 import OccupationView from './panel/OccupationView';
 import SkillView from './panel/SkillView';
 import { StateView, AreaView, PlaceView } from './panel/RegionViews';
-import { LABEL, SECONDARY_BUTTON } from './panel/parts';
+import { SECONDARY_BUTTON } from './panel/parts';
+import { focusRing } from '@/lib/utils';
 
 /*
  * The panel beside the map (a sheet on a phone): the frame, the way back and
@@ -29,14 +17,14 @@ import { LABEL, SECONDARY_BUTTON } from './panel/parts';
  * of thing is a file in panel/, built from panel/parts.tsx.
  */
 
-const KIND: Record<MapEntityType, { icon: typeof Factory; label: string; missing: string }> = {
-  factory: { icon: Factory, label: 'Factory', missing: 'That factory is not listed.' },
-  company: { icon: Building2, label: 'Company', missing: 'That company is not listed.' },
-  occupation: { icon: Briefcase, label: 'Career', missing: 'That career is not listed.' },
-  skill: { icon: Wrench, label: 'Skill', missing: 'That skill is not listed.' },
-  state: { icon: MapPin, label: 'State', missing: 'That state was not found.' },
-  area: { icon: MapPinned, label: 'Focus area', missing: 'That focus area was not found.' },
-  place: { icon: Navigation, label: 'Place', missing: 'That place was not found.' },
+const KIND: Record<MapEntityType, { label: string; missing: string }> = {
+  factory: { label: 'Factory', missing: 'That factory is not listed.' },
+  company: { label: 'Company', missing: 'That company is not listed.' },
+  occupation: { label: 'Career', missing: 'That career is not listed.' },
+  skill: { label: 'Skill', missing: 'That skill is not listed.' },
+  state: { label: 'State', missing: 'That state was not found.' },
+  area: { label: 'Focus area', missing: 'That focus area was not found.' },
+  place: { label: 'Place', missing: 'That place was not found.' },
 };
 
 interface MapDetailPanelProps {
@@ -64,7 +52,6 @@ export default function MapDetailPanel({ isMobile = false }: MapDetailPanelProps
   const asideRef = useRef<HTMLElement>(null);
 
   const kind = type ? KIND[type] : null;
-  const Icon = kind?.icon ?? Factory;
 
   // A link to something that does not exist: say so beside the search and
   // show the country, rather than an empty panel that reads as an outage.
@@ -139,7 +126,6 @@ export default function MapDetailPanel({ isMobile = false }: MapDetailPanelProps
 
   const toggle = () => setDetent(detent === 'full' ? 'peek' : detent === 'bar' ? 'peek' : 'full');
   const folded = isMobile && detent === 'bar';
-  const headerText = folded && name ? name : (kind?.label ?? 'Details');
   const headerButton =
     'map-search-button flex shrink-0 items-center justify-center rounded-lg text-text-1 transition-colors hover:bg-surface-hover';
 
@@ -162,51 +148,40 @@ export default function MapDetailPanel({ isMobile = false }: MapDetailPanelProps
         onPointerUp={onDragEnd}
         onPointerCancel={onDragEnd}
       >
-        {isMobile && (
-          <div className="flex justify-center pt-2" aria-hidden="true">
-            <span className="block h-[5px] w-11 rounded-full bg-text-3" />
-          </div>
-        )}
-        {/* Header */}
-        <div className={`flex items-center justify-between gap-2 border-b border-line ${isMobile ? 'px-2 pb-1.5 pt-0.5' : 'p-3'}`}>
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            {canGoBack && (
-              <button type="button" onClick={goBack} className={headerButton} aria-label="Back" title="Back">
-                <ArrowLeft className="h-5 w-5" />
-              </button>
-            )}
-            <Icon className={`h-4 w-4 shrink-0 text-text-2 ${canGoBack ? '' : 'ml-2'}`} aria-hidden="true" />
-            <span
-              className={
-                folded && name
-                  ? 'min-w-0 truncate text-[15px] font-medium text-text-1'
-                  : `min-w-0 truncate ${LABEL}`
-              }
-            >
-              {headerText}
-            </span>
-          </div>
-          <div className="flex shrink-0 items-center">
-            {isMobile && (
-              <button
-                type="button"
-                onClick={toggle}
-                className={headerButton}
-                aria-label={detent === 'full' ? 'Make the panel smaller' : 'Make the panel larger'}
-                aria-expanded={detent === 'full'}
-              >
-                {detent === 'full' ? <ChevronDown className="h-5 w-5" /> : <ChevronUp className="h-5 w-5" />}
-              </button>
-            )}
-            <button type="button" onClick={() => setSidebarOpen(false)} className={headerButton} aria-label="Close" title="Close">
-              <X className="h-5 w-5" />
+        {/* One slim row: the way back where there is one, the sheet's handle (a tap opens or folds it; folded, it
+            says the name), and Close. No kind word and no icon: the panel's own heading says what it is. */}
+        <div className={`relative flex items-center justify-between ${isMobile ? 'h-11 px-1' : 'h-12 px-2'}`}>
+          {canGoBack ? (
+            <button type="button" onClick={goBack} className={headerButton} aria-label="Back" title="Back">
+              <ArrowLeft className="h-5 w-5" />
             </button>
-          </div>
+          ) : (
+            <span className="w-11" aria-hidden="true" />
+          )}
+          {isMobile && (
+            <button
+              type="button"
+              onClick={toggle}
+              className={`absolute inset-y-0 left-12 right-12 flex items-center justify-center rounded-lg ${focusRing}`}
+              aria-label={detent === 'full' ? 'Make the panel smaller' : 'Make the panel larger'}
+              aria-expanded={detent === 'full'}
+              data-sheet-handle=""
+            >
+              {folded && name ? (
+                <span className="min-w-0 truncate text-[15px] font-medium text-text-1">{name}</span>
+              ) : (
+                <span className="block h-[5px] w-11 rounded-full bg-text-3" aria-hidden="true" />
+              )}
+            </button>
+          )}
+          <button type="button" onClick={() => setSidebarOpen(false)} className={headerButton} aria-label="Close" title="Close">
+            <X className="h-5 w-5" />
+          </button>
         </div>
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto overscroll-contain p-4" hidden={folded}>
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-0" hidden={folded}>
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin text-text-2" aria-label="Loading" />
