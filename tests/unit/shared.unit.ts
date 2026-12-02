@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { packPins, unpackPins, type PinSource } from '../../shared/pins.js';
+import { packPins, pinLabel, unpackPins, type PinSource } from '../../shared/pins.js';
 import { industryLabel } from '../../shared/industry.js';
 import { formatCompanyName, formatFactoryName } from '../../shared/displayName.js';
 import { milesBetween, focusArea, FOCUS_AREAS } from '../../shared/scope.js';
@@ -32,22 +32,34 @@ const pin = (over: Partial<PinSource>): PinSource => ({
   ...over,
 });
 
-test('pins survive the trip to the map', () => {
-  const rows = [pin({}), pin({ id: 'b', name: 'Second', openJobs: 3 }), pin({ id: 'c', companyId: null, companyName: null, industry: null, tier: 0 })];
-  const packed = packPins(rows);
-  assert.equal(packed.companies.length, 1, 'a company is said once however many plants it has');
-  assert.equal(packed.industries.length, 1);
-  const { features } = unpackPins(JSON.parse(JSON.stringify(packed)));
+test('pins survive the trip to the map, in two parts that line up', () => {
+  const rows = [
+    pin({ id: 'a', longitude: '-97.70', openJobs: 0 }),
+    pin({ id: 'b', name: 'Second', longitude: '-97.80', openJobs: 3 }),
+    pin({ id: 'c', longitude: '-97.75', companyId: null, companyName: null, industry: null, tier: 0, city: null }),
+  ];
+  const { points, labels } = JSON.parse(JSON.stringify(packPins(rows))) as ReturnType<typeof packPins>;
+  assert.equal(labels.companies.length, 1, 'a company is said once however many factories it has');
+  assert.equal(points.tiers.length, 1);
+  assert.equal(points.industries.length, 1);
+  assert.equal(points.version, labels.version, 'the two parts carry one version');
+  assert.ok(!JSON.stringify(points).includes('Second'), 'names travel with the labels, not the points');
+  assert.deepEqual(labels.ids, ['b', 'c', 'a'], 'pins are sorted west to east');
+  const { features } = unpackPins(points);
   assert.equal(features.length, 3);
-  assert.deepEqual(features[0].geometry.coordinates, [-97.74306, 30.26715], 'coordinates are rounded to five places');
-  assert.deepEqual(features[1].properties, { id: 'b', name: 'Second', companyName: 'Acme', tier: 2, industry: 'Food Manufacturing', tags: '|consumer-goods|', city: 'Austin', state: 'TX', openJobs: 3 });
-  assert.equal(features[2].properties.companyName, null);
-  assert.equal(features[2].properties.industry, null);
-  assert.equal(features[2].properties.tier, 0);
+  assert.deepEqual(features[0].geometry.coordinates, [-97.8, 30.26715], 'coordinates come back to five places');
+  assert.deepEqual(features[2].geometry.coordinates, [-97.7, 30.26715], 'longitudes are differences that add back up');
+  assert.deepEqual(features[0].properties, { i: 0, company: 0, tier: 2, industry: 'Food Manufacturing', tags: '|consumer-goods|', state: 'TX', openJobs: 3 });
+  assert.deepEqual(pinLabel(labels, 0, features[0].properties.company), { id: 'b', name: 'Second', companyName: 'Acme', city: 'Austin' });
+  assert.equal(features[1].properties.company, -1);
+  assert.equal(features[1].properties.industry, null);
+  assert.equal(features[1].properties.tier, 0);
+  assert.deepEqual(pinLabel(labels, 1, -1), { id: 'c', name: 'Plant', companyName: null, city: null });
+  assert.notEqual(packPins(rows.slice(1)).points.version, points.version, 'other pins, another version');
 });
 
 test('a row without usable coordinates is left off the map', () => {
-  assert.equal(packPins([pin({ latitude: 'abc' }), pin({ longitude: '' })]).pins.length, 0);
+  assert.equal(packPins([pin({ latitude: 'abc' }), pin({ longitude: '' })]).points.x.length, 0);
 });
 
 test('industries are said in plain words, the same everywhere', () => {

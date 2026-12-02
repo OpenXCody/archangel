@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   companiesApi,
   exploreApi,
@@ -10,6 +10,8 @@ import {
   type CompanyDetail,
   type DetailType,
   type FactoryDetail,
+  type PinsData,
+  PinsChanged,
   type OccupationDetail,
   type SkillDetail,
   type ToolDetail,
@@ -52,11 +54,37 @@ export function recordQuery<E extends DetailType>(entity: E, id: string | null |
 }
 
 /** Every factory in the country as the map's pins. Loaded once; filters never refetch it. */
+export const pinsQuery = {
+  queryKey: publicKeys.pins,
+  queryFn: () => factoriesApi.pins(),
+  staleTime: 5 * 60_000,
+};
+
 export function usePins() {
+  return useQuery(pinsQuery);
+}
+
+/**
+ * The pins' labels (ids, names, towns, companies' names), asked for once the points are in, so the map draws
+ * first. When the data changed between the two, the points are read again and the labels with them.
+ */
+export function usePinLabels(version: string | undefined) {
+  const queryClient = useQueryClient();
   return useQuery({
-    queryKey: publicKeys.pins,
-    queryFn: () => factoriesApi.pins(),
+    queryKey: publicKeys.pinLabels,
+    enabled: Boolean(version),
     staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const current = queryClient.getQueryData<PinsData>(publicKeys.pins)?.version ?? version ?? '';
+      try {
+        return await factoriesApi.pinLabels(current);
+      } catch (error) {
+        if (!(error instanceof PinsChanged) || !error.version) throw error;
+        const fresh = await factoriesApi.pins(error.version);
+        queryClient.setQueryData(publicKeys.pins, fresh);
+        return factoriesApi.pinLabels(fresh.version);
+      }
+    },
   });
 }
 

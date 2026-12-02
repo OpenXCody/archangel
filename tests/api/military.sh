@@ -82,7 +82,7 @@ OUT=$(req anon GET '/search?q=navy')
 expect "search lists no service among the companies" 0 "$(printf '%s' "$OUT" | j 'results.companies.items.filter((c) => /^U\.S\. /.test(c.name)).length')"
 expect "the overview's employers have plants, so no service" 0 "$(req anon GET /explore/overview | j 'employers.filter((c) => /^U\.S\. (Navy|Army|Air Force|Marine Corps)$/.test(c.name)).length')"
 OUT=$(req anon GET "/factories/pins?company=$NAVY")
-check "the map's pins for a service: none, and no error" 200 "$OUT" '"pins":\[\]'
+check "the map's pins for a service: none, and no error" 200 "$OUT" '"x":\[\]'
 check "sign-up"                                    201 "$(req p POST /auth/sign-up "{\"email\":\"person-$RUN@military.test\",\"name\":\"Pat Person\",\"purpose\":\"hire\",$PW}")"
 OUT=$(req p GET '/employer/companies?q=U.S.%20Navy')
 check "the employer's company finder answers"      200 "$OUT"

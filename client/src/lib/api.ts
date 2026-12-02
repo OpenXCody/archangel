@@ -1,4 +1,4 @@
-import { unpackPins, type PinsPayload } from '@shared/pins';
+import { unpackPins, type PinLabels, type PinPoints, type PinProperties } from '@shared/pins';
 import type { SkillLevel } from '@shared/skillLevels';
 import type { CodeSystemKey, ServiceKey } from '@shared/military';
 import { API_BASE, fetchWithTimeout, queryString } from './http';
@@ -555,6 +555,19 @@ async function apiFetch<T>(endpoint: string): Promise<T> {
   return response.json();
 }
 
+/** The map's points, unpacked, and the version their labels carry. */
+export interface PinsData {
+  version: string;
+  geojson: GeoJSON.FeatureCollection<GeoJSON.Point, PinProperties>;
+}
+
+/** The pins changed between the points and the labels: both are asked for again, at `version`. */
+export class PinsChanged extends Error {
+  constructor(readonly version: string) {
+    super('The pins changed.');
+  }
+}
+
 // Companies API
 export const companiesApi = {
   list: (options: FetchOptions = {}) =>
@@ -572,8 +585,22 @@ export const factoriesApi = {
   get: (id: string) =>
     apiFetch<FactoryDetail>(`/factories/${id}`),
 
-  /** Every factory, as the GeoJSON the map's source takes. */
-  pins: async () => unpackPins(await apiFetch<PinsPayload>('/factories/pins')),
+  /** Every factory's point, as the GeoJSON the map's source takes, with the version its labels must carry. */
+  pins: async (version?: string): Promise<PinsData> => {
+    const points = await apiFetch<PinPoints>(version ? `/factories/pins?v=${encodeURIComponent(version)}` : '/factories/pins');
+    return { version: points.version, geojson: unpackPins(points) };
+  },
+
+  /** Each pin's id, name and town, of the points' version; another version throws `PinsChanged`. */
+  pinLabels: async (version: string): Promise<PinLabels> => {
+    const response = await fetchWithTimeout(`${API_BASE}/factories/pins/labels?v=${encodeURIComponent(version)}`);
+    if (response.status === 409) {
+      const body: { version?: string } = await response.json().catch(() => ({}));
+      throw new PinsChanged(body.version ?? '');
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  },
 };
 
 // Occupations API

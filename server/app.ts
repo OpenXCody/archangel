@@ -93,7 +93,14 @@ app.use('/api/proposals', noStore, proposalsRouter);
 // writes are never cached (GET-only middleware). The two map payloads take
 // only the parameters named here, so an address made up to miss the cache is
 // refused before it reaches the database.
-app.get('/api/factories/pins', onlyQuery('states', 'company'), publicCache(300), (_req: Request, _res: Response, next: NextFunction) => next());
+// The map's pins: kept by the browser for five minutes and then shown while a fresh copy is fetched behind them, so a
+// return to the map draws at once; the edge keeps them an hour.
+const pinsCache = (_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
+  next();
+};
+app.get('/api/factories/pins', onlyQuery('states', 'company', 'v'), pinsCache);
+app.get('/api/factories/pins/labels', onlyQuery('states', 'company', 'v'), pinsCache);
 app.get('/api/map/state-counts', onlyQuery(), publicCache(300), (_req: Request, _res: Response, next: NextFunction) => next());
 
 // A company's versions of careers: public reads, and writes by the company's own people or an admin.
