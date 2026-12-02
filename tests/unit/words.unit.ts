@@ -70,7 +70,7 @@ const CODE: Record<string, Record<string, [times: number, why: string]>> = {
   },
   'client/src/components/admin/QualityTable.tsx': { plants: [3, "the API's field (GET /api/admin/quality): the column's key, the first sort, the column in full ink"] },
   'client/src/pages/Industry.tsx': { plants: [1, "the section's id as it was before the screen said factory: an address someone may hold"] },
-  'client/src/pages/Jobs.tsx': { plant: [1, 'the name of the ?plant= parameter'] },
+  'client/src/lib/jobs.ts': { plant: [1, 'the name of the ?plant= parameter, read from the Jobs page\'s address'] },
   'client/src/lib/queryKeys.ts': { plants: [4, 'a query key, in the four keys of the pairs'] },
   'server/db/schema.ts': { plant: [1, "load_log's column"] },
   'server/lib/emailTemplates.ts': { 'plant-added': [1, "an email's kind, written to the log and the outbox, never shown"] },
@@ -239,8 +239,8 @@ test('the check tells a word on a screen from a value the code keeps', () => {
 test('a value the code keeps is let through as often as its file holds it, and no more', () => {
   const lines = (rel: string, code: string) => plantWords(rel, code).map(([, text]) => text);
   // The ?plant= parameter's name, once; the same word as a count beside it is a word on a screen.
-  assert.deepEqual(lines('client/src/pages/Jobs.tsx', `const plant = linked('plant');`), []);
-  assert.deepEqual(lines('client/src/pages/Jobs.tsx', `const plant = linked('plant');\nconst said = n === 1 ? 'plant' : 'factories';`), [
+  assert.deepEqual(lines('client/src/lib/jobs.ts', `const plant = linked('plant');`), []);
+  assert.deepEqual(lines('client/src/lib/jobs.ts', `const plant = linked('plant');\nconst said = n === 1 ? 'plant' : 'factories';`), [
     '"plant" stands 2 times (lines 1, 2); the list allows 1',
   ]);
   // The quality table's field, three times; a fourth is a label.

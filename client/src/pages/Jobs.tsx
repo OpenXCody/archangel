@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import CompanyLogo from '../components/CompanyLogo';
-import JobPlaceFilter, { DEFAULT_WITHIN, WITHIN_CHOICES, jobPlaceLabel, type JobPlace } from '../components/jobs/JobPlaceFilter';
+import JobPlaceFilter, { DEFAULT_WITHIN, jobPlaceLabel, type JobPlace } from '../components/jobs/JobPlaceFilter';
 import { occupationsApi, skillsApi, toolsApi } from '../lib/api';
 import { useAccount } from '../lib/account';
-import { useJobs, useJobsSummary, type JobSummary } from '../lib/jobs';
+import { readJobAddress, useJobs, useJobsSummary, type JobSummary } from '../lib/jobs';
 import { usePostJobLink } from '../lib/viewer';
 import { jobRow, jobRowText, type JobListSays } from '../lib/jobRow';
 import { formatDayCapital } from '../lib/dates';
@@ -17,18 +17,8 @@ import { formatCompanyName, formatFactoryName } from '@shared/displayName';
 import { LoadError, busyButtonClass, fieldClass, outlineButtonClass, rowHoverClass } from '../components/account/parts';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { EmptyState, PageContainer, PageHeader } from '../components/layout/Page';
-import { isUuid } from '../lib/validation';
 import { publicKeys } from '../lib/queryKeys';
 import { jobPath } from '@shared/jobs';
-
-/** `?near=30.5083,-97.6789`: a point, as latitude then longitude. */
-function readPoint(raw: string | null): { lat: number; lng: number } | null {
-  const match = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(raw ?? '');
-  if (!match) return null;
-  const lat = Number(match[1]);
-  const lng = Number(match[2]);
-  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
-}
 
 /** "12 miles", "2.4 miles", "Under 1 mile". */
 function milesAway(miles: number): string {
@@ -57,24 +47,8 @@ export default function Jobs() {
   const homeZip = useAccount().data?.user?.homeZip ?? null;
   // "Post a job" is offered to a visitor and to someone here to hire, never to a seeker.
   const postJob = usePostJobLink();
-  const q = searchParams.get('q')?.trim() ?? '';
-  const careerParam = searchParams.get('career') ?? '';
-  const career = isUuid(careerParam) ? careerParam : '';
-  // A company's, a factory's and a skill's page link here the same way, for all of their open jobs.
-  const linked = (name: string) => {
-    const value = searchParams.get(name) ?? '';
-    return isUuid(value) ? value : '';
-  };
-  const company = linked('company');
-  const plant = linked('plant');
-  const skill = linked('skill');
-  const tool = linked('tool');
-  const stateParam = (searchParams.get('state') ?? '').toUpperCase();
-  const point = readPoint(searchParams.get('near'));
-  // A point wins over a state: the address holds one place.
-  const state = !point && /^[A-Z]{2}$/.test(stateParam) ? stateParam : '';
-  const withinParam = Number(searchParams.get('within'));
-  const within = WITHIN_CHOICES.includes(withinParam) ? withinParam : DEFAULT_WITHIN;
+  // What the address asks for, read as the read started before the page was drawn reads it (lib/preload.ts).
+  const { q, career, company, plant, skill, tool, state, point, within, filters } = readJobAddress(searchParams);
   const place: JobPlace | null = point
     ? { kind: 'near', ...point, label: searchParams.get('place')?.trim() || `${point.lat.toFixed(2)}, ${point.lng.toFixed(2)}` }
     : state
@@ -121,17 +95,7 @@ export default function Jobs() {
     setSearchParams(new URLSearchParams(), { replace: true });
   };
 
-  const jobs = useJobs({
-    q: q || undefined,
-    state: state || undefined,
-    occupationId: career || undefined,
-    companyId: company || undefined,
-    factoryId: plant || undefined,
-    skillId: skill || undefined,
-    toolId: tool || undefined,
-    near: point ? `${point.lat},${point.lng}` : undefined,
-    within: point ? within : undefined,
-  });
+  const jobs = useJobs(filters);
   // What is open anywhere: whether there is anything to filter, and the states on offer.
   const allJobs = useJobsSummary();
 

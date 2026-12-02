@@ -6,6 +6,7 @@ import {
   mapApi,
   occupationsApi,
   skillsApi,
+  statsApi,
   toolsApi,
   type CompanyDetail,
   type DetailType,
@@ -118,13 +119,22 @@ export function useExploreFacets(enabled = true) {
 }
 
 /** Everything the Explore overview shows, in one answer. */
+export const exploreOverviewQuery = {
+  queryKey: publicKeys.exploreOverview,
+  queryFn: () => exploreApi.overview(),
+  staleTime: 5 * 60_000,
+};
+
 export function useExploreOverview() {
-  return useQuery({
-    queryKey: publicKeys.exploreOverview,
-    queryFn: exploreApi.overview,
-    staleTime: 5 * 60_000,
-  });
+  return useQuery(exploreOverviewQuery);
 }
+
+/** How many companies, factories, careers and skills there are: Explore's first line. */
+export const countsQuery = {
+  queryKey: publicKeys.counts,
+  queryFn: () => statsApi.counts(),
+  staleTime: 10 * 60_000,
+};
 
 /**
  * The county a factory stands in, with the official figures for manufacturing
@@ -143,14 +153,16 @@ export function usePlantCounty(factoryId: string) {
 const STATES_OUTLINE_URL = '/data/us-states.geojson';
 
 /** The outline of the states: a static file the map and a company's footprint both draw from. */
+export const statesOutlineQuery = {
+  queryKey: publicKeys.statesOutline,
+  queryFn: async (): Promise<GeoJSON.FeatureCollection> => {
+    const response = await fetch(STATES_OUTLINE_URL);
+    if (!response.ok) throw new Error(`States outline failed to load (${response.status})`);
+    return (await response.json()) as GeoJSON.FeatureCollection;
+  },
+  staleTime: Infinity,
+};
+
 export function useStatesOutline() {
-  return useQuery({
-    queryKey: publicKeys.statesOutline,
-    queryFn: async (): Promise<GeoJSON.FeatureCollection> => {
-      const response = await fetch(STATES_OUTLINE_URL);
-      if (!response.ok) throw new Error(`States outline failed to load (${response.status})`);
-      return (await response.json()) as GeoJSON.FeatureCollection;
-    },
-    staleTime: Infinity,
-  });
+  return useQuery(statesOutlineQuery);
 }

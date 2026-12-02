@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
 import { removeStored } from './lib/storage';
+import { listenForIntent, preloadFirstPage } from './lib/preload';
 import '@fontsource-variable/oxanium';
 import './styles/globals.css';
 
@@ -21,6 +22,11 @@ const queryClient = new QueryClient({
     mutations: { networkMode: 'always' },
   },
 });
+
+// The page's code and its data travel together from here, before React draws (lib/preload.ts); a link pointed at
+// fetches its page the same way.
+preloadFirstPage(queryClient);
+listenForIntent(queryClient);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

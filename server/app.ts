@@ -77,7 +77,12 @@ app.get('/api/health', (_req: Request, res: Response) => {
 // responses differ per person.
 app.use('/api/auth', noStore, authRouter);
 app.use('/api/me', noStore, meRouter);
-app.use('/api/jobs', noStore, jobsRouter);
+// The list of open jobs and its summary are the same for everyone who asks, signed in or not (routes/jobs.ts reads no
+// session for them), so they are cached at the edge like the other public reads. A job's own page says whether its
+// reader applied or manages it, and stays private with everything else under /api/jobs.
+const jobsCache = (req: Request, res: Response, next: NextFunction) =>
+  req.method === 'GET' && (req.path === '/' || req.path === '/summary') ? publicCache(60)(req, res, next) : noStore(req, res, next);
+app.use('/api/jobs', jobsCache, jobsRouter);
 app.use('/api/employer', noStore, employerRouter);
 // Admin Tools: a signed-in admin account only.
 // Requests to add a company or a plant, answered by an admin (its own router, ahead of the rest of Admin Tools).

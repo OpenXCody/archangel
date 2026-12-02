@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { Suspense, useState, useEffect, useRef, type ReactNode } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Search } from '@/components/ui/icons';
+import { Loader2, Search } from '@/components/ui/icons';
 import GlobalSearch from '../search/GlobalSearch';
 import AccountMenu, { accountPageTitle } from '../account/AccountMenu';
 import ViewAsSign from '../account/ViewAsSign';
@@ -108,6 +108,15 @@ function ExploreMenu({ children }: { children: ReactNode }) {
           </ul>
         </div>
       )}
+    </div>
+  );
+}
+
+/** What stands where a page will be while its code is still on its way. */
+export function PageLoader() {
+  return (
+    <div className="flex items-center justify-center min-h-[400px]">
+      <Loader2 className="w-8 h-8 text-text-2 animate-spin" />
     </div>
   );
 }
@@ -249,7 +258,10 @@ export default function Layout() {
 
       {/* Main content */}
       <main id="main" tabIndex={-1} className="isolate flex-1 focus:outline-none">
-        <Outlet />
+        {/* A page's code still on its way waits here, under the header, which is drawn at once. */}
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       {/* Global search modal */}

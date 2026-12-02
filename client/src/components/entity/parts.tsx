@@ -1,5 +1,4 @@
-import { useCallback, useState } from 'react';
-import LocalMap from './LocalMap';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { type CareerJob, type MilitaryCareerRow } from '../../lib/api';
 import type { JobListSays } from '../../lib/jobRow';
 import { industryLabel, industryPath } from '@shared/industry';
@@ -40,6 +39,38 @@ export function streetAddress(plant: { address?: string | null; curated?: boolea
 }
 
 /**
+ * One factory's surroundings are drawn by MapLibre, the largest code the app has. It is fetched only once the page has
+ * been drawn and the browser is idle, so it never holds up the page or its data: until then its frame stands empty at
+ * its own size, with the factory's dot, and nothing moves when the map arrives.
+ */
+const LocalMap = lazy(() => import('./LocalMap'));
+/** Without a map key there is no local map to wait for: the outline of the country is drawn at once. */
+const HAS_MAP_KEY = Boolean(((import.meta.env.VITE_MAP_TOKEN as string | undefined) ?? '').trim());
+
+/** True once the browser has drawn the page and is idle (a moment later where it cannot say). */
+function useWhenIdle(): boolean {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    if (typeof window.requestIdleCallback === 'function') {
+      const handle = window.requestIdleCallback(() => setIdle(true), { timeout: 1500 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    const timer = setTimeout(() => setIdle(true), 300);
+    return () => clearTimeout(timer);
+  }, []);
+  return idle;
+}
+
+/** The local map's frame, empty: the same box and dot as LocalMap, so the map arrives without moving anything. */
+function LocalMapFrame() {
+  return (
+    <span className="relative block aspect-[2/1] w-full overflow-hidden" data-local-map-waiting>
+      <span aria-hidden="true" className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-accent" />
+    </span>
+  );
+}
+
+/**
  * The heading card's map: the record's factories on the country, framed, with the way to the full map on it.
  * Tapping the map itself opens the map there too.
  */
@@ -47,9 +78,16 @@ export function MapHero({ to, dim, near, ...map }: React.ComponentProps<typeof F
   // One factory is shown in its own surroundings, a few miles across; a company's factories on the country.
   const [failed, setFailed] = useState(false);
   const unavailable = useCallback(() => setFailed(true), []);
+  const idle = useWhenIdle();
   const drawing =
-    near && !failed ? (
-      <LocalMap latitude={near.latitude} longitude={near.longitude} dim={dim} onUnavailable={unavailable} />
+    near && HAS_MAP_KEY && !failed ? (
+      idle ? (
+        <Suspense fallback={<LocalMapFrame />}>
+          <LocalMap latitude={near.latitude} longitude={near.longitude} dim={dim} onUnavailable={unavailable} />
+        </Suspense>
+      ) : (
+        <LocalMapFrame />
+      )
     ) : (
       <span className="block px-3 py-3">
         <FootprintMap {...map} className={cn('mx-auto max-h-56 max-w-xl', dim && 'opacity-50')} />

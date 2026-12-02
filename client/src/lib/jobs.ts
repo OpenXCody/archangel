@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryString, request, retryUnlessClientError } from './http';
 import { accountKeys, invalidate } from './queryKeys';
+import { isUuid } from './validation';
 import type { CareerJob, SkillLevel, TaxonomyRef } from './api';
 
 /**
@@ -189,6 +190,55 @@ export interface JobFilters {
   offset?: number;
 }
 
+/** How far from a place the Jobs list may look, in miles, and how far it looks unless told. */
+export const WITHIN_CHOICES = [10, 25, 50, 100];
+export const DEFAULT_WITHIN = 50;
+
+/** `?near=30.5083,-97.6789`: a point, as latitude then longitude. */
+export function readPoint(raw: string | null): { lat: number; lng: number } | null {
+  const match = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(raw ?? '');
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lng = Number(match[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+
+/**
+ * What the Jobs page's address asks for (`?q=`, `?career=`, `?company=`, `?plant=`, `?skill=`, `?tool=`, and a place:
+ * `?state=`, or `?near=` with `&within=`), read once for the page and for the read started before it is drawn
+ * (lib/preload.ts), so both ask for the same list.
+ */
+export function readJobAddress(params: URLSearchParams) {
+  const linked = (name: string) => {
+    const value = params.get(name) ?? '';
+    return isUuid(value) ? value : '';
+  };
+  const q = params.get('q')?.trim() ?? '';
+  const stateParam = (params.get('state') ?? '').toUpperCase();
+  const point = readPoint(params.get('near'));
+  // A point wins over a state: the address holds one place.
+  const state = !point && /^[A-Z]{2}$/.test(stateParam) ? stateParam : '';
+  const withinParam = Number(params.get('within'));
+  const within = WITHIN_CHOICES.includes(withinParam) ? withinParam : DEFAULT_WITHIN;
+  const career = linked('career');
+  const company = linked('company');
+  const plant = linked('plant');
+  const skill = linked('skill');
+  const tool = linked('tool');
+  const filters: JobFilters = {
+    q: q || undefined,
+    state: state || undefined,
+    occupationId: career || undefined,
+    companyId: company || undefined,
+    factoryId: plant || undefined,
+    skillId: skill || undefined,
+    toolId: tool || undefined,
+    near: point ? `${point.lat},${point.lng}` : undefined,
+    within: point ? within : undefined,
+  };
+  return { q, career, company, plant, skill, tool, state, point, within, filters };
+}
+
 /** A page of the jobs list, and how many jobs match in all. */
 export interface JobPage {
   jobs: JobSummary[];
@@ -271,22 +321,29 @@ const jobsApi = {
 /** How many jobs the list shows at first, and adds each time more are asked for. */
 export const JOBS_PAGE = 40;
 
+/** The read behind `useJobs`, for `prefetchInfiniteQuery` too (lib/preload.ts). */
+export function jobListQuery(filters: JobFilters = {}) {
+  return {
+    queryKey: accountKeys.jobList(filters),
+    queryFn: ({ pageParam }: { pageParam: number }) => jobsApi.page({ ...filters, limit: JOBS_PAGE, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last: JobPage, pages: JobPage[]) => {
+      const fetched = pages.reduce((sum, page) => sum + page.jobs.length, 0);
+      return last.jobs.length > 0 && fetched < last.total ? fetched : undefined;
+    },
+    staleTime: 30_000,
+    retry: retryUnlessClientError,
+  };
+}
+
 /**
  * The open jobs that match, a page at a time: `jobs` is every page fetched so
  * far, `total` how many match in all. Asking for more adds a page.
  */
 export function useJobs(filters: JobFilters = {}) {
   const query = useInfiniteQuery({
-    queryKey: accountKeys.jobList(filters),
-    queryFn: ({ pageParam }) => jobsApi.page({ ...filters, limit: JOBS_PAGE, offset: pageParam }),
-    initialPageParam: 0,
-    getNextPageParam: (last, pages) => {
-      const fetched = pages.reduce((sum, page) => sum + page.jobs.length, 0);
-      return last.jobs.length > 0 && fetched < last.total ? fetched : undefined;
-    },
-    staleTime: 30_000,
+    ...jobListQuery(filters),
     placeholderData: (previous) => previous,
-    retry: retryUnlessClientError,
   });
   const pages = query.data?.pages;
   return {
@@ -297,8 +354,10 @@ export function useJobs(filters: JobFilters = {}) {
 }
 
 /** How many jobs are open anywhere, and where: whether there is anything to filter, and the states on offer. */
+export const jobsSummaryQuery = { queryKey: accountKeys.jobsSummary, queryFn: () => jobsApi.summary(), staleTime: 60_000, retry: retryUnlessClientError };
+
 export function useJobsSummary() {
-  return useQuery({ queryKey: accountKeys.jobsSummary, queryFn: jobsApi.summary, staleTime: 60_000, retry: retryUnlessClientError });
+  return useQuery(jobsSummaryQuery);
 }
 
 export function useJob(id: string | undefined) {
@@ -315,14 +374,17 @@ export function useJob(id: string | undefined) {
  * A job as its page reads it, by what the address gives: its number
  * (/jobs/<company>/<career>/<number>) or, on an older link, its id.
  */
-export function useJobPage(ref: { serial: number } | { id: string } | null) {
-  return useQuery({
+export function jobPageQuery(ref: { serial: number } | { id: string } | null) {
+  return {
     queryKey: accountKeys.job(ref ? ('serial' in ref ? `number:${ref.serial}` : ref.id) : ''),
     queryFn: () => ('serial' in ref! ? jobsApi.byNumber(ref.serial) : jobsApi.get(ref!.id)),
-    enabled: Boolean(ref),
     staleTime: 30_000,
     retry: retryUnlessClientError,
-  });
+  };
+}
+
+export function useJobPage(ref: { serial: number } | { id: string } | null) {
+  return useQuery({ ...jobPageQuery(ref), enabled: Boolean(ref) });
 }
 
 export function useCreateJob() {
