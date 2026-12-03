@@ -106,7 +106,10 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   '0111_textron_divisions.sql',
   // Hires, separations, new hires' and stable workers' earnings, age and schooling by industry, for Texas and its four
   // focus areas' metros (data/industries/qwi-2025.json, the Census Bureau's Quarterly Workforce Indicators).
-  '0113_industry_hiring.sql'];
+  '0113_industry_hiring.sql',
+  // Texas factories that reported to the EPA's Toxics Release Inventory (2023, 2024) or Greenhouse Gas Reporting Program
+  // (2023) and that we did not list, read one by one (data/employers/texas-epa-sites.json).
+  '0114_texas_epa_sites.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

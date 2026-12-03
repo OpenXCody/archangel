@@ -175,7 +175,9 @@ export async function stage(db, adapter, file, { log = console.log, startedBy = 
   const incoming = new Map();
   for (const [id, record] of kept) incoming.set(id, record.hash);
   const diff = diffRun(previous, incoming);
-  const missing = [...held].filter((id) => !incoming.has(id)).sort();
+  // A source whose file is not its whole registry (`whole: false`, such as the sites that report to one programme)
+  // does not say an id of ours it lacks is gone.
+  const missing = source.whole === false ? [] : [...held].filter((id) => !incoming.has(id)).sort();
 
   const changedFacts = new Map();
   if (diff.changed.length > 0 && diff.changed.length <= CHANGED_LINES) {
@@ -257,6 +259,8 @@ export async function stage(db, adapter, file, { log = console.log, startedBy = 
     read, noId, repeated, ourIds: held.size, staged: kept.size,
     new: diff.fresh.length, changed: diff.changed.length, same: diff.same.length, back: diff.back.length, gone: diff.gone.length,
     missing: missing.length,
+    // Not the whole registry: our ids it lacks are not counted as gone.
+    ...(source.whole === false ? { partial: true } : {}),
     outside: Object.fromEntries([...outside].map(([label, ids]) => [label, ids.size])),
     asOf,
   };

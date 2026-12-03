@@ -26,6 +26,7 @@ on:
         type: choice
         options:
           - epa-echo
+          - epa-tri
           - counties
       mode:
         description: rehearse changes nothing; apply writes; undo takes a run back

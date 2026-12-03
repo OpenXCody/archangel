@@ -18,7 +18,9 @@ export async function report(db, runId, { everything = false, rehearsal = false 
   out.push(`  file: ${run.input}, ${n(run.input_bytes)} bytes, sha256 ${run.input_sha256}${c.asOf ? `, for ${c.asOf}` : ''}`);
   if (c.read !== undefined) {
     out.push(`  read: ${n(c.read)} rows${c.noId ? `, ${n(c.noId)} with no id` : ''}${c.repeated ? `, ${n(c.repeated)} repeating an id` : ''}`);
-    if (run.scope === 'known') {
+    if (run.scope === 'known' && c.partial) {
+      out.push(`  our ids: ${n(c.ourIds)} held, ${n(c.staged)} of them in the file (it holds only the sites that report, so the rest are not gone)`);
+    } else if (run.scope === 'known') {
       out.push(`  our ids: ${n(c.ourIds)} held, ${n(c.ourIds - c.missing)} in the file, ${n(c.missing)} no longer in the file`);
     }
     out.push(`  staged: ${n(c.staged)} records (${n(c.new)} new, ${n(c.changed)} changed, ${n(c.same)} the same, ${n(c.back)} back, ${n(c.gone)} gone since the last run)`);
