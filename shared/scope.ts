@@ -46,11 +46,14 @@ export interface FocusArea {
    */
   ring: [number, number][];
   center: { latitude: number; longitude: number };
+  /** The metro area its counties are (a CBSA code, data/geo/metros.json): official figures for the area are published under it. */
+  cbsa: string;
 }
 
 export const FOCUS_AREAS: FocusArea[] = [
   {
     id: 'austin',
+    cbsa: '12420',
     name: 'Austin, TX',
     description: 'Travis, Williamson, Hays, Bastrop and Caldwell counties',
     bounds: [
@@ -73,6 +76,7 @@ export const FOCUS_AREAS: FocusArea[] = [
   },
   {
     id: 'houston',
+    cbsa: '26420',
     name: 'Houston, TX',
     description: 'Harris, Fort Bend, Montgomery, Brazoria, Galveston, Liberty, Waller, Chambers, Austin and San Jacinto counties',
     bounds: [
@@ -120,6 +124,7 @@ export const FOCUS_AREAS: FocusArea[] = [
   },
   {
     id: 'dfw',
+    cbsa: '19100',
     name: 'Dallas-Fort Worth, TX',
     description: 'Dallas, Tarrant, Collin, Denton, Ellis, Johnson, Kaufman, Parker, Rockwall, Hunt and Wise counties',
     bounds: [
@@ -142,6 +147,7 @@ export const FOCUS_AREAS: FocusArea[] = [
   },
   {
     id: 'san-antonio',
+    cbsa: '41700',
     name: 'San Antonio, TX',
     description: 'Bexar, Guadalupe, Comal, Medina, Atascosa, Kendall, Wilson and Bandera counties',
     bounds: [

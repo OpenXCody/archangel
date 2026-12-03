@@ -148,6 +148,7 @@ test("a focus area is its metro area's counties, and the ring the server counts 
     assert.equal(metros.size, 1, `${area.id}: its counties are of one metro area`);
     const [cbsa] = [...metros];
     assert.deepEqual(counties.filter((c) => c.cbsa === cbsa).map((c) => c.fips).sort(), fips, `${area.id}: every county of metro ${cbsa}`);
+    assert.equal(area.cbsa, cbsa, `${area.id}: its metro area's code in shared/scope.ts is its counties'`);
     assert.deepEqual(counties.filter((c) => inside([c.lng, c.lat], area.ring)).map((c) => c.fips).sort(), fips, `${area.id}: the outline holds its counties and no other`);
   }
 });

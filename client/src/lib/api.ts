@@ -955,10 +955,31 @@ export interface IndustryPlant {
   companyDomain: string | null;
 }
 
+/** Official figures on who an industry hires and what they earn, over four quarters: for a state, or a focus area's metro area. */
+export interface IndustryHiring {
+  /** The year of the last of the four quarters. */
+  year: number;
+  /** "2025Q1-2025Q4". */
+  quarters: string;
+  /** People hired, and jobs that ended, in an average quarter. */
+  hires: number | null;
+  separations: number | null;
+  /** Average monthly earnings, in dollars: of people in steady jobs, and of people newly hired into them. */
+  earnings: number | null;
+  newHireEarnings: number | null;
+  /** From 0 to 1: jobs held by people aged 55 and over; people aged 25 and over with a bachelor's degree or more. */
+  aged55: number | null;
+  bachelors: number | null;
+  source: string;
+  sourceUrl: string | null;
+}
+
 export interface IndustryDetail {
   industry: { slug: string; code: string; name: string; summary: string | null };
   place: IndustryPlace;
   stats: IndustryStats | null;
+  /** For a state or a focus area, where published; null for the country. */
+  hiring: IndustryHiring | null;
   /** What the product lists: factories of this industry in the place, and their companies. */
   plants: number;
   companies: number;

@@ -103,7 +103,10 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   // A factory request answered "added" keeps the factory it was answered with.
   '0110_company_request_factory.sql',
   // Four Textron factories given their own codes (vehicles, ships), Arctic Cat moved to its own company (data/employers/textron-divisions.json).
-  '0111_textron_divisions.sql'];
+  '0111_textron_divisions.sql',
+  // Hires, separations, new hires' and stable workers' earnings, age and schooling by industry, for Texas and its four
+  // focus areas' metros (data/industries/qwi-2025.json, the Census Bureau's Quarterly Workforce Indicators).
+  '0113_industry_hiring.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
