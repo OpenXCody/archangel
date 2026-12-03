@@ -5,7 +5,7 @@ import { notAnEmployerHere } from '../lib/military.js';
 import { uuidParam, uuidQuery } from '../middleware/validateUuid.js';
 import { factoryInScope } from '../lib/scope.js';
 import { OPEN_JOBS_SHOWN, countOpenJobs, jobIsOpen, listOpenJobs } from '../lib/openJobs.js';
-import { packPins } from '../../shared/pins.js';
+import { packPins, type PinLabels, type PinPoints } from '../../shared/pins.js';
 import { pageLimit, pageOffset } from '../lib/paging.js';
 import { answerDuplicate, answerWriteError, coordinate, count, isUuid, optionalText, requiredText, stateCode } from '../lib/writes.js';
 import { answerRefusal, changeRecord, recordAdded, removeRecord } from '../lib/records.js';
@@ -129,10 +129,23 @@ router.get('/', handle(async (req: Request, res: Response) => {
   });
 }));
 
-// GET /api/factories/pins - every factory the filters allow, packed for the
-// map (shared/pins.ts). The whole country is one response.
-router.get('/pins', handle(async (req: Request, res: Response) => {
-  const { states, company } = req.query;
+// The pins, packed (shared/pins.ts): every factory the filters allow, in two parts. The whole country is read once
+// and kept for a minute, so the points and the labels asked for one after the other are one reading of the data
+// (the labels' `version` must match the points').
+const PINS_KEPT_MS = 60_000;
+const pinsKept = new Map<string, { at: number; packed: Promise<{ points: PinPoints; labels: PinLabels }> }>();
+
+function readPins(states: unknown, company: unknown): Promise<{ points: PinPoints; labels: PinLabels }> {
+  const key = `${String(states ?? '')}|${String(company ?? '')}`;
+  const kept = pinsKept.get(key);
+  if (kept && Date.now() - kept.at < PINS_KEPT_MS) return kept.packed;
+  const packed = packedPins(states, company);
+  pinsKept.set(key, { at: Date.now(), packed });
+  packed.catch(() => pinsKept.delete(key));
+  return packed;
+}
+
+async function packedPins(states: unknown, company: unknown): Promise<{ points: PinPoints; labels: PinLabels }> {
 
   // Build where conditions. Public reads only ever see in-scope factories.
   const conditions: (SQL | undefined)[] = [factoryInScope()];
@@ -190,8 +203,7 @@ router.get('/pins', handle(async (req: Request, res: Response) => {
     .leftJoin(openJobCounts, eq(openJobCounts.factoryId, factories.id))
     .where(and(...conditions));
 
-  res.json(
-    packPins(
+  return packPins(
       result.map((factory) => ({
         ...factory,
         // 2: a featured employer. 1: an established company (five or more
@@ -199,9 +211,26 @@ router.get('/pins', handle(async (req: Request, res: Response) => {
         tier: factory.featured ? 2 : (factory.sites ?? 1) >= ESTABLISHED_MIN_SITES ? 1 : 0,
         openJobs: factory.openJobs ?? 0,
       })),
-    ),
   );
+}
+
+// GET /api/factories/pins - the points the map draws, first.
+router.get('/pins', handle(async (req: Request, res: Response) => {
+  res.json((await readPins(req.query.states, req.query.company)).points);
 }));
+
+// GET /api/factories/pins/labels?v= - each pin's id, name and town, and the companies' names, in the points' order.
+// Asked for with the points' version: an answer of another version is 409, and the map asks for both again.
+router.get('/pins/labels', handle(async (req: Request, res: Response) => {
+  const { labels } = await readPins(req.query.states, req.query.company);
+  if (typeof req.query.v === 'string' && req.query.v !== labels.version) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(409).json({ error: 'The pins changed: ask for them again.', version: labels.version });
+    return;
+  }
+  res.json(labels);
+}));
+
 
 // GET /api/factories/:id - Get single factory with relationships
 router.get('/:id', handle(async (req: Request, res: Response) => {

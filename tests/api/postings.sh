@@ -382,7 +382,8 @@ expect "the skill's page lists the jobs that ask for it" 'true' "$(req anon GET 
 expect "a page lists the newest few and says how many are open in all" '6 6' "$(req anon GET /companies/$ACME | j "jobs.length + ' ' + o.openJobCount")"
 expect "the jobs list narrows to a company, a plant and a skill, as their pages link" '6 2 10' "$(req anon GET "/jobs?companyId=$ACME" | j total) $(req anon GET "/jobs?factoryId=$PLANT" | j total) $(req anon GET "/jobs?skillId=$MIG&q=E2E+Postings" | j total)"
 expect "search finds it"                    'true' "$(req anon GET '/search?q=E2E+Postings+Acme' | j "results.jobs.count >= 1")"
-expect "the map's pins count it"            'true' "$(req anon GET /factories/pins | j "pins.find((x) => x[0] === '$PLANT')[8] >= 1")"
+AT=$(req anon GET /factories/pins/labels | j "ids.indexOf('$PLANT')")
+expect "the map's pins count it"            'true' "$(req anon GET /factories/pins | j "j[$AT] >= 1")"
 # Named by its career wherever it is listed; the title its employer posted it under is searched and never given (the
 # opening's own name, read from it, is: below).
 FOUNDRY=$(sql "SELECT id FROM factories WHERE name = 'E2E POSTINGS ACME POSTVILLE FOUNDRY'")

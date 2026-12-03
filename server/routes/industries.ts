@@ -5,7 +5,7 @@ import { browsableCompanyNameSql } from '../lib/companyFilters.js';
 import { factoryInScope, isStateInScope } from '../lib/scope.js';
 import { jobIsOpen, jobsInOrder } from '../lib/openJobs.js';
 import { jobRowColumns, jobRowGiven } from '../lib/jobRows.js';
-import { byCompanyStanding, companyStandings, inPlace, known, listIndustries, placeOut, statsKey, statsOf, type Place } from '../lib/industries.js';
+import { byCompanyStanding, companyStandings, hiringKey, hiringOf, inPlace, known, listIndustries, placeOut, statsKey, statsOf, type Place } from '../lib/industries.js';
 import { int, rowsOf, text, type Row } from '../lib/rows.js';
 import { SCOPE, focusArea } from '../../shared/scope.js';
 import { STATE_CODE_TO_NAME } from '../../shared/states.js';
@@ -110,7 +110,8 @@ router.get('/:slug', handle(async (req: Request, res: Response) => {
   const edge = (column: string, fraction: number): SQL =>
     sql`percentile_disc(${fraction}::float8) WITHIN GROUP (ORDER BY ${coordinate(column)})`;
 
-  const [profileRows, totalRows, statRows, employerRows, plantRows, careerRows, jobRows, whereRows] = await Promise.all([
+  const hiringAt = hiringKey(place);
+  const [profileRows, totalRows, statRows, employerRows, plantRows, careerRows, jobRows, whereRows, hiringRows] = await Promise.all([
     db.execute(sql`SELECT summary FROM industry_profiles WHERE code = ${industry.code}`),
 
     db.execute(sql`
@@ -200,6 +201,19 @@ router.get('/:slug', handle(async (req: Request, res: Response) => {
           ORDER BY plants DESC, city ASC
           LIMIT ${CITY_LIMIT}
         `),
+
+    // Who the industry hires here and what they earn, the latest year: for a
+    // state, or a focus area's metro area. None for the country.
+    hiringAt
+      ? db.execute(sql`
+          SELECT h.year, h.quarters, h.hires, h.separations, h.monthly_earnings, h.new_hire_monthly_earnings,
+                 h.aged_55_share, h.bachelors_share, h.source, h.source_url
+          FROM industry_hiring_stats h
+          WHERE h.place = ${hiringAt} AND h.industry_code = ${industry.code}
+          ORDER BY h.year DESC
+          LIMIT 1
+        `)
+      : Promise.resolve([]),
   ]);
 
   const totals = rowsOf(totalRows)[0];
@@ -234,6 +248,8 @@ router.get('/:slug', handle(async (req: Request, res: Response) => {
     place: placeOut(place),
     // Official figures for the place, when there are any.
     stats: key ? statsOf(official.find((row) => row.state === key)) : null,
+    // Official figures on hiring, pay and age for the state or the focus area's metro area, where published.
+    hiring: hiringOf(rowsOf(hiringRows)[0]),
     // What the product lists.
     plants: int(totals?.plants),
     companies: int(totals?.companies),

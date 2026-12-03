@@ -9,15 +9,15 @@ import { fieldClass } from '../account/parts';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { stateName } from '../../lib/places';
 import { publicKeys } from '../../lib/queryKeys';
+import { DEFAULT_WITHIN, WITHIN_CHOICES } from '../../lib/jobs';
 
 /** Where the jobs list is narrowed to: a state, or a point with a name. */
 export type JobPlace =
   | { kind: 'state'; code: string }
   | { kind: 'near'; lat: number; lng: number; label: string };
 
-/** The distances on offer around a place, in miles. */
-export const WITHIN_CHOICES = [10, 25, 50, 100];
-export const DEFAULT_WITHIN = 50;
+/** The distances on offer around a place, in miles (lib/jobs.ts, which reads them from the address). */
+export { WITHIN_CHOICES, DEFAULT_WITHIN };
 
 const ANYWHERE = 'anywhere';
 

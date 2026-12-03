@@ -154,6 +154,53 @@ export function statsOf(row: Row | undefined): Stats | null {
 }
 
 /**
+ * The key the hiring figures (industry_hiring_stats) are published under for a
+ * place: a state's code, or a focus area's metro area (its CBSA code). Null for
+ * the country, which has none loaded.
+ */
+export const hiringKey = (place: Place): string | null =>
+  place.kind === 'state' ? place.code : place.kind === 'area' ? place.area.cbsa : null;
+
+export interface Hiring {
+  /** The year of the last of the four quarters the figures are over. */
+  year: number;
+  /** The four quarters, "2025Q1-2025Q4". */
+  quarters: string;
+  /** People hired, and jobs that ended, in an average quarter. */
+  hires: number | null;
+  separations: number | null;
+  /** Average monthly earnings, in dollars: of people in stable jobs, and of people hired into them. */
+  earnings: number | null;
+  newHireEarnings: number | null;
+  /** Shares from 0 to 1: of jobs held by people aged 55 and over; of people aged 25 and over with a bachelor's degree or more. */
+  aged55: number | null;
+  bachelors: number | null;
+  source: string;
+  sourceUrl: string | null;
+}
+
+const share = (value: unknown): number | null => (value === null || value === undefined || !Number.isFinite(Number(value)) ? null : Number(value));
+
+/** A hiring row as the API says it, or null when it has nothing to say. A count or pay of none is not a figure. */
+export function hiringOf(row: Row | undefined): Hiring | null {
+  if (!row) return null;
+  const hiring: Hiring = {
+    year: int(row.year),
+    quarters: String(row.quarters),
+    hires: known(row.hires),
+    separations: known(row.separations),
+    earnings: known(row.monthly_earnings),
+    newHireEarnings: known(row.new_hire_monthly_earnings),
+    aged55: share(row.aged_55_share),
+    bachelors: share(row.bachelors_share),
+    source: String(row.source),
+    sourceUrl: text(row.source_url),
+  };
+  const said = [hiring.hires, hiring.separations, hiring.earnings, hiring.newHireEarnings, hiring.aged55, hiring.bachelors];
+  return said.every((value) => value === null) ? null : hiring;
+}
+
+/**
  * Every industry in a place, largest first: by people employed where the
  * official figure is published, then by the plants the product lists. An
  * industry with nothing in the place is left out. `manufacturing` is the

@@ -55,6 +55,7 @@ const requestFields = {
   createdAt: companyRequests.createdAt,
   decidedAt: companyRequests.decidedAt,
   addedCompanyId: companyRequests.addedCompanyId,
+  addedFactoryId: companyRequests.addedFactoryId,
 };
 
 // ---------------------------------------------------------------------------
@@ -244,7 +245,7 @@ adminCompanyRequestsRouter.patch(
       if (!factory) return res.status(400).json({ error: `That is not a factory of ${request.name}.`, field: 'factoryId' });
       const changed = await db
         .update(companyRequests)
-        .set({ status: 'added', decidedAt, decidedBy: admin.id, addedCompanyId: request.companyId })
+        .set({ status: 'added', decidedAt, decidedBy: admin.id, addedCompanyId: request.companyId, addedFactoryId: factory.id })
         .where(waiting)
         .returning({ id: companyRequests.id });
       if (changed.length === 0) return res.status(404).json({ error: 'Request not found' });

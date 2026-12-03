@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, integer, timestamp, pgEnum, index, uniqueIndex, primaryKey, varchar, jsonb, boolean, serial, smallint, doublePrecision, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, integer, timestamp, pgEnum, index, uniqueIndex, primaryKey, varchar, jsonb, boolean, serial, smallint, doublePrecision, numeric, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 // The column types only the intake tables use (migration 0043), on a line of their own.
 import { bigint, bigserial, date } from 'drizzle-orm/pg-core';
@@ -1301,10 +1301,13 @@ export const companyRequests = pgTable(
     decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
     // The company the person was given access to when the request was met.
     addedCompanyId: uuid('added_company_id').references(() => companies.id, { onDelete: 'set null' }),
+    // Migration 0110. The factory a request for a factory was answered "added" with.
+    addedFactoryId: uuid('added_factory_id').references(() => factories.id, { onDelete: 'set null' }),
   },
   (table) => ({
     userIdx: index('company_requests_user_idx').on(table.userId),
     statusIdx: index('company_requests_status_idx').on(table.status),
+    addedFactoryIdx: index('company_requests_added_factory_idx').on(table.addedFactoryId).where(sql`${table.addedFactoryId} IS NOT NULL`),
   })
 );
 
@@ -1458,6 +1461,38 @@ export const industryCountyStats = pgTable(
   },
   (table) => ({
     pk: primaryKey({ columns: [table.countyFips, table.industryCode, table.year] }),
+  })
+);
+
+// Migration 0113. Who an industry hires and what they earn, from the Census
+// Bureau's Quarterly Workforce Indicators (scripts/ingest/qwi.mjs), over four
+// quarters (`quarters`, ending in `year`): for a state (`place` its code) or a
+// metro area (`place` its CBSA code), by subsector. Hires and separations a
+// quarter; average monthly earnings of stable workers and of stable new hires;
+// the share of jobs held by people aged 55 and over, and of people aged 25 and
+// over with a bachelor's degree or more. A figure not published is null.
+export const industryHiringStats = pgTable(
+  'industry_hiring_stats',
+  {
+    place: text('place').notNull(),
+    // 'state' | 'metro'
+    placeKind: text('place_kind').notNull(),
+    industryCode: text('industry_code').notNull(),
+    year: integer('year').notNull(),
+    quarters: text('quarters').notNull(),
+    jobs: integer('jobs'),
+    hires: integer('hires'),
+    separations: integer('separations'),
+    monthlyEarnings: integer('monthly_earnings'),
+    newHireMonthlyEarnings: integer('new_hire_monthly_earnings'),
+    aged55Share: numeric('aged_55_share', { precision: 4, scale: 3 }),
+    bachelorsShare: numeric('bachelors_share', { precision: 4, scale: 3 }),
+    source: text('source').notNull(),
+    sourceUrl: text('source_url'),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.place, table.industryCode, table.year] }),
+    industryIdx: index('industry_hiring_stats_industry_idx').on(table.industryCode, table.year),
   })
 );
 

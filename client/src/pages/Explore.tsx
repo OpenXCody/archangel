@@ -1,7 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { statsApi } from '../lib/api';
 import { readStored, writeStored } from '../lib/storage';
 import { cn } from '@/lib/utils';
 import { PageContainer, PageHeader, pageWidthClass } from '../components/layout/Page';
@@ -9,8 +8,7 @@ import ExploreNav, { isBrowseTab, type BrowseTab, type ExploreView } from '../co
 import ExploreOverview from '../components/explorer/ExploreOverview';
 import BrowseList, { LIST_NOUN, counted } from '../components/explorer/BrowseList';
 import IndustryList from '../components/explorer/IndustryList';
-import { publicKeys } from '../lib/queryKeys';
-import { useTaxonomy } from '../lib/queries';
+import { countsQuery, useTaxonomy } from '../lib/queries';
 
 // The Atlas is its own chunk: the lists do not carry the drawing.
 const Atlas = lazy(() => import('../components/atlas/Atlas'));
@@ -22,11 +20,7 @@ const FIGURES: BrowseTab[] = ['companies', 'factories', 'occupations', 'skills']
  * while the figures load, and is left out if they cannot be had.
  */
 function Figures() {
-  const counts = useQuery({
-    queryKey: publicKeys.counts,
-    queryFn: statsApi.counts,
-    staleTime: 10 * 60_000,
-  });
+  const counts = useQuery(countsQuery);
   if (counts.isError) return null;
   const parts = counts.data ? FIGURES.filter((key) => counts.data[key] > 0) : [];
   return (

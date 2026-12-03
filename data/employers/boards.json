@@ -1,196 +1,2082 @@
 {
   "note": "Employers whose public job postings come in as jobs (scripts/ingest/run.mjs postings). One line per employer: the name its board goes by, the company exactly as our data names it (and, in also, other companies we list under their own names whose factories the same board hires for), the hiring system and the board's token or address. An employer that is not read says why under leftOut. states says where NEW jobs are ported from: Texas, unless a line says its own states. It looks forward only: a job already ported from a place elsewhere is kept in step with its posting as before, and no new job is made there; a board is read while its company has a factory in those states or still has an open job from that board. The lines are in the order they are read, which is the order of priority: the employers with factories in Texas first, the largest first (by the people recorded at their Texas factories, then by how many factories), those that make machines, transportation equipment, aerospace and defense, semiconductors and electronics, and electrical and industrial equipment ahead of the other industries; then the employers with no factory in Texas, read for the jobs already ported; food and drink last. The boards of a platform that has a budget for a run (Workday's) are read after the others: a board never read first, then the board that has waited longest since its last turn, and this order settles a tie, so it is the order among the boards never read. scripts/ingest/postings/registry.mjs --check holds this file to its shape. Nothing behind SmartRecruiters' API is listed: its robots file disallows it. A line whose note says it was added unverified on Nov 26, 2026 has never been asked for: the machine that keeps this file does not ask Workday. Each such Workday address is the board the employer's own indexed pages or site name, written under /wday/cxs with the tenant taken to be the first word of the host, as it is on every board read so far; its first run from GitHub is its verification, and a board that does not answer is written to that run and nothing else happens.",
-  "states": ["TX"],
+  "states": [
+    "TX"
+  ],
   "employers": [
-    { "slug": "daikin", "employer": "Daikin Manufacturing", "company": "Daikin", "system": "workday", "board": "https://daikin.wd12.myworkdayjobs.com/wday/cxs/daikin/DaikinManufacturing_External", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification. Daikin's manufacturing arm; Daikin Comfort's postings are on a UKG board no adapter reads (see leftOut)." },
-    { "slug": "rtx", "employer": "RTX", "company": "RTX", "also": ["Pratt & Whitney Engine Services"], "system": "workday", "board": "https://globalhr.wd5.myworkdayjobs.com/wday/cxs/globalhr/REC_RTX_Ext_Gateway", "note": "RTX has no factory under its own name: Raytheon, Collins Aerospace and Pratt & Whitney are recorded as parts of it, and their factories are used. Pratt & Whitney Engine Services is a row of its own." },
-    { "slug": "texas-instruments", "employer": "Texas Instruments", "company": "Texas Instruments", "system": "oracle", "board": "edbz.fa.us2.oraclecloud.com/CX" },
-    { "slug": "spacex", "employer": "SpaceX", "company": "SpaceX", "system": "greenhouse", "board": "spacex" },
-    { "slug": "gm", "employer": "General Motors", "company": "General Motors", "system": "workday", "board": "https://generalmotors.wd5.myworkdayjobs.com/wday/cxs/generalmotors/Careers_GM" },
-    { "slug": "samsung-austin", "employer": "Samsung Austin Semiconductor", "company": "Samsung Austin Semiconductor", "system": "workday", "board": "https://sec.wd3.myworkdayjobs.com/wday/cxs/sec/Samsung_Careers", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification. The board is Samsung Electronics' own, for all of its sites: only its postings in Austin and Taylor are at a factory we list." },
-    { "slug": "applied-materials", "employer": "Applied Materials", "company": "Applied Materials", "system": "workday", "board": "https://amat.wd1.myworkdayjobs.com/wday/cxs/amat/External" },
-    { "slug": "toyota", "employer": "Toyota", "company": "Toyota", "also": ["Toyota Motor Manufacturing Texas"], "system": "workday", "board": "https://toyota.wd5.myworkdayjobs.com/wday/cxs/toyota/TMNA", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification. Toyota Motor North America's board: it hires for Toyota Motor Manufacturing Texas, which is a row of its own." },
-    { "slug": "boeing", "employer": "Boeing", "company": "Boeing", "system": "workday", "board": "https://boeing.wd1.myworkdayjobs.com/wday/cxs/boeing/EXTERNAL_CAREERS" },
-    { "slug": "flex", "employer": "Flex", "company": "Flex", "system": "workday", "board": "https://flextronics.wd1.myworkdayjobs.com/wday/cxs/flextronics/Careers" },
-    { "slug": "caterpillar", "employer": "Caterpillar", "company": "Caterpillar", "system": "workday", "board": "https://cat.wd5.myworkdayjobs.com/wday/cxs/cat/CaterpillarCareers" },
-    { "slug": "trane", "employer": "Trane Technologies", "company": "Trane Technologies", "system": "workday", "board": "https://tranetechnologies.wd12.myworkdayjobs.com/wday/cxs/tranetechnologies/trane_technologies_careers", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "nxp", "employer": "NXP Semiconductors", "company": "NXP Semiconductors", "system": "workday", "board": "https://nxp.wd3.myworkdayjobs.com/wday/cxs/nxp/careers", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "paccar", "employer": "PACCAR", "company": "Peterbilt", "system": "successfactors-site", "board": "jobs.paccar.com", "note": "One career site for PACCAR: Peterbilt is a row of its own. The row named PACCAR Inc. is not named: its three factories are Trico Industries' (Torrance and Odessa) and a Kenworth dealer's (San Antonio), which this board does not hire for; Kenworth's own factories (Chillicothe, Renton) and PACCAR's engine factory (Columbus, Mississippi) are not in our data, and postings there wait." },
-    { "slug": "nov", "employer": "NOV", "company": "NOV", "system": "oracle", "board": "egay.fa.us6.oraclecloud.com/CX_2001" },
-    { "slug": "baker-hughes", "employer": "Baker Hughes", "company": "Baker Hughes", "system": "workday", "board": "https://bakerhughes.wd5.myworkdayjobs.com/wday/cxs/bakerhughes/BakerHughes", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "technipfmc", "employer": "TechnipFMC", "company": "TechnipFMC", "system": "successfactors-site", "board": "careers.technipfmc.com" },
-    { "slug": "standardaero", "employer": "StandardAero", "company": "StandardAero", "system": "oracle", "board": "cva.fa.us1.oraclecloud.com/CX_3" },
-    { "slug": "howmet", "employer": "Howmet Aerospace", "company": "Howmet Aerospace", "system": "oracle", "board": "fa-exty-saasfaprod1.fa.ocs.oraclecloud.com/CX_1" },
-    { "slug": "saronic", "employer": "Saronic", "company": "Saronic", "system": "ashby", "board": "saronic" },
-    { "slug": "blue-origin", "employer": "Blue Origin", "company": "Blue Origin", "also": ["Blue Origin Manufacturing"], "system": "workday", "board": "https://blueorigin.wd5.myworkdayjobs.com/wday/cxs/blueorigin/BlueOrigin" },
-    { "slug": "ge-aerospace", "employer": "GE Aerospace", "company": "GE Aerospace", "also": ["GE Aviation Systems", "GE Engine Services"], "system": "workday", "board": "https://geaerospace.wd5.myworkdayjobs.com/wday/cxs/geaerospace/GE_ExternalSite", "sites": { "Evendale": "Evendale, OH", "Lynn": "Lynn, MA", "Loves Park": "Loves Park, IL", "Clearwater": "Clearwater, FL", "McAllen": "McAllen, TX" }, "note": "General Electric is not named: that row also holds factories that are not GE Aerospace's. The board names its sites by their town alone and says no state; sites writes out, as the town each is in, the board's sites where we list a factory of GE Aerospace, GE Aviation Systems or GE Engine Services. Evendale is the village GE Aerospace Evendale, 1 Neumann Way, stands in; that factory is filed under its mailing town, Cincinnati, so places.json points Evendale, OH at it. The board also has a site it calls Cincinnati, apart from Evendale (one posting in the listing saved on 2026-11-19), which we cannot place yet: it is not written out as Cincinnati, OH, because while the Evendale factory is filed under Cincinnati its postings would be taken for that factory's. It is decided in places.json once it is known. The other towns wait in the run's report until a person writes them out." },
-    { "slug": "east-penn", "employer": "East Penn Manufacturing", "company": "East Penn Manufacturing", "system": "icims", "board": "careersnavitas-eastpennmanufacturing.icims.com" },
-    { "slug": "shield-ai", "employer": "Shield AI", "company": "Shield AI", "system": "ashby", "board": "shield", "note": "Added unverified on Nov 26, 2026: the board is linked from shield.ai/careers and has not been read; its Frisco factory is in our data since migration 0082." },
-    { "slug": "honeywell", "employer": "Honeywell", "company": "Honeywell", "system": "oracle", "board": "ibqbjb.fa.ocs.oraclecloud.com/Honeywell" },
-    { "slug": "honeywell-aerospace", "employer": "Honeywell Aerospace", "company": "Honeywell", "system": "oracle", "board": "icfcjb.fa.ocs.oraclecloud.com/Aerospace", "note": "Honeywell's aerospace business has a board of its own; its factories are filed under Honeywell." },
-    { "slug": "emerson", "employer": "Emerson", "company": "Emerson", "system": "oracle", "board": "hdjq.fa.us2.oraclecloud.com/CX_1" },
-    { "slug": "delfingen", "employer": "Delfingen", "company": "Delfingen", "system": "workday", "board": "https://delfingen.wd502.myworkdayjobs.com/wday/cxs/delfingen/delfingen-careers", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "cesiumastro", "employer": "CesiumAstro", "company": "CesiumAstro", "system": "lever", "board": "CesiumAstro" },
-    { "slug": "xylem", "employer": "Xylem", "company": "Xylem", "system": "workday", "board": "https://xylem.wd5.myworkdayjobs.com/wday/cxs/xylem/xylem-careers", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "firefly", "employer": "Firefly Aerospace", "company": "Firefly Aerospace", "system": "workday", "board": "https://fireflyspace.wd115.myworkdayjobs.com/wday/cxs/fireflyspace/Firefly", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "plug-power", "employer": "Plug Power", "company": "Plug Power", "system": "workday", "board": "https://plugpower.wd5.myworkdayjobs.com/wday/cxs/plugpower/Plug_Power_Inc", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "ast-spacemobile", "employer": "AST SpaceMobile", "company": "AST SpaceMobile", "system": "greenhouse", "board": "astspacemobile" },
-    { "slug": "moog", "employer": "Moog", "company": "Moog", "system": "workday", "board": "https://moog.wd5.myworkdayjobs.com/wday/cxs/moog/MOOG_External_Career_Site", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "ge-vernova", "employer": "GE Vernova", "company": "GE Vernova", "system": "workday", "board": "https://gevernova.wd5.myworkdayjobs.com/wday/cxs/gevernova/Vernova_ExternalSite", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "venus-aerospace", "employer": "Venus Aerospace", "company": "Venus Aerospace", "system": "lever", "board": "venusaero" },
-    { "slug": "ford", "employer": "Ford", "company": "Ford", "system": "oracle", "board": "efds.fa.em5.oraclecloud.com/CX_1" },
-    { "slug": "northrop", "employer": "Northrop Grumman", "company": "Northrop Grumman", "system": "workday", "board": "https://ngc.wd1.myworkdayjobs.com/wday/cxs/ngc/Northrop_Grumman_External_Site" },
-    { "slug": "aaon", "employer": "AAON", "company": "AAON", "system": "workday", "board": "https://aaon.wd108.myworkdayjobs.com/wday/cxs/aaon/AAON", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "base-power", "employer": "Base Power", "company": "Base Power", "system": "ashby", "board": "base-power" },
-    { "slug": "international-motors", "employer": "International Motors", "company": "International Motors", "system": "jibe", "board": "careers.international.com" },
-    { "slug": "apptronik", "employer": "Apptronik", "company": "Apptronik", "system": "greenhouse", "board": "apptronik" },
-    { "slug": "allen-control-systems", "employer": "Allen Control Systems", "company": "Allen Control Systems", "system": "ashby", "board": "allen-control-systems" },
-    { "slug": "airbus", "employer": "Airbus", "company": "Airbus Helicopters", "also": ["Airbus Americas"], "system": "workday", "board": "https://ag.wd3.myworkdayjobs.com/wday/cxs/ag/Airbus", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification. All of Airbus worldwide; our factory in Texas is Airbus Helicopters Grand Prairie, and Airbus Americas is a row of its own." },
-    { "slug": "canadian-solar", "employer": "Canadian Solar", "company": "Canadian Solar", "system": "workday", "board": "https://canadiansolar.wd5.myworkdayjobs.com/wday/cxs/canadiansolar/CanadianSolar", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "coherent", "employer": "Coherent", "company": "Coherent", "system": "oracle", "board": "hcwp.fa.us2.oraclecloud.com/CX_1" },
-    { "slug": "alcon", "employer": "Alcon", "company": "Alcon", "system": "workday", "board": "https://alcon.wd5.myworkdayjobs.com/wday/cxs/alcon/careers_alcon", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "dow", "employer": "Dow", "company": "Dow", "system": "workday", "board": "https://dow.wd1.myworkdayjobs.com/wday/cxs/dow/ExternalCareers", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "steel-dynamics", "employer": "Steel Dynamics", "company": "Steel Dynamics", "system": "icims", "board": "careers-steeldynamics.icims.com", "note": "The parent's portal; its subsidiaries have portals of their own, not read." },
-    { "slug": "reynolds", "employer": "Reynolds Consumer Products", "company": "Reynolds Consumer Products", "system": "icims", "board": "alljobs-reynoldsconsumerproducts.icims.com", "note": "Its careers page also embeds an hourly portal (hourlyjobs-reynoldsconsumerproducts.icims.com); the all-jobs portal is the one read." },
-    { "slug": "cheniere", "employer": "Cheniere", "company": "Cheniere", "system": "oracle", "board": "hcgi.fa.us2.oraclecloud.com/CX_2" },
-    { "slug": "novolex", "employer": "Novolex", "company": "Pactiv Evergreen", "also": ["Novolex"], "system": "icims", "board": "careers-novolex.icims.com", "note": "Novolex took over Pactiv Evergreen in 2025; our factories are still filed under Pactiv Evergreen's name (Temple among them)." },
-    { "slug": "lyondellbasell", "employer": "LyondellBasell", "company": "LyondellBasell", "system": "successfactors-site", "board": "careers.lyondellbasell.com" },
-    { "slug": "cmc", "employer": "Commercial Metals", "company": "Commercial Metals", "system": "successfactors-site", "board": "jobs.cmc.com" },
-    { "slug": "exxonmobil", "employer": "ExxonMobil", "company": "ExxonMobil", "system": "successfactors-site", "board": "jobs.exxonmobil.com" },
-    { "slug": "phillips-66", "employer": "Phillips 66", "company": "Phillips 66", "system": "successfactors-site", "board": "careers.phillips66.com" },
-    { "slug": "cpchem", "employer": "Chevron Phillips Chemical", "company": "Chevron Phillips Chemical", "system": "successfactors-site", "board": "jobs.cpchem.com" },
-    { "slug": "abbott", "employer": "Abbott", "company": "Abbott", "system": "workday", "board": "https://abbott.wd5.myworkdayjobs.com/wday/cxs/abbott/abbottcareers", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "eastman", "employer": "Eastman", "company": "Eastman", "system": "successfactors-site", "board": "jobs.eastman.com" },
-    { "slug": "andersen", "employer": "Andersen Corporation", "company": "Andersen", "also": ["Andersen Menomonie", "Andersen Regional Mfg Garland Assembly"], "system": "lever", "board": "andersencorp", "note": "The board is Andersen's and Renewal by Andersen's together: its retail and installation postings name places with no factory and wait." },
-    { "slug": "hexcel", "employer": "Hexcel", "company": "Hexcel", "system": "workday", "board": "https://hexcel.wd5.myworkdayjobs.com/wday/cxs/hexcel/HexcelCareers", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "boston-scientific", "employer": "Boston Scientific", "company": "Boston Scientific", "also": ["Boston Scientific Santa Rosa", "Boston Scientific Scimed"], "system": "successfactors-site", "board": "jobs.bostonscientific.com" },
-    { "slug": "stryker", "employer": "Stryker", "company": "Stryker", "system": "workday", "board": "https://stryker.wd1.myworkdayjobs.com/wday/cxs/stryker/StrykerCareers", "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification." },
-    { "slug": "poly-america", "employer": "Poly-America", "company": "Poly-America", "system": "icims", "board": "english-poly-america.icims.com" },
-    { "slug": "anduril", "employer": "Anduril", "company": "Anduril Industries", "system": "greenhouse", "board": "andurilindustries" },
-    { "slug": "relativity", "employer": "Relativity Space", "company": "Relativity Space", "system": "greenhouse", "board": "relativity" },
-    { "slug": "rocket-lab", "employer": "Rocket Lab", "company": "Rocket Lab", "system": "greenhouse", "board": "rocketlab" },
-    { "slug": "lucid", "employer": "Lucid Motors", "company": "Lucid Motors", "system": "greenhouse", "board": "lucidmotors" },
-    { "slug": "hermeus", "employer": "Hermeus", "company": "Hermeus", "system": "lever", "board": "hermeus" },
-    { "slug": "deere", "employer": "John Deere", "company": "John Deere", "system": "successfactors", "board": "https://jobs.deere.com/sitemap.xml" },
-    { "slug": "rivian", "employer": "Rivian", "company": "Rivian", "system": "jibe", "board": "careers.rivian.com" },
-    { "slug": "panasonic", "employer": "Panasonic North America", "company": "Panasonic Energy", "also": ["Panasonic Corp of N.a."], "system": "jibe", "board": "careers.na.panasonic.com" },
-    { "slug": "denso", "employer": "DENSO", "company": "Denso", "also": ["Denso Manufacturing Athens Tennessee"], "system": "oracle", "board": "hcwt.fa.us2.oraclecloud.com/CX" },
-    { "slug": "first-solar", "employer": "First Solar", "company": "First Solar", "system": "oracle", "board": "fa-esbv-saasfaprod1.fa.ocs.oraclecloud.com/CX_1" },
-    { "slug": "sandc", "employer": "S&C Electric Company", "company": "S&C Electric", "system": "oracle", "board": "ejia.fa.us6.oraclecloud.com/CX_1001" },
-    { "slug": "electric-boat", "employer": "General Dynamics Electric Boat", "company": "Electric Boat", "system": "icims", "board": "careers-gdeb.icims.com" },
-    { "slug": "bath-iron-works", "employer": "General Dynamics Bath Iron Works", "company": "Bath Iron Works", "system": "icims", "board": "careers-gdbiw.icims.com" },
-    { "slug": "hii", "employer": "HII", "company": "Newport News Shipbuilding", "also": ["Ingalls Shipbuilding", "Huntington Ingalls Industries"], "system": "successfactors-site", "board": "careers.huntingtoningalls.com", "note": "One career site for the whole of HII: Newport News Shipbuilding and Ingalls Shipbuilding are rows of their own, and each posting is filed under the company whose factory it is at." },
-    { "slug": "subaru-sia", "employer": "Subaru of Indiana Automotive", "company": "Subaru of Indiana Automotive", "system": "successfactors-site", "board": "careers.subaru-sia.com" },
-    { "slug": "volvo-group", "employer": "Volvo Group", "company": "Volvo Trucks North America", "also": ["Mack Trucks", "Volvo GM Heavy Truck"], "system": "successfactors-site", "board": "jobs.volvogroup.com", "note": "One career site for the Volvo Group worldwide: Volvo Trucks North America and Mack Trucks are rows of their own. Volvo's cars are another company and are not named." },
-    { "slug": "crown", "employer": "Crown Equipment", "company": "Crown Equipment", "system": "successfactors-site", "board": "us-careers.crown.com" },
-    { "slug": "nexteer", "employer": "Nexteer Automotive", "company": "Nexteer Automotive", "system": "successfactors-site", "board": "jobs.nexteer.com" },
-    { "slug": "globalfoundries", "employer": "GlobalFoundries", "company": "GlobalFoundries", "system": "workday", "board": "https://globalfoundries.wd1.myworkdayjobs.com/wday/cxs/globalfoundries/External" },
-    { "slug": "intel", "employer": "Intel", "company": "Intel", "system": "workday", "board": "https://intel.wd1.myworkdayjobs.com/wday/cxs/intel/External" },
-    { "slug": "micron", "employer": "Micron", "company": "Micron Technology", "system": "workday", "board": "https://micron.wd1.myworkdayjobs.com/wday/cxs/micron/External", "note": "The company row named Micron holds other firms' factories (Micron Industries, Micron Manufacturing): the chip maker is Micron Technology." },
-    { "slug": "pella", "employer": "Pella Windows & Doors", "company": "Pella", "system": "oracle", "board": "ebgj.fa.us2.oraclecloud.com/Pella-Careers" },
-    { "slug": "marvin", "employer": "Marvin", "company": "Marvin", "also": ["Marvin Windows", "Marvin Lumber & Cedar"], "system": "icims", "board": "talent-marvin.icims.com" },
-    { "slug": "perrigo", "employer": "Perrigo", "company": "Perrigo", "system": "successfactors-site", "board": "careers.perrigo.com" },
-    { "slug": "cargill", "employer": "Cargill", "company": "Cargill", "system": "successfactors-site", "board": "jobs.cargill.com", "note": "About 1,900 postings worldwide, 25 to a page: some 80 requests for the listing." },
-    { "slug": "heb", "employer": "H-E-B", "company": "H-E-B", "system": "jibe", "board": "careers.heb.com", "note": "The career site is mostly H-E-B's stores: only postings at a place where we list a factory become jobs." },
-    { "slug": "hormel", "employer": "Hormel Foods Family of Companies", "company": "Hormel Foods", "also": ["Jennie-o Turkey Store"], "system": "oracle", "board": "ekkh.fa.us2.oraclecloud.com/CX_2002" }
+    {
+      "slug": "daikin",
+      "employer": "Daikin Manufacturing",
+      "company": "Daikin",
+      "system": "workday",
+      "board": "https://daikin.wd12.myworkdayjobs.com/wday/cxs/daikin/DaikinManufacturing_External",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification. Daikin's manufacturing arm; Daikin Comfort's postings are on a UKG board no adapter reads (see leftOut)."
+    },
+    {
+      "slug": "rtx",
+      "employer": "RTX",
+      "company": "RTX",
+      "also": [
+        "Pratt & Whitney Engine Services"
+      ],
+      "system": "workday",
+      "board": "https://globalhr.wd5.myworkdayjobs.com/wday/cxs/globalhr/REC_RTX_Ext_Gateway",
+      "note": "RTX has no factory under its own name: Raytheon, Collins Aerospace and Pratt & Whitney are recorded as parts of it, and their factories are used. Pratt & Whitney Engine Services is a row of its own."
+    },
+    {
+      "slug": "texas-instruments",
+      "employer": "Texas Instruments",
+      "company": "Texas Instruments",
+      "system": "oracle",
+      "board": "edbz.fa.us2.oraclecloud.com/CX"
+    },
+    {
+      "slug": "spacex",
+      "employer": "SpaceX",
+      "company": "SpaceX",
+      "system": "greenhouse",
+      "board": "spacex"
+    },
+    {
+      "slug": "gm",
+      "employer": "General Motors",
+      "company": "General Motors",
+      "system": "workday",
+      "board": "https://generalmotors.wd5.myworkdayjobs.com/wday/cxs/generalmotors/Careers_GM"
+    },
+    {
+      "slug": "samsung-austin",
+      "employer": "Samsung Austin Semiconductor",
+      "company": "Samsung Austin Semiconductor",
+      "system": "workday",
+      "board": "https://sec.wd3.myworkdayjobs.com/wday/cxs/sec/Samsung_Careers",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification. The board is Samsung Electronics' own, for all of its sites: only its postings in Austin and Taylor are at a factory we list."
+    },
+    {
+      "slug": "applied-materials",
+      "employer": "Applied Materials",
+      "company": "Applied Materials",
+      "system": "workday",
+      "board": "https://amat.wd1.myworkdayjobs.com/wday/cxs/amat/External"
+    },
+    {
+      "slug": "toyota",
+      "employer": "Toyota",
+      "company": "Toyota",
+      "also": [
+        "Toyota Motor Manufacturing Texas"
+      ],
+      "system": "workday",
+      "board": "https://toyota.wd5.myworkdayjobs.com/wday/cxs/toyota/TMNA",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification. Toyota Motor North America's board: it hires for Toyota Motor Manufacturing Texas, which is a row of its own."
+    },
+    {
+      "slug": "boeing",
+      "employer": "Boeing",
+      "company": "Boeing",
+      "system": "workday",
+      "board": "https://boeing.wd1.myworkdayjobs.com/wday/cxs/boeing/EXTERNAL_CAREERS"
+    },
+    {
+      "slug": "flex",
+      "employer": "Flex",
+      "company": "Flex",
+      "system": "workday",
+      "board": "https://flextronics.wd1.myworkdayjobs.com/wday/cxs/flextronics/Careers"
+    },
+    {
+      "slug": "caterpillar",
+      "employer": "Caterpillar",
+      "company": "Caterpillar",
+      "system": "workday",
+      "board": "https://cat.wd5.myworkdayjobs.com/wday/cxs/cat/CaterpillarCareers"
+    },
+    {
+      "slug": "trane",
+      "employer": "Trane Technologies",
+      "company": "Trane Technologies",
+      "system": "workday",
+      "board": "https://tranetechnologies.wd12.myworkdayjobs.com/wday/cxs/tranetechnologies/trane_technologies_careers",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "nxp",
+      "employer": "NXP Semiconductors",
+      "company": "NXP Semiconductors",
+      "system": "workday",
+      "board": "https://nxp.wd3.myworkdayjobs.com/wday/cxs/nxp/careers",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "paccar",
+      "employer": "PACCAR",
+      "company": "Peterbilt",
+      "system": "successfactors-site",
+      "board": "jobs.paccar.com",
+      "note": "One career site for PACCAR: Peterbilt is a row of its own. The row named PACCAR Inc. is not named: its three factories are Trico Industries' (Torrance and Odessa) and a Kenworth dealer's (San Antonio), which this board does not hire for; Kenworth's own factories (Chillicothe, Renton) and PACCAR's engine factory (Columbus, Mississippi) are not in our data, and postings there wait."
+    },
+    {
+      "slug": "nov",
+      "employer": "NOV",
+      "company": "NOV",
+      "system": "oracle",
+      "board": "egay.fa.us6.oraclecloud.com/CX_2001"
+    },
+    {
+      "slug": "baker-hughes",
+      "employer": "Baker Hughes",
+      "company": "Baker Hughes",
+      "system": "workday",
+      "board": "https://bakerhughes.wd5.myworkdayjobs.com/wday/cxs/bakerhughes/BakerHughes",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "technipfmc",
+      "employer": "TechnipFMC",
+      "company": "TechnipFMC",
+      "system": "successfactors-site",
+      "board": "careers.technipfmc.com"
+    },
+    {
+      "slug": "standardaero",
+      "employer": "StandardAero",
+      "company": "StandardAero",
+      "system": "oracle",
+      "board": "cva.fa.us1.oraclecloud.com/CX_3"
+    },
+    {
+      "slug": "howmet",
+      "employer": "Howmet Aerospace",
+      "company": "Howmet Aerospace",
+      "system": "oracle",
+      "board": "fa-exty-saasfaprod1.fa.ocs.oraclecloud.com/CX_1"
+    },
+    {
+      "slug": "saronic",
+      "employer": "Saronic",
+      "company": "Saronic",
+      "system": "ashby",
+      "board": "saronic"
+    },
+    {
+      "slug": "blue-origin",
+      "employer": "Blue Origin",
+      "company": "Blue Origin",
+      "also": [
+        "Blue Origin Manufacturing"
+      ],
+      "system": "workday",
+      "board": "https://blueorigin.wd5.myworkdayjobs.com/wday/cxs/blueorigin/BlueOrigin"
+    },
+    {
+      "slug": "ge-aerospace",
+      "employer": "GE Aerospace",
+      "company": "GE Aerospace",
+      "also": [
+        "GE Aviation Systems",
+        "GE Engine Services"
+      ],
+      "system": "workday",
+      "board": "https://geaerospace.wd5.myworkdayjobs.com/wday/cxs/geaerospace/GE_ExternalSite",
+      "sites": {
+        "Evendale": "Evendale, OH",
+        "Lynn": "Lynn, MA",
+        "Loves Park": "Loves Park, IL",
+        "Clearwater": "Clearwater, FL",
+        "McAllen": "McAllen, TX"
+      },
+      "note": "General Electric is not named: that row also holds factories that are not GE Aerospace's. The board names its sites by their town alone and says no state; sites writes out, as the town each is in, the board's sites where we list a factory of GE Aerospace, GE Aviation Systems or GE Engine Services. Evendale is the village GE Aerospace Evendale, 1 Neumann Way, stands in; that factory is filed under its mailing town, Cincinnati, so places.json points Evendale, OH at it. The board also has a site it calls Cincinnati, apart from Evendale (one posting in the listing saved on 2026-11-19), which we cannot place yet: it is not written out as Cincinnati, OH, because while the Evendale factory is filed under Cincinnati its postings would be taken for that factory's. It is decided in places.json once it is known. The other towns wait in the run's report until a person writes them out."
+    },
+    {
+      "slug": "east-penn",
+      "employer": "East Penn Manufacturing",
+      "company": "East Penn Manufacturing",
+      "system": "icims",
+      "board": "careersnavitas-eastpennmanufacturing.icims.com"
+    },
+    {
+      "slug": "shield-ai",
+      "employer": "Shield AI",
+      "company": "Shield AI",
+      "system": "ashby",
+      "board": "shield",
+      "note": "Added unverified on Nov 26, 2026: the board is linked from shield.ai/careers and has not been read; its Frisco factory is in our data since migration 0082."
+    },
+    {
+      "slug": "honeywell",
+      "employer": "Honeywell",
+      "company": "Honeywell",
+      "system": "oracle",
+      "board": "ibqbjb.fa.ocs.oraclecloud.com/Honeywell"
+    },
+    {
+      "slug": "honeywell-aerospace",
+      "employer": "Honeywell Aerospace",
+      "company": "Honeywell",
+      "system": "oracle",
+      "board": "icfcjb.fa.ocs.oraclecloud.com/Aerospace",
+      "note": "Honeywell's aerospace business has a board of its own; its factories are filed under Honeywell."
+    },
+    {
+      "slug": "emerson",
+      "employer": "Emerson",
+      "company": "Emerson",
+      "system": "oracle",
+      "board": "hdjq.fa.us2.oraclecloud.com/CX_1"
+    },
+    {
+      "slug": "delfingen",
+      "employer": "Delfingen",
+      "company": "Delfingen",
+      "system": "workday",
+      "board": "https://delfingen.wd502.myworkdayjobs.com/wday/cxs/delfingen/delfingen-careers",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "cesiumastro",
+      "employer": "CesiumAstro",
+      "company": "CesiumAstro",
+      "system": "lever",
+      "board": "CesiumAstro"
+    },
+    {
+      "slug": "xylem",
+      "employer": "Xylem",
+      "company": "Xylem",
+      "system": "workday",
+      "board": "https://xylem.wd5.myworkdayjobs.com/wday/cxs/xylem/xylem-careers",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "firefly",
+      "employer": "Firefly Aerospace",
+      "company": "Firefly Aerospace",
+      "system": "workday",
+      "board": "https://fireflyspace.wd115.myworkdayjobs.com/wday/cxs/fireflyspace/Firefly",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "plug-power",
+      "employer": "Plug Power",
+      "company": "Plug Power",
+      "system": "workday",
+      "board": "https://plugpower.wd5.myworkdayjobs.com/wday/cxs/plugpower/Plug_Power_Inc",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "ast-spacemobile",
+      "employer": "AST SpaceMobile",
+      "company": "AST SpaceMobile",
+      "system": "greenhouse",
+      "board": "astspacemobile"
+    },
+    {
+      "slug": "moog",
+      "employer": "Moog",
+      "company": "Moog",
+      "system": "workday",
+      "board": "https://moog.wd5.myworkdayjobs.com/wday/cxs/moog/MOOG_External_Career_Site",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "ge-vernova",
+      "employer": "GE Vernova",
+      "company": "GE Vernova",
+      "system": "workday",
+      "board": "https://gevernova.wd5.myworkdayjobs.com/wday/cxs/gevernova/Vernova_ExternalSite",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "venus-aerospace",
+      "employer": "Venus Aerospace",
+      "company": "Venus Aerospace",
+      "system": "lever",
+      "board": "venusaero"
+    },
+    {
+      "slug": "ford",
+      "employer": "Ford",
+      "company": "Ford",
+      "system": "oracle",
+      "board": "efds.fa.em5.oraclecloud.com/CX_1"
+    },
+    {
+      "slug": "northrop",
+      "employer": "Northrop Grumman",
+      "company": "Northrop Grumman",
+      "system": "workday",
+      "board": "https://ngc.wd1.myworkdayjobs.com/wday/cxs/ngc/Northrop_Grumman_External_Site"
+    },
+    {
+      "slug": "aaon",
+      "employer": "AAON",
+      "company": "AAON",
+      "system": "workday",
+      "board": "https://aaon.wd108.myworkdayjobs.com/wday/cxs/aaon/AAON",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "base-power",
+      "employer": "Base Power",
+      "company": "Base Power",
+      "system": "ashby",
+      "board": "base-power"
+    },
+    {
+      "slug": "international-motors",
+      "employer": "International Motors",
+      "company": "International Motors",
+      "system": "jibe",
+      "board": "careers.international.com"
+    },
+    {
+      "slug": "apptronik",
+      "employer": "Apptronik",
+      "company": "Apptronik",
+      "system": "greenhouse",
+      "board": "apptronik"
+    },
+    {
+      "slug": "allen-control-systems",
+      "employer": "Allen Control Systems",
+      "company": "Allen Control Systems",
+      "system": "ashby",
+      "board": "allen-control-systems"
+    },
+    {
+      "slug": "airbus",
+      "employer": "Airbus",
+      "company": "Airbus Helicopters",
+      "also": [
+        "Airbus Americas"
+      ],
+      "system": "workday",
+      "board": "https://ag.wd3.myworkdayjobs.com/wday/cxs/ag/Airbus",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification. All of Airbus worldwide; our factory in Texas is Airbus Helicopters Grand Prairie, and Airbus Americas is a row of its own."
+    },
+    {
+      "slug": "canadian-solar",
+      "employer": "Canadian Solar",
+      "company": "Canadian Solar",
+      "system": "workday",
+      "board": "https://canadiansolar.wd5.myworkdayjobs.com/wday/cxs/canadiansolar/CanadianSolar",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "coherent",
+      "employer": "Coherent",
+      "company": "Coherent",
+      "system": "oracle",
+      "board": "hcwp.fa.us2.oraclecloud.com/CX_1"
+    },
+    {
+      "slug": "alcon",
+      "employer": "Alcon",
+      "company": "Alcon",
+      "system": "workday",
+      "board": "https://alcon.wd5.myworkdayjobs.com/wday/cxs/alcon/careers_alcon",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "dow",
+      "employer": "Dow",
+      "company": "Dow",
+      "system": "workday",
+      "board": "https://dow.wd1.myworkdayjobs.com/wday/cxs/dow/ExternalCareers",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "steel-dynamics",
+      "employer": "Steel Dynamics",
+      "company": "Steel Dynamics",
+      "system": "icims",
+      "board": "careers-steeldynamics.icims.com",
+      "note": "The parent's portal; its subsidiaries have portals of their own, not read."
+    },
+    {
+      "slug": "reynolds",
+      "employer": "Reynolds Consumer Products",
+      "company": "Reynolds Consumer Products",
+      "system": "icims",
+      "board": "alljobs-reynoldsconsumerproducts.icims.com",
+      "note": "Its careers page also embeds an hourly portal (hourlyjobs-reynoldsconsumerproducts.icims.com); the all-jobs portal is the one read."
+    },
+    {
+      "slug": "cheniere",
+      "employer": "Cheniere",
+      "company": "Cheniere",
+      "system": "oracle",
+      "board": "hcgi.fa.us2.oraclecloud.com/CX_2"
+    },
+    {
+      "slug": "novolex",
+      "employer": "Novolex",
+      "company": "Pactiv Evergreen",
+      "also": [
+        "Novolex"
+      ],
+      "system": "icims",
+      "board": "careers-novolex.icims.com",
+      "note": "Novolex took over Pactiv Evergreen in 2025; our factories are still filed under Pactiv Evergreen's name (Temple among them)."
+    },
+    {
+      "slug": "lyondellbasell",
+      "employer": "LyondellBasell",
+      "company": "LyondellBasell",
+      "system": "successfactors-site",
+      "board": "careers.lyondellbasell.com"
+    },
+    {
+      "slug": "cmc",
+      "employer": "Commercial Metals",
+      "company": "Commercial Metals",
+      "system": "successfactors-site",
+      "board": "jobs.cmc.com"
+    },
+    {
+      "slug": "exxonmobil",
+      "employer": "ExxonMobil",
+      "company": "ExxonMobil",
+      "system": "successfactors-site",
+      "board": "jobs.exxonmobil.com"
+    },
+    {
+      "slug": "phillips-66",
+      "employer": "Phillips 66",
+      "company": "Phillips 66",
+      "system": "successfactors-site",
+      "board": "careers.phillips66.com"
+    },
+    {
+      "slug": "cpchem",
+      "employer": "Chevron Phillips Chemical",
+      "company": "Chevron Phillips Chemical",
+      "system": "successfactors-site",
+      "board": "jobs.cpchem.com"
+    },
+    {
+      "slug": "abbott",
+      "employer": "Abbott",
+      "company": "Abbott",
+      "system": "workday",
+      "board": "https://abbott.wd5.myworkdayjobs.com/wday/cxs/abbott/abbottcareers",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "eastman",
+      "employer": "Eastman",
+      "company": "Eastman",
+      "system": "successfactors-site",
+      "board": "jobs.eastman.com"
+    },
+    {
+      "slug": "andersen",
+      "employer": "Andersen Corporation",
+      "company": "Andersen",
+      "also": [
+        "Andersen Menomonie",
+        "Andersen Regional Mfg Garland Assembly"
+      ],
+      "system": "lever",
+      "board": "andersencorp",
+      "note": "The board is Andersen's and Renewal by Andersen's together: its retail and installation postings name places with no factory and wait."
+    },
+    {
+      "slug": "hexcel",
+      "employer": "Hexcel",
+      "company": "Hexcel",
+      "system": "workday",
+      "board": "https://hexcel.wd5.myworkdayjobs.com/wday/cxs/hexcel/HexcelCareers",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "boston-scientific",
+      "employer": "Boston Scientific",
+      "company": "Boston Scientific",
+      "also": [
+        "Boston Scientific Santa Rosa",
+        "Boston Scientific Scimed"
+      ],
+      "system": "successfactors-site",
+      "board": "jobs.bostonscientific.com"
+    },
+    {
+      "slug": "stryker",
+      "employer": "Stryker",
+      "company": "Stryker",
+      "system": "workday",
+      "board": "https://stryker.wd1.myworkdayjobs.com/wday/cxs/stryker/StrykerCareers",
+      "note": "Added unverified on Nov 26, 2026: its board has not been asked for yet, and its first run is its verification."
+    },
+    {
+      "slug": "poly-america",
+      "employer": "Poly-America",
+      "company": "Poly-America",
+      "system": "icims",
+      "board": "english-poly-america.icims.com"
+    },
+    {
+      "slug": "anduril",
+      "employer": "Anduril",
+      "company": "Anduril Industries",
+      "system": "greenhouse",
+      "board": "andurilindustries"
+    },
+    {
+      "slug": "relativity",
+      "employer": "Relativity Space",
+      "company": "Relativity Space",
+      "system": "greenhouse",
+      "board": "relativity"
+    },
+    {
+      "slug": "rocket-lab",
+      "employer": "Rocket Lab",
+      "company": "Rocket Lab",
+      "system": "greenhouse",
+      "board": "rocketlab"
+    },
+    {
+      "slug": "lucid",
+      "employer": "Lucid Motors",
+      "company": "Lucid Motors",
+      "system": "greenhouse",
+      "board": "lucidmotors"
+    },
+    {
+      "slug": "hermeus",
+      "employer": "Hermeus",
+      "company": "Hermeus",
+      "system": "lever",
+      "board": "hermeus"
+    },
+    {
+      "slug": "deere",
+      "employer": "John Deere",
+      "company": "John Deere",
+      "system": "successfactors",
+      "board": "https://jobs.deere.com/sitemap.xml"
+    },
+    {
+      "slug": "rivian",
+      "employer": "Rivian",
+      "company": "Rivian",
+      "system": "jibe",
+      "board": "careers.rivian.com"
+    },
+    {
+      "slug": "panasonic",
+      "employer": "Panasonic North America",
+      "company": "Panasonic Energy",
+      "also": [
+        "Panasonic Corp of N.a."
+      ],
+      "system": "jibe",
+      "board": "careers.na.panasonic.com"
+    },
+    {
+      "slug": "denso",
+      "employer": "DENSO",
+      "company": "Denso",
+      "also": [
+        "Denso Manufacturing Athens Tennessee"
+      ],
+      "system": "oracle",
+      "board": "hcwt.fa.us2.oraclecloud.com/CX"
+    },
+    {
+      "slug": "first-solar",
+      "employer": "First Solar",
+      "company": "First Solar",
+      "system": "oracle",
+      "board": "fa-esbv-saasfaprod1.fa.ocs.oraclecloud.com/CX_1"
+    },
+    {
+      "slug": "sandc",
+      "employer": "S&C Electric Company",
+      "company": "S&C Electric",
+      "system": "oracle",
+      "board": "ejia.fa.us6.oraclecloud.com/CX_1001"
+    },
+    {
+      "slug": "electric-boat",
+      "employer": "General Dynamics Electric Boat",
+      "company": "Electric Boat",
+      "system": "icims",
+      "board": "careers-gdeb.icims.com"
+    },
+    {
+      "slug": "bath-iron-works",
+      "employer": "General Dynamics Bath Iron Works",
+      "company": "Bath Iron Works",
+      "system": "icims",
+      "board": "careers-gdbiw.icims.com"
+    },
+    {
+      "slug": "hii",
+      "employer": "HII",
+      "company": "Newport News Shipbuilding",
+      "also": [
+        "Ingalls Shipbuilding",
+        "Huntington Ingalls Industries"
+      ],
+      "system": "successfactors-site",
+      "board": "careers.huntingtoningalls.com",
+      "note": "One career site for the whole of HII: Newport News Shipbuilding and Ingalls Shipbuilding are rows of their own, and each posting is filed under the company whose factory it is at."
+    },
+    {
+      "slug": "subaru-sia",
+      "employer": "Subaru of Indiana Automotive",
+      "company": "Subaru of Indiana Automotive",
+      "system": "successfactors-site",
+      "board": "careers.subaru-sia.com"
+    },
+    {
+      "slug": "volvo-group",
+      "employer": "Volvo Group",
+      "company": "Volvo Trucks North America",
+      "also": [
+        "Mack Trucks",
+        "Volvo GM Heavy Truck"
+      ],
+      "system": "successfactors-site",
+      "board": "jobs.volvogroup.com",
+      "note": "One career site for the Volvo Group worldwide: Volvo Trucks North America and Mack Trucks are rows of their own. Volvo's cars are another company and are not named."
+    },
+    {
+      "slug": "crown",
+      "employer": "Crown Equipment",
+      "company": "Crown Equipment",
+      "system": "successfactors-site",
+      "board": "us-careers.crown.com"
+    },
+    {
+      "slug": "nexteer",
+      "employer": "Nexteer Automotive",
+      "company": "Nexteer Automotive",
+      "system": "successfactors-site",
+      "board": "jobs.nexteer.com"
+    },
+    {
+      "slug": "globalfoundries",
+      "employer": "GlobalFoundries",
+      "company": "GlobalFoundries",
+      "system": "workday",
+      "board": "https://globalfoundries.wd1.myworkdayjobs.com/wday/cxs/globalfoundries/External"
+    },
+    {
+      "slug": "intel",
+      "employer": "Intel",
+      "company": "Intel",
+      "system": "workday",
+      "board": "https://intel.wd1.myworkdayjobs.com/wday/cxs/intel/External"
+    },
+    {
+      "slug": "micron",
+      "employer": "Micron",
+      "company": "Micron Technology",
+      "system": "workday",
+      "board": "https://micron.wd1.myworkdayjobs.com/wday/cxs/micron/External",
+      "note": "The company row named Micron holds other firms' factories (Micron Industries, Micron Manufacturing): the chip maker is Micron Technology."
+    },
+    {
+      "slug": "pella",
+      "employer": "Pella Windows & Doors",
+      "company": "Pella",
+      "system": "oracle",
+      "board": "ebgj.fa.us2.oraclecloud.com/Pella-Careers"
+    },
+    {
+      "slug": "marvin",
+      "employer": "Marvin",
+      "company": "Marvin",
+      "also": [
+        "Marvin Windows",
+        "Marvin Lumber & Cedar"
+      ],
+      "system": "icims",
+      "board": "talent-marvin.icims.com"
+    },
+    {
+      "slug": "perrigo",
+      "employer": "Perrigo",
+      "company": "Perrigo",
+      "system": "successfactors-site",
+      "board": "careers.perrigo.com"
+    },
+    {
+      "slug": "nucor",
+      "employer": "Nucor",
+      "company": "Nucor",
+      "system": "successfactors-site",
+      "board": "jobs.nucor.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 1 in Texas."
+    },
+    {
+      "slug": "gerdau",
+      "employer": "Gerdau",
+      "company": "Gerdau",
+      "system": "successfactors-site",
+      "board": "jobs.gerdau.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 3 in Texas."
+    },
+    {
+      "slug": "builders-firstsource",
+      "employer": "Builders FirstSource",
+      "company": "Builders FirstSource",
+      "also": [
+        "Builders Firstsource Truss"
+      ],
+      "system": "jibe",
+      "board": "careers.bldr.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 100 postings (more to follow), 4 in Texas."
+    },
+    {
+      "slug": "lear",
+      "employer": "Lear",
+      "company": "Lear",
+      "system": "successfactors-site",
+      "board": "jobs.lear.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 2 in Texas."
+    },
+    {
+      "slug": "enerflex",
+      "employer": "Enerflex",
+      "company": "Enerflex",
+      "system": "successfactors-site",
+      "board": "jobs.enerflex.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 50 postings (more to follow), 25 in Texas."
+    },
+    {
+      "slug": "t1-energy",
+      "employer": "T1 Energy",
+      "company": "T1 Energy",
+      "system": "ashby",
+      "board": "t1energy",
+      "note": "Verified Dec 3, 2026: the first page answered with 59 postings, 53 in Texas."
+    },
+    {
+      "slug": "owens-corning",
+      "employer": "Owens Corning",
+      "company": "Owens Corning",
+      "system": "successfactors-site",
+      "board": "careers.owenscorning.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 20 postings (more to follow), 2 in Texas."
+    },
+    {
+      "slug": "indorama",
+      "employer": "Indorama Ventures",
+      "company": "Indorama Ventures",
+      "system": "successfactors-site",
+      "board": "jobs.indoramaventures.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 0 in Texas. The group's site, most of it outside the US."
+    },
+    {
+      "slug": "lubrizol",
+      "employer": "Lubrizol",
+      "company": "Lubrizol",
+      "system": "successfactors-site",
+      "board": "jobs.lubrizol.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 0 in Texas."
+    },
+    {
+      "slug": "powell",
+      "employer": "Powell Industries",
+      "company": "Powell Industries",
+      "system": "oracle",
+      "board": "ekcf.fa.us6.oraclecloud.com/CX_1",
+      "note": "Verified Dec 3, 2026: the first page answered with 100 postings (more to follow), 70 in Texas."
+    },
+    {
+      "slug": "citgo",
+      "employer": "CITGO",
+      "company": "CITGO",
+      "system": "successfactors-site",
+      "board": "careers.citgo.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 10 postings (more to follow), 6 in Texas."
+    },
+    {
+      "slug": "us-conec",
+      "employer": "US Conec",
+      "company": "US Conec",
+      "system": "greenhouse",
+      "board": "usconec",
+      "note": "Verified Dec 3, 2026: the first page answered with 93 postings, 61 in Texas."
+    },
+    {
+      "slug": "argon-medical",
+      "employer": "Argon Medical Devices",
+      "company": "Argon Medical Devices",
+      "system": "jibe",
+      "board": "careers.argonmedical.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 6 postings, 5 in Texas. iCIMS career site (Jibe); its iCIMS portal disallows /jobs to robots."
+    },
+    {
+      "slug": "delek",
+      "employer": "Delek US",
+      "company": "Delek US",
+      "system": "successfactors-site",
+      "board": "jobs.delekus.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 18 in Texas."
+    },
+    {
+      "slug": "sherwin-williams",
+      "employer": "Sherwin-Williams",
+      "company": "Sherwin-Williams",
+      "system": "oracle",
+      "board": "ejhp.fa.us6.oraclecloud.com/CX_2",
+      "note": "Verified Dec 3, 2026: the first page answered with 100 postings (more to follow), 11 in Texas. Linked from careers.sherwin-williams.com; much of the board is stores and sales."
+    },
+    {
+      "slug": "southwire",
+      "employer": "Southwire",
+      "company": "Southwire",
+      "system": "successfactors-site",
+      "board": "careers.southwire.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 2 in Texas."
+    },
+    {
+      "slug": "x-fab",
+      "employer": "X-FAB",
+      "company": "X-FAB Texas",
+      "system": "successfactors-site",
+      "board": "jobs.xfab.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 5 postings (more to follow), 0 in Texas. The group's site; its first page wrote no place for its postings, so whether Lubbock's are placed is for the first rehearsal to show."
+    },
+    {
+      "slug": "ball",
+      "employer": "Ball",
+      "company": "Ball",
+      "system": "successfactors-site",
+      "board": "jobs.ball.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 0 in Texas."
+    },
+    {
+      "slug": "syensqo",
+      "employer": "Syensqo",
+      "company": "Syensqo",
+      "also": [
+        "Syensqo Holding",
+        "Syensqo USA"
+      ],
+      "system": "successfactors-site",
+      "board": "careers.syensqo.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 20 postings (more to follow), 0 in Texas."
+    },
+    {
+      "slug": "red-dot",
+      "employer": "Red Dot Buildings",
+      "company": "Red Dot Buildings",
+      "also": [
+        "Red Dot"
+      ],
+      "system": "greenhouse",
+      "board": "reddotbuildings",
+      "note": "Verified Dec 3, 2026: the first page answered with 1 postings, 1 in Texas."
+    },
+    {
+      "slug": "celestica",
+      "employer": "Celestica",
+      "company": "Celestica",
+      "system": "successfactors-site",
+      "board": "careers.celestica.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 5 in Texas."
+    },
+    {
+      "slug": "mann-hummel",
+      "employer": "Mann+Hummel",
+      "company": "Mann+Hummel",
+      "system": "successfactors-site",
+      "board": "careers.mann-hummel.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 0 in Texas."
+    },
+    {
+      "slug": "arkema",
+      "employer": "Arkema",
+      "company": "Arkema",
+      "system": "successfactors-site",
+      "board": "jobs.arkema.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 20 postings (more to follow), 0 in Texas."
+    },
+    {
+      "slug": "lippert",
+      "employer": "Lippert",
+      "company": "Lippert",
+      "system": "jibe",
+      "board": "careers.lippert.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 100 postings (more to follow), 5 in Texas."
+    },
+    {
+      "slug": "opmobility",
+      "employer": "OPmobility",
+      "company": "OPmobility",
+      "system": "successfactors-site",
+      "board": "careers.opmobility.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 14 postings (more to follow), 0 in Texas."
+    },
+    {
+      "slug": "tenneco",
+      "employer": "Tenneco",
+      "company": "Tenneco",
+      "also": [
+        "Tenneco Automotive Operating"
+      ],
+      "system": "successfactors-site",
+      "board": "jobs.tenneco.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 10 postings (more to follow), 0 in Texas."
+    },
+    {
+      "slug": "oldcastle-be",
+      "employer": "Oldcastle BuildingEnvelope",
+      "company": "Oldcastle BuildingEnvelope",
+      "also": [
+        "Oldcastle Building Envelope"
+      ],
+      "system": "greenhouse",
+      "board": "oldcastlebuildingenvelope",
+      "note": "Verified Dec 3, 2026: the first page answered with 128 postings, 45 in Texas. Linked from obe.com/careers. Oldcastle Building Envelope is a second row of the same company: a pair to merge."
+    },
+    {
+      "slug": "cemex",
+      "employer": "Cemex",
+      "company": "Cemex",
+      "system": "successfactors-site",
+      "board": "jobs.cemex.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 20 postings (more to follow), 1 in Texas. Cement only is ours: ready-mix and aggregates postings are not careers we keep."
+    },
+    {
+      "slug": "leggett",
+      "employer": "Leggett & Platt",
+      "company": "Leggett & Platt",
+      "system": "successfactors-site",
+      "board": "careers.leggett.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 1 in Texas."
+    },
+    {
+      "slug": "international-paper",
+      "employer": "International Paper",
+      "company": "International Paper",
+      "system": "oracle",
+      "board": "iazbqy.fa.ocs.oraclecloud.com/CX_1",
+      "note": "Verified Dec 3, 2026: the first page answered with 100 postings (more to follow), 4 in Texas. Linked from internationalpaper.com/careers; site CX answers the same listing."
+    },
+    {
+      "slug": "janus",
+      "employer": "Janus International",
+      "company": "Janus International",
+      "system": "icims",
+      "board": "careers-janusintl.icims.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 20 postings (more to follow), 1 in Texas."
+    },
+    {
+      "slug": "jeld-wen",
+      "employer": "JELD-WEN",
+      "company": "JELD-WEN",
+      "system": "successfactors-site",
+      "board": "jobs.jeld-wen.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 100 postings (more to follow), 9 in Texas."
+    },
+    {
+      "slug": "hyliion",
+      "employer": "Hyliion",
+      "company": "Hyliion",
+      "system": "greenhouse",
+      "board": "hyliion",
+      "note": "Verified Dec 3, 2026: the first page answered with 21 postings, 16 in Texas."
+    },
+    {
+      "slug": "cellink",
+      "employer": "CelLink",
+      "company": "CelLink",
+      "system": "greenhouse",
+      "board": "cellink",
+      "note": "Verified Dec 3, 2026: the first page answered with 23 postings, 17 in Texas."
+    },
+    {
+      "slug": "hexion",
+      "employer": "Hexion",
+      "company": "Hexion",
+      "also": [
+        "Hexion Specialty Chemicals"
+      ],
+      "system": "successfactors-site",
+      "board": "careers.hexion.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 20 postings (more to follow), 2 in Texas."
+    },
+    {
+      "slug": "polynt",
+      "employer": "Polynt",
+      "company": "Polynt Composites USA",
+      "system": "successfactors-site",
+      "board": "careers.polynt.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 0 in Texas."
+    },
+    {
+      "slug": "sun-chemical",
+      "employer": "Sun Chemical",
+      "company": "Sun Chemical",
+      "system": "successfactors-site",
+      "board": "careers.sunchemical.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 50 postings (more to follow), 0 in Texas."
+    },
+    {
+      "slug": "dana",
+      "employer": "Dana",
+      "company": "Dana Incorporated",
+      "system": "successfactors-site",
+      "board": "jobs.dana.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 0 in Texas."
+    },
+    {
+      "slug": "48forty",
+      "employer": "48forty Solutions",
+      "company": "48forty Solutions",
+      "also": [
+        "48fortysolutions"
+      ],
+      "system": "icims",
+      "board": "careers-48forty.icims.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 50 postings (more to follow), 7 in Texas. Pallet making and repair; many postings are drivers and warehouse work the reader turns away."
+    },
+    {
+      "slug": "si-group",
+      "employer": "SI Group",
+      "company": "Si Group",
+      "system": "oracle",
+      "board": "hccg.fa.us2.oraclecloud.com/CX",
+      "note": "Verified Dec 3, 2026: the first page answered with 27 postings, 14 in Texas."
+    },
+    {
+      "slug": "cargill",
+      "employer": "Cargill",
+      "company": "Cargill",
+      "system": "successfactors-site",
+      "board": "jobs.cargill.com",
+      "note": "About 1,900 postings worldwide, 25 to a page: some 80 requests for the listing."
+    },
+    {
+      "slug": "heb",
+      "employer": "H-E-B",
+      "company": "H-E-B",
+      "system": "jibe",
+      "board": "careers.heb.com",
+      "note": "The career site is mostly H-E-B's stores: only postings at a place where we list a factory become jobs."
+    },
+    {
+      "slug": "hormel",
+      "employer": "Hormel Foods Family of Companies",
+      "company": "Hormel Foods",
+      "also": [
+        "Jennie-o Turkey Store"
+      ],
+      "system": "oracle",
+      "board": "ekkh.fa.us2.oraclecloud.com/CX_2002"
+    },
+    {
+      "slug": "mission-foods",
+      "employer": "Mission Foods (Gruma)",
+      "company": "Mission Foods",
+      "system": "successfactors-site",
+      "board": "careers.gruma.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 4 in Texas."
+    },
+    {
+      "slug": "flowers-foods",
+      "employer": "Flowers Foods",
+      "company": "Flowers Foods",
+      "system": "successfactors-site",
+      "board": "careers.flowersfoods.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 5 in Texas."
+    },
+    {
+      "slug": "brakebush",
+      "employer": "Brakebush Brothers",
+      "company": "Brakebush Brothers",
+      "system": "successfactors-site",
+      "board": "careers.brakebush.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 2 in Texas."
+    },
+    {
+      "slug": "hilmar",
+      "employer": "Hilmar Cheese Company",
+      "company": "Hilmar Cheese Company",
+      "system": "successfactors-site",
+      "board": "jobs.hilmarcheese.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 6 in Texas."
+    },
+    {
+      "slug": "leprino",
+      "employer": "Leprino Foods",
+      "company": "Leprino Foods",
+      "system": "successfactors-site",
+      "board": "careers.leprino.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 4 in Texas."
+    },
+    {
+      "slug": "mccormick",
+      "employer": "McCormick",
+      "company": "McCormick",
+      "system": "successfactors-site",
+      "board": "careers.mccormick.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 2 in Texas."
+    },
+    {
+      "slug": "ventura-foods",
+      "employer": "Ventura Foods",
+      "company": "Ventura Foods",
+      "system": "successfactors-site",
+      "board": "jobs.venturafoods.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 74 postings, 8 in Texas."
+    },
+    {
+      "slug": "bakkavor",
+      "employer": "Bakkavor",
+      "company": "Bakkavor",
+      "system": "successfactors-site",
+      "board": "jobs.bakkavor.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 65 postings, 0 in Texas."
+    },
+    {
+      "slug": "great-lakes-cheese",
+      "employer": "Great Lakes Cheese",
+      "company": "Great Lakes Cheese",
+      "system": "successfactors-site",
+      "board": "jobs.greatlakescheese.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 1 in Texas."
+    },
+    {
+      "slug": "jj-snack-foods",
+      "employer": "J&J Snack Foods",
+      "company": "J&J Snack Foods",
+      "system": "greenhouse",
+      "board": "jjsnackfoods",
+      "note": "Verified Dec 3, 2026: the first page answered with 101 postings, 12 in Texas. Its ICEE arm's board (greenhouse icee) is service and route work, not read."
+    }
   ],
   "leftOut": [
-    { "employer": "Tesla", "why": "refused", "what": "www.tesla.com/robots.txt answered 403: its own careers site turns robots away at the first request.", "when": "2026-11-19" },
-    { "employer": "L3Harris", "why": "refused", "what": "careers.l3harris.com/robots.txt disallows everything to every robot.", "when": "2026-11-19" },
-    { "employer": "Lockheed Martin", "why": "refused", "system": "Eightfold", "what": "One Eightfold endpoint answered 403; the other answered about 55 requests and then 429.", "when": "2026-11-19" },
-    { "employer": "Dell", "why": "not verified", "system": "Workday", "what": "A guessed Workday address answered 422; the right address was not looked up.", "when": "2026-11-19" },
-    { "employer": "Sikorsky", "why": "refused", "system": "Eightfold", "what": "Sikorsky's postings are on Lockheed Martin's board, which refused (see Lockheed Martin).", "when": "2026-11-24" },
-    { "employer": "Gulfstream", "why": "refused", "system": "SAP SuccessFactors (career site)", "what": "careers.gulfstream.com/search/ answered 403 to the first request for its listing.", "when": "2026-11-24" },
-    { "employer": "Goodyear", "why": "refused", "system": "SAP SuccessFactors (career site)", "what": "jobs.goodyear.com/robots.txt answered with a challenge page.", "when": "2026-11-24" },
-    { "employer": "Lam Research", "why": "refused", "system": "SAP SuccessFactors (career site)", "what": "robots.txt on careers.lamresearch.com disallows /search/, the site's listing.", "when": "2026-11-24" },
-    { "employer": "Schneider Electric", "why": "refused", "system": "iCIMS (Jibe career site)", "what": "careers.se.com/robots.txt answered 403.", "when": "2026-11-24" },
-    { "employer": "General Dynamics", "why": "not verified", "what": "Its business units run separate hiring systems. Electric Boat and Bath Iron Works are read (their iCIMS portals) and Gulfstream refused; Land Systems, NASSCO, Ordnance and Tactical Systems and Mission Systems were not sampled.", "when": "2026-11-24" },
-    { "employer": "Stellantis", "why": "no adapter", "system": "Radancy", "what": "careers.stellantis.com is a Radancy career site (job pages at /job/<number>/<title>/); no adapter reads those and nothing was asked of it.", "when": "2026-11-24" },
-    { "employer": "Honda", "why": "no adapter", "system": "Phenom", "what": "careers.honda.com answers with a Phenom career site: its listing is drawn in the browser and its sitemap costs a request a posting with no title to choose by. No adapter reads Phenom.", "when": "2026-11-24" },
-    { "employer": "Tyson Foods", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (tysonfoods.wd5.myworkdayjobs.com/TSN) and was not read: from the machine that verified this registry its own robots file answered 429 (as Boeing's and one other board's did, three requests to myworkdayjobs.com within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "JBS", "why": "no adapter", "what": "jobs.jbsfoodsgroup.com is a career site of its own kind (search at /search/jobs, postings at /jobs/<number>-<title>); the hiring system behind it was not identified and nothing was asked of it. Pilgrim's postings are on the same site.", "when": "2026-11-24" },
-    { "employer": "Pilgrim's", "why": "no adapter", "system": "Jobvite", "what": "Its postings are on JBS's career site and on Jobvite; no adapter reads either.", "when": "2026-11-24" },
-    { "employer": "BMW Manufacturing", "why": "no adapter", "what": "bmwgroup.jobs is BMW's own job finder, not one of the hiring systems an adapter reads; nothing was asked of it.", "when": "2026-11-24" },
-    { "employer": "Nissan", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (alliance.wd3.myworkdayjobs.com/nissanjobs) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Merck", "why": "no adapter", "system": "Phenom", "what": "jobs.merck.com is a Phenom career site over Workday; the Workday board's address was not found.", "when": "2026-11-24" },
-    { "employer": "GE Appliances", "why": "no adapter", "what": "careers.geappliances.com is a career site of the kind JBS's is (search at /search/.../jobs, postings at /jobs/<number>-<title>); the system was not identified and nothing was asked of it.", "when": "2026-11-24" },
-    { "employer": "Smithfield Foods", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (smithfieldfoods.wd1.myworkdayjobs.com/Careers) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Daikin Comfort", "why": "no adapter", "system": "UKG", "what": "Daikin Comfort's postings are on a UKG (UltiPro) job board; no adapter reads UKG. Its manufacturing arm's Workday board is read (the line daikin).", "when": "2026-11-24" },
-    { "employer": "Eli Lilly", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (lilly.wd5.myworkdayjobs.com/LLY) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Pfizer", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (pfizer.wd1.myworkdayjobs.com/PfizerCareers) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Mercedes-Benz U.S. International", "why": "no adapter", "what": "jobs.mercedes-benz.com is Mercedes-Benz's own job portal; nothing was asked of it.", "when": "2026-11-24" },
-    { "employer": "Wayne-Sanderson Farms", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (waynefarms.wd1.myworkdayjobs.com/WayneFarms) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Textron Aviation and Bell", "why": "no adapter", "what": "careers.textron.com (all of Textron) is a DirectEmployers-style career site (postings at /<city>/<title>/<32 letters>/job/); a guessed jobs.textron.com reset the connection, and careers.textron.com/api/jobs, asked afterwards, answered 404 (it is not a Jibe site). Nothing more was asked.", "when": "2026-11-24" },
-    { "employer": "Regeneron", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (regeneron.wd1.myworkdayjobs.com/Careers) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Mazda Toyota Manufacturing", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (mtmus.wd5.myworkdayjobs.com/ExternalCareers) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Hyundai Motor Manufacturing Alabama", "why": "no adapter", "system": "Oracle Taleo", "what": "Its postings are on Taleo Business Edition (phf.tbe.taleo.net, HMMAUSA); no adapter reads Taleo.", "when": "2026-11-24" },
-    { "employer": "U.S. Steel", "why": "not verified", "what": "Its hiring system was not found: its site leads to a talent community, and no posting of its own was indexed on a board an adapter reads.", "when": "2026-11-24" },
-    { "employer": "Johnson & Johnson", "why": "no adapter", "what": "careers.jnj.com is J&J's own career site; nothing was asked of it.", "when": "2026-11-24" },
-    { "employer": "AbbVie", "why": "no adapter", "what": "careers.abbvie.com is AbbVie's own career site; nothing was asked of it.", "when": "2026-11-24" },
-    { "employer": "Volkswagen", "why": "no adapter", "what": "careers.vw.com answers with the Volkswagen Group's job portal, drawn in the browser: no listing an adapter reads.", "when": "2026-11-24" },
-    { "employer": "Continental Tire", "why": "no adapter", "system": "SmartRecruiters", "what": "jobs.continental.com is over SmartRecruiters, whose API its robots file disallows.", "when": "2026-11-24" },
-    { "employer": "Coca-Cola Southwest Beverages", "why": "not verified", "what": "careers.cocacolaswb.com answered a page that is not a SuccessFactors search page; what it runs on was not found.", "when": "2026-11-24" },
-    { "employer": "Formosa Plastics", "why": "no adapter", "system": "Dayforce", "what": "Its postings are on a Dayforce job board; no adapter reads Dayforce.", "when": "2026-11-24" },
-    { "employer": "Vermeer", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (vermeer.wd5.myworkdayjobs.com/externalcareersite) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Cleveland-Cliffs", "why": "no adapter", "system": "Radancy", "what": "careers.clevelandcliffs.com is a Radancy career site over Workday; the Workday board's address was not found.", "when": "2026-11-24" },
-    { "employer": "National Beef", "why": "no adapter", "what": "nationalbeef.com/careers is its own site, an application kiosk per factory; nothing was asked of it.", "when": "2026-11-24" },
-    { "employer": "Butterball", "why": "no adapter", "system": "Phenom", "what": "careers.butterball.com is a Phenom career site; no adapter reads Phenom.", "when": "2026-11-24" },
-    { "employer": "ASML", "why": "no adapter", "what": "asml.com/en/careers is ASML's own job search; nothing was asked of it.", "when": "2026-11-24" },
-    { "employer": "Jayco", "why": "not verified", "what": "jayco.com/careers showed no board of its own; its parent THOR Industries has a SmartRecruiters page, behind an API that system's robots file disallows.", "when": "2026-11-24" },
-    { "employer": "Allison Transmission", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (allisontransmission.wd1.myworkdayjobs.com/ATI-External) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Indiana Packers", "why": "no adapter", "what": "indianapackerscorp.com/employment is its own site with an application form; nothing was asked of it.", "when": "2026-11-24" },
-    { "employer": "Kia Georgia", "why": "not verified", "system": "SAP SuccessFactors (career site)", "what": "careers.kiageorgia.com gave no answer in 60 seconds to the request for its robots file; an adapter reads sites of its kind, so it is worth another try.", "when": "2026-11-24" },
-    { "employer": "Valero", "why": "no adapter", "system": "Oracle Taleo", "what": "Its job search is on Taleo; no adapter reads Taleo.", "when": "2026-11-24" },
-    { "employer": "Austal USA", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (austalusa.wd1.myworkdayjobs.com/austal) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Kubota", "why": "no adapter", "system": "Dayforce", "what": "Its postings are on a Dayforce job board; no adapter reads Dayforce.", "when": "2026-11-24" },
-    { "employer": "Seaboard Triumph Foods", "why": "no adapter", "what": "seaboardtriumphfoods.com is its own site (walk-in interviews and an application form); nothing was asked of it.", "when": "2026-11-24" },
-    { "employer": "Lincoln Electric", "why": "refused", "what": "lincolnelectric.com refused us before; it was not asked again.", "when": "2026-11-24" },
-    { "employer": "Baxter", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (baxter.wd1.myworkdayjobs.com/baxter) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Detroit Diesel", "why": "not verified", "system": "Workday", "what": "Its Workday board is named by its own indexed pages (dtna.wd5.myworkdayjobs.com/DTNA_external, Daimler Truck North America's) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.", "when": "2026-11-24" },
-    { "employer": "Siemens and Siemens Mobility", "why": "no adapter", "what": "jobs.siemens.com is Siemens's own job site (not one of the systems an adapter reads); nothing was asked of it.", "when": "2026-11-24" },
-    { "employer": "PepsiCo and Frito-Lay", "why": "no adapter", "what": "pepsicojobs.com and fritolayemployment.com are PepsiCo's own career sites; nothing was asked of them.", "when": "2026-11-24" },
-    { "employer": "Kiewit Offshore Services", "why": "not verified", "system": "SAP SuccessFactors (career site)", "what": "kiewitcareers.kiewit.com reads, but it is all of Kiewit, most of it construction: a rehearsal listed 1,053 postings and kept 42, none at Ingleside, where the one factory we list is, and every one of the 42 named a place that would wait for a person. Left out until its yard is hiring.", "when": "2026-11-24" },
-    { "employer": "Hanwha Philly Shipyard", "why": "no adapter", "system": "UKG", "what": "Its postings are on a UKG (UltiPro) job board; no adapter reads UKG.", "when": "2026-11-24" },
-    { "employer": "Igloo", "why": "not verified", "system": "iCIMS", "what": "Its site names an iCIMS portal (careers-igloocoolers.icims.com), whose search answered 404.", "when": "2026-11-24" },
-    { "employer": "Georgia-Pacific", "why": "no adapter", "system": "Avature", "what": "Its postings are on Koch's Avature site (koch.avature.net); no adapter reads Avature.", "when": "2026-11-24" },
-    { "employer": "Safran", "why": "not verified", "what": "Its US hiring system was not found.", "when": "2026-11-24" },
-    { "employer": "Axiom Space", "why": "not verified", "system": "Workday", "what": "axiomspace.com/careers links its Workday site External_Career_Site (https://axiomspace.wd5.myworkdayjobs.com/wday/cxs/axiomspace/External_Career_Site), but this machine could not read it: Workday answered 429 to the first request of the rehearsal on 2026-11-24, which ends the platform for a run. Add the line once a read from another machine lists it.", "when": "2026-11-24" },
-    { "employer": "SkyWater Technology", "why": "no adapter", "system": "Dayforce", "what": "Dayforce (jobs.dayforcehcm.com/skywater/CANDIDATEPORTAL), linked from skywatertechnology.com/careers.", "when": "2026-11-24" },
-    { "employer": "Tito's Handmade Vodka", "why": "no adapter", "system": "Workable", "what": "Workable (apply.workable.com/titos-handmade-vodka), linked from titosvodka.com/careers.", "when": "2026-11-24" },
-    { "employer": "US Farathane", "why": "no adapter", "system": "Paycor", "what": "Paycor recruiting, linked from usfarathane.com/careers.", "when": "2026-11-24" },
-    { "employer": "ICU Medical", "why": "not verified", "what": "Oracle site CX_1 on eduu.fa.us2.oraclecloud.com, linked from icumed.com; whether the Austin factory (Otsuka ICU Medical, a joint venture) hires there was not checked.", "when": "2026-11-24" },
-    { "employer": "Dover Fueling Solutions", "why": "refused", "what": "www.doverfuelingsolutions.com/robots.txt answered 403.", "when": "2026-11-24" },
-    { "employer": "HID Global", "why": "refused", "what": "www.hidglobal.com/careers answered 403.", "when": "2026-11-24" },
-    { "employer": "Enovis", "why": "refused", "what": "www.enovis.com/careers answered 403.", "when": "2026-11-24" },
-    { "employer": "Cavco Industries", "why": "refused", "what": "www.cavco.com/careers answered 403.", "when": "2026-11-24" },
-    { "employer": "Ultra Clean Technology", "why": "refused", "what": "uct.com answered 403.", "when": "2026-11-24" },
-    { "employer": "ClearCorrect", "why": "refused", "what": "www.clearcorrect.com answered 403.", "when": "2026-11-24" },
-    { "employer": "Wilsonart", "why": "no adapter", "system": "Jobvite", "what": "Jobvite (jobs.jobvite.com/wilsonart); wilsonart.com/careers redirects to it.", "when": "2026-11-24" },
-    { "employer": "Mars", "why": "no adapter", "system": "Phenom", "what": "Phenom (careers.mars.com), for Mars Wrigley Waco and Mars Petcare Temple.", "when": "2026-11-24" },
-    { "employer": "Carpenter Co.", "why": "no adapter", "system": "UKG", "what": "UKG job board (carpenterco1.rec.pro.ukg.net), linked from carpenter.com.", "when": "2026-11-24" },
-    { "employer": "Halliburton", "why": "no adapter", "system": "SuccessFactors", "what": "SAP SuccessFactors company HALprod on career4.successfactors.com, which no adapter reads as set up; the career site careers.halliburton.com disallows /search-jobs/ to robots.", "when": "2026-11-24" },
-    { "employer": "Olin", "why": "no adapter", "system": "Taleo", "what": "Taleo (phe.tbe.taleo.net, org OLIN), linked from olin.com/careers.", "when": "2026-11-24" },
-    { "employer": "Toshiba International", "why": "no adapter", "system": "UKG", "what": "UKG job boards (toshibausa.rec.pro.ukg.net), linked from toshiba.com/tic/careers.", "when": "2026-11-24" },
-    { "employer": "TotalEnergies", "why": "no adapter", "system": "Avature", "what": "Avature (totalenergies.avature.net), linked from totalenergies.com/careers.", "when": "2026-11-24" },
-    { "employer": "Solugen", "why": "no adapter", "system": "Breezy HR", "what": "Breezy HR (solugen.breezy.hr), linked from solugen.com/careers.", "when": "2026-11-24" },
-    { "employer": "Mahindra USA", "why": "no adapter", "system": "ADP", "what": "ADP Workforce Now recruitment, loaded by mahindrausa.com/careers.", "when": "2026-11-24" },
-    { "employer": "Kuraray", "why": "no adapter", "system": "ApplicantPro", "what": "ApplicantPro (kuraray.applicantpro.com), linked from Kuraray America's careers page.", "when": "2026-11-24" },
-    { "employer": "SLB", "why": "refused", "what": "careers.slb.com answered a challenge page.", "when": "2026-11-24" },
-    { "employer": "Marathon Petroleum", "why": "refused", "what": "www.marathonpetroleum.com/robots.txt answered 403.", "when": "2026-11-24" },
-    { "employer": "Covestro", "why": "refused", "what": "www.covestro.us/robots.txt answered 403.", "when": "2026-11-24" },
-    { "employer": "Celanese", "why": "refused", "what": "www.celanese.com/robots.txt answered 403.", "when": "2026-11-24" },
-    { "employer": "Twenty-Six Defense (Elbit Systems of America)", "why": "no adapter", "system": "Dayforce", "what": "Dayforce (jobs.dayforcehcm.com/en-US/twentysixd/ESACAREERSITE); elbitamerica.com/careers redirects to 26defense.com/careers.", "when": "2026-11-24" },
-    { "employer": "MP Materials", "why": "no adapter", "system": "ADP", "what": "ADP Workforce Now recruitment, linked from mpmaterials.com/careers.", "when": "2026-11-24" },
-    { "employer": "Taylor Farms", "why": "no adapter", "system": "LinkedIn", "what": "taylorfarms.com/careers links only to LinkedIn jobs.", "when": "2026-11-24" },
-    { "employer": "Qorvo", "why": "refused", "what": "qorvo.com/robots.txt answered 429.", "when": "2026-11-24" },
-    { "employer": "Leonardo DRS", "why": "refused", "what": "leonardodrs.com/careers/ answered 403.", "when": "2026-11-24" },
-    { "employer": "Wabtec", "why": "refused", "what": "wabteccorp.com/robots.txt answered 403.", "when": "2026-11-24" },
-    { "employer": "LiquidStack", "why": "refused", "what": "liquidstack.com/robots.txt answered 403.", "when": "2026-11-24" },
-    { "employer": "JCB", "why": "no adapter", "system": "Dayforce", "what": "Dayforce (jobs.dayforcehcm.com/CandidatePortal/en-US/jcb), linked from jcb.com/en-us/about/careers.", "when": "2026-11-24" },
-    { "employer": "Albany International", "why": "no adapter", "system": "ADP", "what": "ADP (myjobs.adp.com/albanyjobs), linked from albint.com/careers.", "when": "2026-11-24" },
-    { "employer": "Aisin", "why": "no adapter", "system": "ADP", "what": "ADP (adp.com/aisincareers), linked from aisinworld.com/en/careers.", "when": "2026-11-24" },
-    { "employer": "Schaeffler", "why": "refused", "what": "schaeffler.us/robots.txt answered 403.", "when": "2026-11-24" },
-    { "employer": "Rich Products", "why": "refused", "what": "richs.com/robots.txt answered 403.", "when": "2026-11-24" },
-    { "employer": "Komatsu", "why": "not verified", "what": "komatsu.com/en-us/careers links komatsu.jobs/go/<area>/<id>/, the pattern of an SAP SuccessFactors career site, but the page does not name its system.", "when": "2026-11-24" }
+    {
+      "employer": "Tesla",
+      "why": "refused",
+      "what": "www.tesla.com/robots.txt answered 403: its own careers site turns robots away at the first request.",
+      "when": "2026-11-19"
+    },
+    {
+      "employer": "L3Harris",
+      "why": "refused",
+      "what": "careers.l3harris.com/robots.txt disallows everything to every robot.",
+      "when": "2026-11-19"
+    },
+    {
+      "employer": "Lockheed Martin",
+      "why": "refused",
+      "system": "Eightfold",
+      "what": "One Eightfold endpoint answered 403; the other answered about 55 requests and then 429.",
+      "when": "2026-11-19"
+    },
+    {
+      "employer": "Dell",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "A guessed Workday address answered 422; the right address was not looked up.",
+      "when": "2026-11-19"
+    },
+    {
+      "employer": "Sikorsky",
+      "why": "refused",
+      "system": "Eightfold",
+      "what": "Sikorsky's postings are on Lockheed Martin's board, which refused (see Lockheed Martin).",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Gulfstream",
+      "why": "refused",
+      "system": "SAP SuccessFactors (career site)",
+      "what": "careers.gulfstream.com/search/ answered 403 to the first request for its listing.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Goodyear",
+      "why": "refused",
+      "system": "SAP SuccessFactors (career site)",
+      "what": "jobs.goodyear.com/robots.txt answered with a challenge page.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Lam Research",
+      "why": "refused",
+      "system": "SAP SuccessFactors (career site)",
+      "what": "robots.txt on careers.lamresearch.com disallows /search/, the site's listing.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Schneider Electric",
+      "why": "refused",
+      "system": "iCIMS (Jibe career site)",
+      "what": "careers.se.com/robots.txt answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "General Dynamics",
+      "why": "not verified",
+      "what": "Its business units run separate hiring systems. Electric Boat and Bath Iron Works are read (their iCIMS portals) and Gulfstream refused; Land Systems, NASSCO, Ordnance and Tactical Systems and Mission Systems were not sampled.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Stellantis",
+      "why": "no adapter",
+      "system": "Radancy",
+      "what": "careers.stellantis.com is a Radancy career site (job pages at /job/<number>/<title>/); no adapter reads those and nothing was asked of it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Honda",
+      "why": "no adapter",
+      "system": "Phenom",
+      "what": "careers.honda.com answers with a Phenom career site: its listing is drawn in the browser and its sitemap costs a request a posting with no title to choose by. No adapter reads Phenom.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Tyson Foods",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (tysonfoods.wd5.myworkdayjobs.com/TSN) and was not read: from the machine that verified this registry its own robots file answered 429 (as Boeing's and one other board's did, three requests to myworkdayjobs.com within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "JBS",
+      "why": "no adapter",
+      "what": "jobs.jbsfoodsgroup.com is a career site of its own kind (search at /search/jobs, postings at /jobs/<number>-<title>); the hiring system behind it was not identified and nothing was asked of it. Pilgrim's postings are on the same site.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Pilgrim's",
+      "why": "no adapter",
+      "system": "Jobvite",
+      "what": "Its postings are on JBS's career site and on Jobvite; no adapter reads either.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "BMW Manufacturing",
+      "why": "no adapter",
+      "what": "bmwgroup.jobs is BMW's own job finder, not one of the hiring systems an adapter reads; nothing was asked of it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Nissan",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (alliance.wd3.myworkdayjobs.com/nissanjobs) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Merck",
+      "why": "no adapter",
+      "system": "Phenom",
+      "what": "jobs.merck.com is a Phenom career site over Workday; the Workday board's address was not found.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "GE Appliances",
+      "why": "no adapter",
+      "what": "careers.geappliances.com is a career site of the kind JBS's is (search at /search/.../jobs, postings at /jobs/<number>-<title>); the system was not identified and nothing was asked of it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Smithfield Foods",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (smithfieldfoods.wd1.myworkdayjobs.com/Careers) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Daikin Comfort",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "Daikin Comfort's postings are on a UKG (UltiPro) job board; no adapter reads UKG. Its manufacturing arm's Workday board is read (the line daikin).",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Eli Lilly",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (lilly.wd5.myworkdayjobs.com/LLY) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Pfizer",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (pfizer.wd1.myworkdayjobs.com/PfizerCareers) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Mercedes-Benz U.S. International",
+      "why": "no adapter",
+      "what": "jobs.mercedes-benz.com is Mercedes-Benz's own job portal; nothing was asked of it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Wayne-Sanderson Farms",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (waynefarms.wd1.myworkdayjobs.com/WayneFarms) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Textron Aviation and Bell",
+      "why": "no adapter",
+      "what": "careers.textron.com (all of Textron) is a DirectEmployers-style career site (postings at /<city>/<title>/<32 letters>/job/); a guessed jobs.textron.com reset the connection, and careers.textron.com/api/jobs, asked afterwards, answered 404 (it is not a Jibe site). Nothing more was asked.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Regeneron",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (regeneron.wd1.myworkdayjobs.com/Careers) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Mazda Toyota Manufacturing",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (mtmus.wd5.myworkdayjobs.com/ExternalCareers) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Hyundai Motor Manufacturing Alabama",
+      "why": "no adapter",
+      "system": "Oracle Taleo",
+      "what": "Its postings are on Taleo Business Edition (phf.tbe.taleo.net, HMMAUSA); no adapter reads Taleo.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "U.S. Steel",
+      "why": "not verified",
+      "what": "Its hiring system was not found: its site leads to a talent community, and no posting of its own was indexed on a board an adapter reads.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Johnson & Johnson",
+      "why": "no adapter",
+      "what": "careers.jnj.com is J&J's own career site; nothing was asked of it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "AbbVie",
+      "why": "no adapter",
+      "what": "careers.abbvie.com is AbbVie's own career site; nothing was asked of it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Volkswagen",
+      "why": "no adapter",
+      "what": "careers.vw.com answers with the Volkswagen Group's job portal, drawn in the browser: no listing an adapter reads.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Continental Tire",
+      "why": "no adapter",
+      "system": "SmartRecruiters",
+      "what": "jobs.continental.com is over SmartRecruiters, whose API its robots file disallows.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Coca-Cola Southwest Beverages",
+      "why": "not verified",
+      "what": "careers.cocacolaswb.com answered a page that is not a SuccessFactors search page; what it runs on was not found.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Formosa Plastics",
+      "why": "no adapter",
+      "system": "Dayforce",
+      "what": "Its postings are on a Dayforce job board; no adapter reads Dayforce.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Vermeer",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (vermeer.wd5.myworkdayjobs.com/externalcareersite) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Cleveland-Cliffs",
+      "why": "no adapter",
+      "system": "Radancy",
+      "what": "careers.clevelandcliffs.com is a Radancy career site over Workday; the Workday board's address was not found.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "National Beef",
+      "why": "no adapter",
+      "what": "nationalbeef.com/careers is its own site, an application kiosk per factory; nothing was asked of it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Butterball",
+      "why": "no adapter",
+      "system": "Phenom",
+      "what": "careers.butterball.com is a Phenom career site; no adapter reads Phenom.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "ASML",
+      "why": "no adapter",
+      "what": "asml.com/en/careers is ASML's own job search; nothing was asked of it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Jayco",
+      "why": "not verified",
+      "what": "jayco.com/careers showed no board of its own; its parent THOR Industries has a SmartRecruiters page, behind an API that system's robots file disallows.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Allison Transmission",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (allisontransmission.wd1.myworkdayjobs.com/ATI-External) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Indiana Packers",
+      "why": "no adapter",
+      "what": "indianapackerscorp.com/employment is its own site with an application form; nothing was asked of it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Kia Georgia",
+      "why": "not verified",
+      "system": "SAP SuccessFactors (career site)",
+      "what": "careers.kiageorgia.com gave no answer in 60 seconds to the request for its robots file; an adapter reads sites of its kind, so it is worth another try.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Valero",
+      "why": "no adapter",
+      "system": "Oracle Taleo",
+      "what": "Its job search is on Taleo; no adapter reads Taleo.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Austal USA",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (austalusa.wd1.myworkdayjobs.com/austal) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Kubota",
+      "why": "no adapter",
+      "system": "Dayforce",
+      "what": "Its postings are on a Dayforce job board; no adapter reads Dayforce.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Seaboard Triumph Foods",
+      "why": "no adapter",
+      "what": "seaboardtriumphfoods.com is its own site (walk-in interviews and an application form); nothing was asked of it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Lincoln Electric",
+      "why": "refused",
+      "what": "lincolnelectric.com refused us before; it was not asked again.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Baxter",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (baxter.wd1.myworkdayjobs.com/baxter) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Detroit Diesel",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "Its Workday board is named by its own indexed pages (dtna.wd5.myworkdayjobs.com/DTNA_external, Daimler Truck North America's) and was not asked for: from the machine that verified this registry myworkdayjobs.com answered 429 to the robots files of the first three boards asked (Boeing's, Stryker's and Tyson Foods', within ten minutes), and nothing more was asked of the platform. The workflow reads only the registry's lines, so it is read once it is one: from GitHub's machines Workday's boards have been read (Flex, Caterpillar, GlobalFoundries and General Motors have runs on production), and a line adds no requests to the platform, only shares its budget.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Siemens and Siemens Mobility",
+      "why": "no adapter",
+      "what": "jobs.siemens.com is Siemens's own job site (not one of the systems an adapter reads); nothing was asked of it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "PepsiCo and Frito-Lay",
+      "why": "no adapter",
+      "what": "pepsicojobs.com and fritolayemployment.com are PepsiCo's own career sites; nothing was asked of them.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Kiewit Offshore Services",
+      "why": "not verified",
+      "system": "SAP SuccessFactors (career site)",
+      "what": "kiewitcareers.kiewit.com reads, but it is all of Kiewit, most of it construction: a rehearsal listed 1,053 postings and kept 42, none at Ingleside, where the one factory we list is, and every one of the 42 named a place that would wait for a person. Left out until its yard is hiring.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Hanwha Philly Shipyard",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "Its postings are on a UKG (UltiPro) job board; no adapter reads UKG.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Igloo",
+      "why": "not verified",
+      "system": "iCIMS",
+      "what": "Its site names an iCIMS portal (careers-igloocoolers.icims.com), whose search answered 404.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Georgia-Pacific",
+      "why": "no adapter",
+      "system": "Avature",
+      "what": "Its postings are on Koch's Avature site (koch.avature.net); no adapter reads Avature.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Safran",
+      "why": "not verified",
+      "what": "Its US hiring system was not found.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Axiom Space",
+      "why": "not verified",
+      "system": "Workday",
+      "what": "axiomspace.com/careers links its Workday site External_Career_Site (https://axiomspace.wd5.myworkdayjobs.com/wday/cxs/axiomspace/External_Career_Site), but this machine could not read it: Workday answered 429 to the first request of the rehearsal on 2026-11-24, which ends the platform for a run. Add the line once a read from another machine lists it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "SkyWater Technology",
+      "why": "no adapter",
+      "system": "Dayforce",
+      "what": "Dayforce (jobs.dayforcehcm.com/skywater/CANDIDATEPORTAL), linked from skywatertechnology.com/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Tito's Handmade Vodka",
+      "why": "no adapter",
+      "system": "Workable",
+      "what": "Workable (apply.workable.com/titos-handmade-vodka), linked from titosvodka.com/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "US Farathane",
+      "why": "no adapter",
+      "system": "Paycor",
+      "what": "Paycor recruiting, linked from usfarathane.com/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "ICU Medical",
+      "why": "not verified",
+      "what": "Oracle site CX_1 on eduu.fa.us2.oraclecloud.com, linked from icumed.com; whether the Austin factory (Otsuka ICU Medical, a joint venture) hires there was not checked.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Dover Fueling Solutions",
+      "why": "refused",
+      "what": "www.doverfuelingsolutions.com/robots.txt answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "HID Global",
+      "why": "refused",
+      "what": "www.hidglobal.com/careers answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Enovis",
+      "why": "refused",
+      "what": "www.enovis.com/careers answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Cavco Industries",
+      "why": "refused",
+      "what": "www.cavco.com/careers answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Ultra Clean Technology",
+      "why": "refused",
+      "what": "uct.com answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "ClearCorrect",
+      "why": "refused",
+      "what": "www.clearcorrect.com answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Wilsonart",
+      "why": "no adapter",
+      "system": "Jobvite",
+      "what": "Jobvite (jobs.jobvite.com/wilsonart); wilsonart.com/careers redirects to it.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Mars",
+      "why": "no adapter",
+      "system": "Phenom",
+      "what": "Phenom (careers.mars.com), for Mars Wrigley Waco and Mars Petcare Temple.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Carpenter Co.",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "UKG job board (carpenterco1.rec.pro.ukg.net), linked from carpenter.com.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Halliburton",
+      "why": "no adapter",
+      "system": "SuccessFactors",
+      "what": "SAP SuccessFactors company HALprod on career4.successfactors.com, which no adapter reads as set up; the career site careers.halliburton.com disallows /search-jobs/ to robots.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Olin",
+      "why": "no adapter",
+      "system": "Taleo",
+      "what": "Taleo (phe.tbe.taleo.net, org OLIN), linked from olin.com/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Toshiba International",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "UKG job boards (toshibausa.rec.pro.ukg.net), linked from toshiba.com/tic/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "TotalEnergies",
+      "why": "no adapter",
+      "system": "Avature",
+      "what": "Avature (totalenergies.avature.net), linked from totalenergies.com/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Solugen",
+      "why": "no adapter",
+      "system": "Breezy HR",
+      "what": "Breezy HR (solugen.breezy.hr), linked from solugen.com/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Mahindra USA",
+      "why": "no adapter",
+      "system": "ADP",
+      "what": "ADP Workforce Now recruitment, loaded by mahindrausa.com/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Kuraray",
+      "why": "no adapter",
+      "system": "ApplicantPro",
+      "what": "ApplicantPro (kuraray.applicantpro.com), linked from Kuraray America's careers page.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "SLB",
+      "why": "refused",
+      "what": "careers.slb.com answered a challenge page.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Marathon Petroleum",
+      "why": "refused",
+      "what": "www.marathonpetroleum.com/robots.txt answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Covestro",
+      "why": "refused",
+      "what": "www.covestro.us/robots.txt answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Celanese",
+      "why": "refused",
+      "what": "www.celanese.com/robots.txt answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Twenty-Six Defense (Elbit Systems of America)",
+      "why": "no adapter",
+      "system": "Dayforce",
+      "what": "Dayforce (jobs.dayforcehcm.com/en-US/twentysixd/ESACAREERSITE); elbitamerica.com/careers redirects to 26defense.com/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "MP Materials",
+      "why": "no adapter",
+      "system": "ADP",
+      "what": "ADP Workforce Now recruitment, linked from mpmaterials.com/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Taylor Farms",
+      "why": "no adapter",
+      "system": "LinkedIn",
+      "what": "taylorfarms.com/careers links only to LinkedIn jobs.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Qorvo",
+      "why": "refused",
+      "what": "qorvo.com/robots.txt answered 429.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Leonardo DRS",
+      "why": "refused",
+      "what": "leonardodrs.com/careers/ answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Wabtec",
+      "why": "refused",
+      "what": "wabteccorp.com/robots.txt answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "LiquidStack",
+      "why": "refused",
+      "what": "liquidstack.com/robots.txt answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "JCB",
+      "why": "no adapter",
+      "system": "Dayforce",
+      "what": "Dayforce (jobs.dayforcehcm.com/CandidatePortal/en-US/jcb), linked from jcb.com/en-us/about/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Albany International",
+      "why": "no adapter",
+      "system": "ADP",
+      "what": "ADP (myjobs.adp.com/albanyjobs), linked from albint.com/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Aisin",
+      "why": "no adapter",
+      "system": "ADP",
+      "what": "ADP (adp.com/aisincareers), linked from aisinworld.com/en/careers.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Schaeffler",
+      "why": "refused",
+      "what": "schaeffler.us/robots.txt answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Rich Products",
+      "why": "refused",
+      "what": "richs.com/robots.txt answered 403.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Komatsu",
+      "why": "not verified",
+      "what": "komatsu.com/en-us/careers links komatsu.jobs/go/<area>/<id>/, the pattern of an SAP SuccessFactors career site, but the page does not name its system.",
+      "when": "2026-11-24"
+    },
+    {
+      "employer": "Eaton",
+      "why": "refused",
+      "what": "www.eaton.com/robots.txt answered 403; jobs.eaton.com/robots.txt answered with a challenge page.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Parker Hannifin",
+      "why": "refused",
+      "what": "www.parker.com/robots.txt answered 403; its hiring system was not found from here.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Cornerstone Building Brands",
+      "why": "refused",
+      "system": "iCIMS (Jibe career site)",
+      "what": "jobs.cornerstonebuildingbrands.com answered with a challenge page (to /search/ and to /api/jobs).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Sealed Air",
+      "why": "refused",
+      "what": "careers.sealedair.com and jobs.sealedair.com robots files answered 403.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Corning",
+      "why": "refused",
+      "what": "jobs.corning.com/robots.txt answered 403.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Rockwell Automation",
+      "why": "refused",
+      "what": "jobs.rockwellautomation.com/robots.txt answered 403.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Crown Holdings",
+      "why": "refused",
+      "system": "SAP SuccessFactors (career site)",
+      "what": "robots.txt on jobs.crowncork.com disallows /search/.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Graphic Packaging International",
+      "why": "refused",
+      "system": "iCIMS (Jibe career site)",
+      "what": "robots.txt on careers.graphicpkg.com disallows /api/jobs.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Sanmina",
+      "why": "refused",
+      "what": "jobs.sanmina.com/robots.txt answered 403.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Primo Brands",
+      "why": "refused",
+      "what": "careers.primowatercorp.com/robots.txt answered with a challenge page.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Keurig Dr Pepper",
+      "why": "no adapter",
+      "system": "Radancy",
+      "what": "careers.keurigdrpepper.com is a Radancy-style career site (postings at /en/job/<place>/<title>/<id>/<number>); no adapter reads it.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Shearer's Foods",
+      "why": "no adapter",
+      "what": "careers.shearers.com is a career site of the kind JBS's is (search at /search/jobs); the system was not identified.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "BASF",
+      "why": "no adapter",
+      "system": "SAP SuccessFactors (career site)",
+      "what": "basf.jobs/search is the newer SuccessFactors career-site search, which the successfactors-site adapter does not read (it reads /search/?startrow=).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "LP Building Solutions",
+      "why": "no adapter",
+      "system": "SAP SuccessFactors (career site)",
+      "what": "jobs.lpcorp.com uses the newer search (/search?searchResultView=LIST), not the one the adapter reads.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Oldcastle (crh)",
+      "why": "no adapter",
+      "system": "SAP SuccessFactors (career site)",
+      "what": "jobs.crh.com (/go/CRH-Americas/...) answered a page the adapter does not read as a search page.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Tetra Pak",
+      "why": "no adapter",
+      "what": "jobs.tetrapak.com answered a page the adapters do not read.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Flex-N-Gate",
+      "why": "no adapter",
+      "system": "Dayforce",
+      "what": "Dayforce (globalus242.dayforcehcm.com/CandidatePortal/en-US/fng), linked from flex-n-gate.com.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Visionworks",
+      "why": "no adapter",
+      "system": "Dayforce",
+      "what": "Dayforce (us63.dayforcehcm.com/CandidatePortal/en-US/visionworks).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Klein Tools",
+      "why": "no adapter",
+      "system": "Dayforce",
+      "what": "Dayforce (jobs.dayforcehcm.com/en-US/zahgroup).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "ATCO Rubber Products",
+      "why": "no adapter",
+      "system": "Dayforce",
+      "what": "Dayforce (jobs.dayforcehcm.com/en-US/muellerindustries/ATCORubberProductsInc).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Blue Bell Creameries",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "UKG job board (BLU1513BBCI), linked from bluebell.com/careers.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Bray International",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "UKG (recruiting2.ultipro.com/BRA1009BRAY).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "JSW Steel USA",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "UKG (jswsteel.rec.pro.ukg.net).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Martin Sprocket & Gear",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "UKG (recruiting2.ultipro.com/MAR1022).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "FlexSteel Pipeline Technologies",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "UKG (recruiting2.ultipro.com/CAC1001CACC).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "QuVa Pharma",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "UKG (recruiting2.ultipro.com/QUV1000QUVP).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "CPI",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "UKG (recruiting2.ultipro.com/COM1009CPII).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Daisy Brand",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "UKG (daisybrand.rec.pro.ukg.net).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Weyerhaeuser",
+      "why": "no adapter",
+      "system": "UKG",
+      "what": "UKG (weyerhaeuser.rec.pro.ukg.net).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "O-I Glass",
+      "why": "no adapter",
+      "system": "SmartRecruiters",
+      "what": "careers.smartrecruiters.com/O-I; SmartRecruiters' API is disallowed by its robots file.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Tyler Pipe",
+      "why": "no adapter",
+      "system": "SmartRecruiters",
+      "what": "careers.smartrecruiters.com/McWaneInc (McWane).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "AZZ",
+      "why": "no adapter",
+      "system": "SmartRecruiters",
+      "what": "careers.smartrecruiters.com/PrecoatMetals.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "ADM",
+      "why": "no adapter",
+      "system": "BrassRing",
+      "what": "sjobs.brassring.com (partnerid 25416).",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Acme Brick",
+      "why": "no adapter",
+      "system": "Taleo",
+      "what": "Taleo Business Edition, linked from brick.com.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "TMEIC",
+      "why": "no adapter",
+      "system": "Workable",
+      "what": "apply.workable.com/tmeic-corporation-americas.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "KPS Global",
+      "why": "no adapter",
+      "system": "SilkRoad",
+      "what": "jobs.silkroad.com/KPSGlobal.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Cuisine Solutions",
+      "why": "no adapter",
+      "system": "ApplicantPro",
+      "what": "cuisinesolutionsandegs.applicantpro.com.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Nailor Industries",
+      "why": "no adapter",
+      "system": "Paycor",
+      "what": "recruitingbypaycor.com, linked from nailor.com.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Staccato, EControls, Optimus Steel, Biomerics, Spike Electric Controls, Athena Manufacturing",
+      "why": "no adapter",
+      "system": "Paylocity",
+      "what": "Each links a Paylocity recruiting board (recruiting.paylocity.com); no adapter reads Paylocity.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Diamond C Trailers, Spitzer Industries, Kito Crosby, American Leather, Southwest Shipyard, TECO-Westinghouse, Dresser Utility Solutions, Republic Elite, Qarbon Aerospace, Petmate, Lancer Worldwide, MooreCo, WL Plastics, Lucchese, Cacique Foods",
+      "why": "no adapter",
+      "system": "ADP",
+      "what": "Each links ADP Workforce Now recruitment; no adapter reads ADP.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "Steves & Sons",
+      "why": "no adapter",
+      "system": "UKG Ready",
+      "what": "secure3.saashr.com.",
+      "when": "2026-12-03"
+    },
+    {
+      "employer": "LivaNova, STERIS, Thermo Fisher Scientific, Illinois Tool Works, Ecolab, Mondelez, Kerry, Land O'Lakes, Procter & Gamble",
+      "why": "no adapter",
+      "system": "Phenom",
+      "what": "Each careers page is a Phenom site; no adapter reads Phenom.",
+      "when": "2026-12-03"
+    }
   ]
 }

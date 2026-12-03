@@ -33,7 +33,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import postgres from 'postgres';
+import { openDatabase } from './lib/db.mjs';
 import { applyMigrations, MIGRATIONS_DIR } from './migrate.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -58,7 +58,7 @@ if (withSample && !local) {
   stop(`--sample loads sample data, which is only for a database on this machine, not "${host}".`);
 }
 
-const connect = () => postgres(url, { max: 1, connect_timeout: 15, onnotice: () => {} });
+const connect = () => openDatabase(url, { max: 1, connect_timeout: 15, onnotice: () => {} });
 let sql = connect();
 let failed = false;
 try {

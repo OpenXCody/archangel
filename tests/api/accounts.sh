@@ -49,7 +49,12 @@ check "pins with a made-up parameter"     400 "$(req anon GET '/factories/pins?_
 # Vercel's rewrite adds the matched path to the query of every API request.
 check "pins as Vercel's rewrite sends them" 200 "$(req anon GET '/factories/pins?path=factories/pins')"
 # What the pins take: states and a company. An industry is a filter drawn by the map, never asked of the server.
-check "pins for a state and a company"    200 "$(req anon GET "/factories/pins?states=TX&company=$TXC")" '"pins":'
+check "pins for a state and a company"    200 "$(req anon GET "/factories/pins?states=TX&company=$TXC")" '"x":'
+OUT=$(req anon GET /factories/pins)
+check "the map's points come first, without names" 200 "$OUT" '"version":'
+V=$(printf '%s' "$OUT" | j version)
+check "their labels, of the same version"  200 "$(req anon GET "/factories/pins/labels?v=$V")" '"ids":'
+check "labels of another version are refused" 409 "$(req anon GET '/factories/pins/labels?v=0-0')" '"version":'
 check "pins take no industry"             400 "$(req anon GET '/factories/pins?industry=Manufacturing')" 'Unknown query parameter: industry'
 
 # --- A company with one plant ---------------------------------------------------

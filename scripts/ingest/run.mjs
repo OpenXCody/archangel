@@ -36,7 +36,7 @@ import { writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkDatabase, connectionString } from './lib/safety.mjs';
+import { checkDatabase } from './lib/safety.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
@@ -177,11 +177,11 @@ async function main() {
 
   const target = checkDatabase(process.env.DATABASE_URL, options['yes-this-database']);
   say(`ingest: ${[command, ...args].join(' ')} on ${target.host || 'this machine'}/${target.database}${target.local ? ' (this machine)' : ' (named with --yes-this-database)'}`);
-  const { default: postgres } = await import('postgres');
+  const { openDatabase } = await import('../lib/db.mjs');
   const pipeline = await import('./lib/pipeline.mjs');
   const { report } = await import('./lib/report.mjs');
   // One connection; unnamed statements, so a pooled address works too.
-  const sql = postgres(connectionString(process.env.DATABASE_URL), { max: 1, prepare: false, connect_timeout: 20, onnotice: () => {} });
+  const sql = openDatabase(process.env.DATABASE_URL, { max: 1, prepare: false, connect_timeout: 20, onnotice: () => {} });
   const startedBy = process.env.GITHUB_ACTIONS ? `github-actions:${process.env.GITHUB_RUN_ID ?? ''}` : 'cli';
   const finish = async (text) => {
     say('');

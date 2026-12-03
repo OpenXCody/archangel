@@ -137,7 +137,8 @@ migration reads the audit log for the edits made before it existed.
 export const source = { slug, name, publisher, url, terms, howFetched, kind: 'factory',
   refSource,            // the name its ids are kept under in external_references.source
   scope: 'known'|'all', // stage only records whose id we hold, or every record
-  unmatched: 'hold'|'add', fill: 'empty'|'ranked', rank, ranks };
+  unmatched: 'hold'|'add', fill: 'empty'|'ranked', rank, ranks,
+  whole };              // false when the file is not the whole registry: an id of ours it lacks is not gone
 export const version = 1;        // raise it when the reading changes: every record is read again
 export async function* rows(file) {}   // the file's rows, streamed
 export function idOf(row) {}           // the source's own id, or null
@@ -170,6 +171,51 @@ count; the industry most of them name wins, a tie going to the lower number;
 within it the first six-digit code. A plant whose record has no usable code
 gets none, and a line says why: no code, only codes outside manufacturing, or
 construction materials.
+
+### The EPA's TRI and GHGRP (`epa-tri`)
+
+The second source: the sites that report to the EPA's Toxics Release
+Inventory (TRI basic data, one CSV per year and state, one line per site and
+chemical) and to its Greenhouse Gas Reporting Program (the GHGRP facility
+file, one line per site and year), read together. Both carry the site's
+Facility Registry Service id, the id our plants carry as `EPA_ECHO`, so the
+source keeps its ids under that name too: it is read by id (`scope: 'known'`),
+fills only what a plant lacks (`fill: 'empty'`, rank 40, as ECHO) and adds
+nothing (`unmatched: 'hold'`). A site it reports that we do not list is a
+person's decision, made in a research file
+(`data/employers/texas-epa-sites.json`, migration 0114).
+
+Its input is a folder: `fetch epa-tri` writes TRI for the two latest years
+the EPA has published and the GHGRP file, for each state in `STATES` (Texas
+for now), ten seconds apart, and a `fetched.json` beside them; the runner
+reads every CSV in the folder (a TRI file is known by its `TRIFD` column, a
+GHGRP file by `facility_id` and `frs_id`) and hashes the folder as one input
+(`fileHash`: its files in name order, each after its name).
+
+- **A site** is its latest report, TRI's ahead of GHGRP's. Its own primary
+  NAICS code decides whether it is read at all: a site outside manufacturing,
+  in construction materials (`NOT_COVERED`) or with no code is dropped, and so
+  is a GHGRP-only site whose last report is more than a year older than the
+  file's latest (it stopped reporting).
+- **Facts**: the code (and its industry), the street, city and ZIP, and the
+  point the site reports, each written only where the plant has none. The
+  parent company and the years reported are kept with the record, not written.
+- **Not the whole registry** (`whole: false`): the files hold only the sites
+  that report, so an id of ours they lack is not "gone" (no `load_log` line),
+  and the report says how many of our ids the files carry.
+
+Rehearsed on a branch of production on 2026-12-03 (Texas, TRI 2023 and 2024,
+GHGRP to 2023, after migration 0114): 1,435 sites read; 960 are plants of ours
+by id, staged and applied; 151 plants filled (an industry code on 149 that had
+none, an address on 2, a ZIP on 1); nothing queued, held or added; 475 sites
+not ours by id counted (417 reported to TRI, 82 to GHGRP).
+
+```bash
+node scripts/ingest/run.mjs fetch epa-tri --to /tmp/epa-tri          # behind a proxy: NODE_USE_ENV_PROXY=1
+node scripts/ingest/run.mjs rehearse epa-tri /tmp/epa-tri
+```
+
+`tests/unit/epa-tri.unit.ts` holds the reading.
 
 ### Running it
 

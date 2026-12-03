@@ -192,15 +192,17 @@ function identityChanged(queryClient: QueryClient, account: Account): void {
 // Hooks
 // ---------------------------------------------------------------------------
 
+/** Who is signed in: the read behind `useAccount`, which lib/preload.ts starts before the page is drawn. */
+export const accountQuery = {
+  queryKey: accountKeys.account,
+  queryFn: () => authApi.me(),
+  staleTime: 60_000,
+  retry: retryUnlessClientError,
+};
+
 /** Who is signed in. `data.user` is null when nobody is. */
 export function useAccount() {
-  return useQuery({
-    queryKey: accountKeys.account,
-    queryFn: authApi.me,
-    staleTime: 60_000,
-    refetchOnWindowFocus: true,
-    retry: retryUnlessClientError,
-  });
+  return useQuery({ ...accountQuery, refetchOnWindowFocus: true });
 }
 
 /**

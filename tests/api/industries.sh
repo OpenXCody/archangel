@@ -12,7 +12,7 @@
 # Industry") in one state, straight into the database, and
 # removes them on exit however the script ends. Never point it at production.
 #   API=http://localhost:3000/api DB=postgresql://... bash tests/api/industries.sh
-# Needs a running dev API with migrations 0035, 0036 and 0044 applied, and psql,
+# Needs a running dev API with migrations 0035, 0036, 0044 and 0113 applied, and psql,
 # curl and node on the PATH.
 set -u
 . "$(dirname "$0")/lib.sh"
@@ -96,6 +96,11 @@ expect "national figures are official"        true "$(printf '%s' "$R" | j 'o.st
 R=$(get "/industries/chemicals?area=austin")
 check "an industry in a focus area"           200 "$R" '"kind":"area","id":"austin"'
 expect "no official figures for an area"      null "$(printf '%s' "$R" | j 'o.stats')"
+# Hiring (migration 0113): a state's and a focus area's metro area's, as stored; none for the country.
+expect "an area's hiring figures are its metro's" "$(sql "SELECT hires || ' ' || new_hire_monthly_earnings || ' ' || monthly_earnings FROM industry_hiring_stats WHERE place='26420' AND industry_code='325' ORDER BY year DESC LIMIT 1")" "$(get "/industries/chemicals?area=houston" | j '[o.hiring.hires,o.hiring.newHireEarnings,o.hiring.earnings].join(" ")')"
+expect "a state's, with its year and shares"  true "$(get "/industries/chemicals?state=TX" | j 'o.hiring.year>=2025 && o.hiring.aged55>0 && o.hiring.aged55<1 && o.hiring.bachelors>0 && o.hiring.bachelors<1')"
+expect "no hiring figures for the country"    null "$(get "/industries/chemicals" | j 'o.hiring')"
+expect "nor for a state with none loaded"     null "$(get "/industries/chemicals?state=$ST" | j 'o.hiring')"
 check "an industry that does not exist"       404 "$(get /industries/steelmaking)"
 check "an industry, an unknown state"         404 "$(get "/industries/$SLUG?state=ZZ")"
 check "an industry, a state and an area"      400 "$(get "/industries/$SLUG?state=TX&area=austin")"

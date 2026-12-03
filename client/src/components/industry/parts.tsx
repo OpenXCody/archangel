@@ -11,7 +11,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn, focusRing } from '@/lib/utils';
-import type { IndustryStats } from '../../lib/api';
+import { DetailSection } from '../layout/Page';
+import { Figures as CardFigures } from '../layout/Facts';
+import type { IndustryHiring, IndustryStats } from '../../lib/api';
 
 /*
  * Pieces the industry pages share. Words, as everywhere: people (how many
@@ -181,6 +183,53 @@ export function officialFigures(stats: IndustryStats | null): Figure[] {
     ...(stats.establishments !== null ? [{ label: 'Establishments', value: stats.establishments.toLocaleString() }] : []),
     ...(stats.avgAnnualPay !== null ? [{ label: 'Average pay', value: `$${stats.avgAnnualPay.toLocaleString()}`, unit: 'a year' }] : []),
   ];
+}
+
+// ─── Hiring, pay and age ───────────────────────────────────────────────────
+
+const dollars = (value: number) => `$${value.toLocaleString()}`;
+const percent = (share: number) => `${Math.round(share * 100)}%`;
+
+/**
+ * Who the industry hires in a place and what they earn, from official figures
+ * over four quarters: one card, its year said once beside its heading. What
+ * new hires earn against those who stay, and how many hold a degree, are said
+ * in words; hires, leavers and the share aged 55 and over stand as figures.
+ * Only what is published is said, and a card with nothing to say is not drawn.
+ */
+export function HiringSection({ hiring }: { hiring: IndustryHiring | null }) {
+  if (!hiring) return null;
+  const pay =
+    hiring.newHireEarnings !== null && hiring.earnings !== null
+      ? `New hires earn ${dollars(hiring.newHireEarnings)} a month; those who stay ${dollars(hiring.earnings)}.`
+      : hiring.earnings !== null
+        ? `Those in steady jobs earn ${dollars(hiring.earnings)} a month.`
+        : hiring.newHireEarnings !== null
+          ? `New hires earn ${dollars(hiring.newHireEarnings)} a month.`
+          : null;
+  // Schooling is recorded for people aged 25 and over, so the sentence says so.
+  const degree = hiring.bachelors !== null ? `${percent(hiring.bachelors)} of those aged 25 and over hold a bachelor's degree or more.` : null;
+  const figures = [
+    hiring.hires !== null && { label: 'Hires a quarter', value: hiring.hires.toLocaleString() },
+    hiring.separations !== null && { label: 'Leave a quarter', value: hiring.separations.toLocaleString() },
+    hiring.aged55 !== null && { label: 'Aged 55 and over', value: percent(hiring.aged55) },
+  ];
+  const said = Boolean(pay || degree);
+  return (
+    <DetailSection id="hiring" title="Hiring and pay" note={`Official figures, ${hiring.year}`}>
+      <div data-hiring={hiring.year}>
+        {said && (
+          <p className="max-w-prose text-sm leading-relaxed text-text-1">
+            {pay}
+            {pay && degree && ' '}
+            {degree && <span className="text-text-2">{degree}</span>}
+          </p>
+        )}
+        {/* The figures stand at the card's foot, edge to edge under a hairline, as on a heading card, their cells as wide as the card's own padding. */}
+        <CardFigures figures={figures} className={cn('-mb-3 sm:-mx-4 sm:-mb-3 sm:[&>div>*]:px-4', !said && '-mt-3 border-t-0')} />
+      </div>
+    </DetailSection>
+  );
 }
 
 // ─── A list with figures down its right edge ───────────────────────────────

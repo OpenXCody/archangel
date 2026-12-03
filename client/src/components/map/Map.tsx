@@ -7,7 +7,7 @@ import maplibregl, {
   type PointLike,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Maximize2, Minus, Plus } from '@/components/ui/icons';
 import { useMapStore, type PinInfo } from '../../stores/mapStore';
 import { currentTheme, type Theme } from '../../lib/theme';
@@ -44,7 +44,9 @@ import {
   SOURCE,
   type PinView,
 } from './layers';
-import { recordQuery, usePins } from '../../lib/queries';
+import { recordQuery, usePinLabels, usePins } from '../../lib/queries';
+import { pinLabel, type PinLabels } from '@shared/pins';
+import { publicKeys } from '../../lib/queryKeys';
 import { useStatesWithCounts, useAreaBoundaries } from './mapData';
 import { SECONDARY_BUTTON } from './panel/parts';
 
@@ -104,19 +106,22 @@ const TOUCH_CLICK_WINDOW_MS = 800;
 /** The address follows the camera this long after it comes to rest. */
 const ADDRESS_SETTLE_MS = 300;
 
-/** A pin's GeoJSON properties, as the hover card wants them. */
-function pinInfo(properties: Record<string, unknown> | null): PinInfo | null {
-  const id = properties?.id;
-  if (!properties || typeof id !== 'string') return null;
+/** A pin's GeoJSON properties and its labels, as the hover card wants them; null until the labels are in. */
+function pinInfo(properties: Record<string, unknown> | null, labels: PinLabels | undefined): PinInfo | null {
+  if (!properties || !labels) return null;
+  const i = Number(properties.i);
+  const company = Number(properties.company);
+  const label = Number.isInteger(i) ? pinLabel(labels, i, Number.isInteger(company) ? company : -1) : null;
+  if (!label) return null;
   // Tiles carry a missing value as nothing or as the text "null", never as null.
   const text = (value: unknown): string | null =>
     typeof value === 'string' && value.trim() !== '' && value !== 'null' ? value : null;
   return {
-    id,
-    name: text(properties.name) ?? 'Factory',
-    companyName: text(properties.companyName),
+    id: label.id,
+    name: label.name || 'Factory',
+    companyName: label.companyName,
     tier: Number(properties.tier) || 0,
-    city: text(properties.city),
+    city: label.city,
     state: text(properties.state),
     industry: text(properties.industry),
     openJobs: Number(properties.openJobs) || 0,
@@ -192,7 +197,17 @@ export default function Map({ onViewChange }: MapProps) {
 
   // Every factory in the country, in one response. It loads once; panning,
   // zooming and filtering never refetch (filters are expressions: layers.ts).
-  const { data: factoriesGeoJSON } = usePins();
+  // The points come first and draw the map; the labels (ids, names, towns) follow for hover cards and clicks.
+  const { data: pins } = usePins();
+  const factoriesGeoJSON = pins?.geojson;
+  const { data: pinLabels } = usePinLabels(pins?.version);
+  const queryClient = useQueryClient();
+  // The pointer handlers are bound once; they read the labels from here, or wait for them on a click.
+  const labelsRef = useRef<PinLabels | undefined>(undefined);
+  labelsRef.current = pinLabels;
+  const labelsNowRef = useRef<() => Promise<PinLabels | undefined>>(async () => undefined);
+  labelsNowRef.current = async () =>
+    labelsRef.current ?? (await queryClient.fetchQuery({ queryKey: publicKeys.pinLabels }).catch(() => undefined)) as PinLabels | undefined;
 
   // The map's subject, if it has one: a company (its factories alone) or a
   // career (the industries where its work is done). The panel and the
@@ -236,33 +251,37 @@ export default function Map({ onViewChange }: MapProps) {
     notFound(useMapStore.getState().filters.company ? 'That company is not listed.' : 'That career is not listed.');
   }, [subjectMissing, notFound]);
 
+  // Where each factory is, by id (the hovered and selected pins are redrawn from this, and a factory picked from
+  // search or a link is found with it), and each factory's position in the pins: both from the labels.
+  const { pinIndex, pinPosition } = useMemo(() => {
+    // Plain objects: the component itself is named `Map`, which shadows the built-in Map constructor in this file.
+    const index: Record<string, [number, number]> = {};
+    const position: Record<string, number> = {};
+    const features = factoriesGeoJSON?.features ?? [];
+    if (pinLabels && features.length === pinLabels.ids.length) {
+      pinLabels.ids.forEach((id, k) => {
+        const [lng, lat] = features[k].geometry.coordinates;
+        index[id] = [lng, lat];
+        position[id] = k;
+      });
+    }
+    return { pinIndex: index, pinPosition: position };
+  }, [factoriesGeoJSON, pinLabels]);
+
   const pinView = useMemo<PinView>(() => {
     const industries = subjectCareer && !subjectCareer.everywhere ? (subjectCareer.industries ?? []) : [];
     return {
       states: filters.states,
       industry: filters.industry,
-      companyPlants: filters.company ? (subjectCompany?.factories ?? []).map((f) => f.id) : null,
+      companyPlants: filters.company
+        ? (subjectCompany?.factories ?? []).map((f) => pinPosition[f.id]).filter((i): i is number => i !== undefined)
+        : null,
       careerIndustries: filters.career && industries.length > 0 ? industries.map((i) => i.name) : null,
     };
-  }, [filters.states, filters.industry, filters.company, filters.career, subjectCompany, subjectCareer]);
+  }, [filters.states, filters.industry, filters.company, filters.career, subjectCompany, subjectCareer, pinPosition]);
   // The pointer handlers are bound once; they read the view from here.
   const pinViewRef = useRef<PinView>(EVERY_PIN);
   pinViewRef.current = pinView;
-
-  // Where each factory is, by id: the hovered and selected pins are redrawn
-  // from this, and a factory picked from search or a link is found with it.
-  const pinIndex = useMemo(() => {
-    // Plain object lookup — the component itself is named `Map`, which
-    // shadows the built-in Map constructor inside this file.
-    const index: Record<string, [number, number]> = {};
-    for (const feature of factoriesGeoJSON?.features ?? []) {
-      const id = feature.properties?.id as unknown;
-      if (typeof id !== 'string' || feature.geometry.type !== 'Point') continue;
-      const [lng, lat] = feature.geometry.coordinates;
-      index[id] = [lng, lat];
-    }
-    return index;
-  }, [factoriesGeoJSON]);
 
   // The states' shapes with their factory counts, and the focus areas' boundaries (mapData.ts).
   const statesWithCounts = useStatesWithCounts();
@@ -475,11 +494,16 @@ export default function Map({ onViewChange }: MapProps) {
       /** What a click on `hit` does: a pin first, then a focus area, then a state. */
       const actOn = (hit: Hit): void => {
         if (hit.pin && hit.pin.geometry.type === 'Point') {
-          const id = hit.pin.properties?.id as unknown;
-          if (typeof id !== 'string') return;
-          store().selectFactory(id);
-          // Centered in what the panel or sheet leaves visible (camera.ts).
-          flyToPoint(currentMap, hit.pin.geometry.coordinates as [number, number]);
+          const properties = hit.pin.properties;
+          const at = hit.pin.geometry.coordinates as [number, number];
+          // A click before the labels are in waits for them: they say which factory the pin is.
+          void labelsNowRef.current().then((labels) => {
+            const info = pinInfo(properties, labels);
+            if (!info) return;
+            store().selectFactory(info.id);
+            // Centered in what the panel or sheet leaves visible (camera.ts).
+            flyToPoint(currentMap, at);
+          });
           return;
         }
 
@@ -556,7 +580,7 @@ export default function Map({ onViewChange }: MapProps) {
       };
 
       const setHoveredPin = (feature: MapGeoJSONFeature | null) => {
-        const info = feature ? pinInfo(feature.properties) : null;
+        const info = feature ? pinInfo(feature.properties, labelsRef.current) : null;
         const id = info?.id ?? null;
         if (id === hoveredPin) return;
         hoveredPin = id;

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   companiesApi,
   exploreApi,
@@ -6,10 +6,13 @@ import {
   mapApi,
   occupationsApi,
   skillsApi,
+  statsApi,
   toolsApi,
   type CompanyDetail,
   type DetailType,
   type FactoryDetail,
+  type PinsData,
+  PinsChanged,
   type OccupationDetail,
   type SkillDetail,
   type ToolDetail,
@@ -52,11 +55,37 @@ export function recordQuery<E extends DetailType>(entity: E, id: string | null |
 }
 
 /** Every factory in the country as the map's pins. Loaded once; filters never refetch it. */
+export const pinsQuery = {
+  queryKey: publicKeys.pins,
+  queryFn: () => factoriesApi.pins(),
+  staleTime: 5 * 60_000,
+};
+
 export function usePins() {
+  return useQuery(pinsQuery);
+}
+
+/**
+ * The pins' labels (ids, names, towns, companies' names), asked for once the points are in, so the map draws
+ * first. When the data changed between the two, the points are read again and the labels with them.
+ */
+export function usePinLabels(version: string | undefined) {
+  const queryClient = useQueryClient();
   return useQuery({
-    queryKey: publicKeys.pins,
-    queryFn: () => factoriesApi.pins(),
+    queryKey: publicKeys.pinLabels,
+    enabled: Boolean(version),
     staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const current = queryClient.getQueryData<PinsData>(publicKeys.pins)?.version ?? version ?? '';
+      try {
+        return await factoriesApi.pinLabels(current);
+      } catch (error) {
+        if (!(error instanceof PinsChanged) || !error.version) throw error;
+        const fresh = await factoriesApi.pins(error.version);
+        queryClient.setQueryData(publicKeys.pins, fresh);
+        return factoriesApi.pinLabels(fresh.version);
+      }
+    },
   });
 }
 
@@ -90,13 +119,22 @@ export function useExploreFacets(enabled = true) {
 }
 
 /** Everything the Explore overview shows, in one answer. */
+export const exploreOverviewQuery = {
+  queryKey: publicKeys.exploreOverview,
+  queryFn: () => exploreApi.overview(),
+  staleTime: 5 * 60_000,
+};
+
 export function useExploreOverview() {
-  return useQuery({
-    queryKey: publicKeys.exploreOverview,
-    queryFn: exploreApi.overview,
-    staleTime: 5 * 60_000,
-  });
+  return useQuery(exploreOverviewQuery);
 }
+
+/** How many companies, factories, careers and skills there are: Explore's first line. */
+export const countsQuery = {
+  queryKey: publicKeys.counts,
+  queryFn: () => statsApi.counts(),
+  staleTime: 10 * 60_000,
+};
 
 /**
  * The county a factory stands in, with the official figures for manufacturing
@@ -115,14 +153,16 @@ export function usePlantCounty(factoryId: string) {
 const STATES_OUTLINE_URL = '/data/us-states.geojson';
 
 /** The outline of the states: a static file the map and a company's footprint both draw from. */
+export const statesOutlineQuery = {
+  queryKey: publicKeys.statesOutline,
+  queryFn: async (): Promise<GeoJSON.FeatureCollection> => {
+    const response = await fetch(STATES_OUTLINE_URL);
+    if (!response.ok) throw new Error(`States outline failed to load (${response.status})`);
+    return (await response.json()) as GeoJSON.FeatureCollection;
+  },
+  staleTime: Infinity,
+};
+
 export function useStatesOutline() {
-  return useQuery({
-    queryKey: publicKeys.statesOutline,
-    queryFn: async (): Promise<GeoJSON.FeatureCollection> => {
-      const response = await fetch(STATES_OUTLINE_URL);
-      if (!response.ok) throw new Error(`States outline failed to load (${response.status})`);
-      return (await response.json()) as GeoJSON.FeatureCollection;
-    },
-    staleTime: Infinity,
-  });
+  return useQuery(statesOutlineQuery);
 }

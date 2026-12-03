@@ -228,6 +228,11 @@ expect "notes and contact are listed" "Can start now|s1-$RUN@jobs.test" "$(print
 check "admin reads any applicants"    200 "$(req admin GET /jobs/$JOB/applications)" '"applications":\['
 HDR=$(curl -s -b "$D/emp" -D - -o /dev/null "$API/jobs/$JOB/applications" | tr -d '\r' | grep -i '^cache-control')
 case "$HDR" in *no-store*) echo "ok    applicants are not cacheable";; *) echo "FAIL  applicants cache header: $HDR"; fail=1;; esac
+# The list of open jobs is the same for everyone, signed in or not, and is cached at the edge; a job's page is the reader's own.
+HDR=$(curl -s -b "$D/emp" -D - -o /dev/null "$API/jobs?limit=5" | tr -d '\r' | grep -i '^cache-control')
+case "$HDR" in *public*s-maxage*) echo "ok    the jobs list is cached at the edge";; *) echo "FAIL  jobs list cache header: $HDR"; fail=1;; esac
+HDR=$(curl -s -b "$D/emp" -D - -o /dev/null "$API/jobs/$JOB" | tr -d '\r' | grep -i '^cache-control')
+case "$HDR" in *no-store*) echo "ok    a job's page is not cacheable";; *) echo "FAIL  job page cache header: $HDR"; fail=1;; esac
 # Changing what the job asks for changes the standing at once.
 check "make R2 optional"              200 "$(req emp PATCH /jobs/$JOB "{\"skills\":[{\"skillId\":\"$R1\"},{\"skillId\":\"$R2\",\"required\":false},{\"skillId\":\"$O1\",\"required\":false}]}")"
 expect "counts follow the job's skills" "1/1+1,1/1+1,0/1+0" "$(req emp GET /jobs/$JOB/applications | j 'applications.map(a => a.heldRequired + "/" + a.totalRequired + "+" + a.heldOptional).join(",")')"
@@ -404,7 +409,7 @@ check "marked added with no factory" 400 "$(req admin PATCH /admin/company-reque
 check "nor with another company's factory" 400 "$(req admin PATCH /admin/company-requests/$PLANT_ID "{\"decision\":\"add\",\"factoryId\":\"$FA\"}")" '"field":"factoryId"'
 TEMPLE=$(sql "INSERT INTO factories (name, company_id, latitude, longitude, city, state) VALUES ('JOBTEST TEMPLE', '$CO_ID', '31.1', '-97.3', 'Temple', 'TX') RETURNING id")
 check "the admin marks the plant added" 200 "$(req admin PATCH /admin/company-requests/$PLANT_ID "{\"decision\":\"add\",\"factoryId\":\"$TEMPLE\"}")" "\"path\":\"/factories/$TEMPLE\""
-expect "the request waits no longer" added "$(sql "SELECT status FROM company_requests WHERE id='$PLANT_ID'")"
+expect "the request waits no longer, and keeps the factory" "added|$TEMPLE" "$(sql "SELECT status || '|' || added_factory_id FROM company_requests WHERE id='$PLANT_ID'")"
 # Declined, withdrawn, and how many can wait.
 OUT=$(req s2 POST /employer/company-requests "{\"name\":\"$ASK Two\",\"place\":\"Kyle, TX\"}"); check "another person asks" 201 "$OUT"
 ASK2=$(printf '%s' "$OUT" | j request.id)

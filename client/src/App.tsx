@@ -1,50 +1,24 @@
-import { lazy, Suspense, useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Loader2 } from '@/components/ui/icons';
-import Layout from './components/layout/Layout';
+import Layout, { PageLoader } from './components/layout/Layout';
 import ErrorBoundary, { PageBoundary } from './components/layout/ErrorBoundary';
-import { taxonomyQuery } from './lib/queries';
+import { pageLoaders } from './lib/preload';
 
-// Lazy load pages for code splitting
-const MapView = lazy(() => import('./pages/MapView'));
-const Explore = lazy(() => import('./pages/Explore'));
-const EntityDetail = lazy(() => import('./pages/EntityDetail'));
-const SignIn = lazy(() => import('./pages/SignIn'));
-const Me = lazy(() => import('./pages/Me'));
-const Jobs = lazy(() => import('./pages/Jobs'));
-const JobDetail = lazy(() => import('./pages/JobDetail'));
-const Industry = lazy(() => import('./pages/Industry'));
-const Employer = lazy(() => import('./pages/Employer'));
-const Settings = lazy(() => import('./pages/Settings'));
-const Admin = lazy(() => import('./pages/Admin'));
-const NotFound = lazy(() => import('./pages/NotFound'));
-
-// Loading fallback component
-function PageLoader() {
-  return (
-    <div className="flex items-center justify-center min-h-[400px]">
-      <Loader2 className="w-8 h-8 text-text-2 animate-spin" />
-    </div>
-  );
-}
-
-/**
- * The Atlas draws from one answer, the skill taxonomy. A visit that lands on
- * /atlas asks for it here, at once, so it travels while the page's code is
- * still being fetched instead of after it.
- */
-function useTaxonomyAhead() {
-  const queryClient = useQueryClient();
-  const asked = useRef(false);
-  if (!asked.current && window.location.pathname === '/atlas') {
-    asked.current = true;
-    void queryClient.prefetchQuery(taxonomyQuery);
-  }
-}
+// Lazy load pages for code splitting. The same imports are started early, with each page's data, by lib/preload.ts.
+const MapView = lazy(pageLoaders.map);
+const Explore = lazy(pageLoaders.explore);
+const EntityDetail = lazy(pageLoaders.entity);
+const SignIn = lazy(pageLoaders.signIn);
+const Me = lazy(pageLoaders.me);
+const Jobs = lazy(pageLoaders.jobs);
+const JobDetail = lazy(pageLoaders.jobDetail);
+const Industry = lazy(pageLoaders.industry);
+const Employer = lazy(pageLoaders.employer);
+const Settings = lazy(pageLoaders.settings);
+const Admin = lazy(pageLoaders.admin);
+const NotFound = lazy(pageLoaders.notFound);
 
 function App() {
-  useTaxonomyAhead();
   return (
     <ErrorBoundary>
       <BrowserRouter>

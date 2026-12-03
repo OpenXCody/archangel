@@ -24,6 +24,7 @@ import { LoadError } from '../components/account/parts';
 import {
   FigureList,
   Figures,
+  HiringSection,
   PlaceChoice,
   SourceLine,
   officialFigures,
@@ -104,6 +105,9 @@ function IndustryBody({ data }: { data: IndustryDetail }) {
           )}
         </p>
       )}
+
+      {/* Who it hires and what they earn: official figures for a state or a focus area */}
+      <HiringSection hiring={data.hiring ?? null} />
 
       {/* Where: the states for the country, the cities for a state */}
       {states.length > 0 && (

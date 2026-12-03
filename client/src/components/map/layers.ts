@@ -469,11 +469,11 @@ export interface PinView {
   /** Draw only pins of this industry. */
   industry: string | null;
   /**
-   * One company is the subject: draw only these factories, as full dots at any
+   * One company is the subject: draw only these factories (their positions in the pins, `i`), as full dots at any
    * zoom. An empty list (the company's record has not loaded, or it has no
    * factories) draws none. null: no company.
    */
-  companyPlants: string[] | null;
+  companyPlants: number[] | null;
   /**
    * A career is the subject: pins of these industries stay at full strength
    * and the rest step back. null: no career, or one found in every industry.
@@ -500,8 +500,8 @@ export function setPinView(map: MapLibreMap, view: PinView): void {
   if (view.companyPlants) {
     tests.push(
       view.companyPlants.length > 0
-        ? ['match', ['get', 'id'], Array.from(new Set(view.companyPlants)), true, false]
-        : ['==', ['get', 'id'], '']
+        ? ['match', ['get', 'i'], Array.from(new Set(view.companyPlants)), true, false]
+        : ['==', ['get', 'i'], -1]
     );
   }
   const only: FilterSpecification | null = tests.length > 0 ? ['all', ...tests] : null;
@@ -514,7 +514,7 @@ export function setPinView(map: MapLibreMap, view: PinView): void {
     !company && view.careerIndustries
       ? view.careerIndustries.length > 0
         ? ['in', ['get', 'industry'], ['literal', view.careerIndustries]]
-        : ['==', ['get', 'id'], '']
+        : ['==', ['get', 'i'], -1]
       : undefined;
 
   // While one company is the subject its few factories are the whole picture:

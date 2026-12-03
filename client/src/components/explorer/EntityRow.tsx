@@ -1,6 +1,5 @@
-import { memo, useCallback, type ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import type { Company, Factory, Occupation, Skill } from '../../lib/api';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
 import { factoryTags, tagLabel } from '@shared/tags';
@@ -10,7 +9,6 @@ import CompanyLogo from '../CompanyLogo';
 import type { BrowseTab } from './ExploreNav';
 import { companyFigure, focusRing, plural } from '@/lib/utils';
 import { levelName } from '../../lib/stages';
-import { recordQuery } from '../../lib/queries';
 
 /**
  * One row of a browse list. Every type reads the same way:
@@ -46,15 +44,13 @@ interface RowProps {
   factsLeading?: ReactNode;
   /** Ends the facts line and is never cut short (a factory's people). */
   factsEnd?: string | null;
-  onMouseEnter?: () => void;
 }
 
-function Row({ to, name, summary, facts, leading, factsLeading, factsEnd, onMouseEnter }: RowProps) {
+function Row({ to, name, summary, facts, leading, factsLeading, factsEnd }: RowProps) {
   const factsText = joined(facts ?? []);
   return (
     <Link
       to={to}
-      onMouseEnter={onMouseEnter}
       className={`group flex h-full min-h-[4.25rem] min-w-0 items-center gap-4 border-b border-line py-3.5 ${focusRing}`}
     >
       {leading}
@@ -74,9 +70,9 @@ function Row({ to, name, summary, facts, leading, factsLeading, factsEnd, onMous
   );
 }
 
-type Props<T> = { data: T; onMouseEnter?: () => void };
+type Props<T> = { data: T };
 
-function CompanyRow({ data, onMouseEnter }: Props<Company>) {
+function CompanyRow({ data }: Props<Company>) {
   const name = formatCompanyName(data.name);
   return (
     <Row
@@ -85,12 +81,11 @@ function CompanyRow({ data, onMouseEnter }: Props<Company>) {
       leading={<CompanyLogo name={name} domain={data.domain} size={32} />}
       // What it makes: its tags (its own, checked by hand, else its leading industry's).
       facts={[companyFigure({ people: data.people, counted: data.counted, openJobs: data.openJobCount, factories: data.factoryCount }), tagsLine(factoryTags({ subsector: data.industry, companyName: data.name }))]}
-      onMouseEnter={onMouseEnter}
     />
   );
 }
 
-function FactoryRow({ data, onMouseEnter }: Props<Factory>) {
+function FactoryRow({ data }: Props<Factory>) {
   const name = formatFactoryName(data.name);
   const company = data.companyName ? formatCompanyName(data.companyName) : null;
   // Most factories are named after their company ("10 Star Coatings, LLC" of 10 Star Coatings): the line does not say it twice.
@@ -105,12 +100,11 @@ function FactoryRow({ data, onMouseEnter }: Props<Factory>) {
       factsLeading={company && data.companyDomain ? <CompanyLogo name={company} domain={data.companyDomain} size={20} className="rounded" /> : null}
       facts={[named ? null : company, place, tagsLine(factoryTags({ naics: data.naics, subsector: data.industry, companyName: data.companyName }))]}
       factsEnd={data.workforceSize ? `${data.workforceSize.toLocaleString()} people` : null}
-      onMouseEnter={onMouseEnter}
     />
   );
 }
 
-function OccupationRow({ data, onMouseEnter }: Props<Occupation>) {
+function OccupationRow({ data }: Props<Occupation>) {
   // "Machining · 17 skills": its home and the size of its path. How the skills fall by level is the career's page.
   // A military career, listed only when the list was asked for them, says its kind and code first: "Navy rating · HT",
   // led by its service's mark, as a factory's line is led by its company's.
@@ -122,12 +116,11 @@ function OccupationRow({ data, onMouseEnter }: Props<Occupation>) {
       summary={data.description}
       factsLeading={service ? <CompanyLogo name={service.name} domain={service.domain} size={20} className="rounded" /> : null}
       facts={[kindLine(data.kind, data.code), data.home?.name, count(data.skillCount, 'skill', 'skills')]}
-      onMouseEnter={onMouseEnter}
     />
   );
 }
 
-function SkillRow({ data, onMouseEnter }: Props<Skill>) {
+function SkillRow({ data }: Props<Skill>) {
   // "Hand measurement tools · Fundamentals", then how many careers use it.
   return (
     <Row
@@ -136,23 +129,18 @@ function SkillRow({ data, onMouseEnter }: Props<Skill>) {
       summary={data.description}
       facts={[data.group?.name, levelName(data.level)]}
       factsEnd={count(data.occupationCount, 'career', 'careers')}
-      onMouseEnter={onMouseEnter}
     />
   );
 }
 
+// A row's page is fetched, code and record, when the pointer rests on its link or it is focused: one listener does it
+// for every link (listenForIntent in lib/preload.ts), under the key the page reads.
 function EntityRowInner({ type, data }: { type: BrowseTab; data: BrowseEntity }) {
-  const queryClient = useQueryClient();
-  const prefetch = useCallback(() => {
-    // The record's page reads the same query: warmed on hover, it opens filled.
-    void queryClient.prefetchQuery({ ...recordQuery(type, data.id), staleTime: 60_000 });
-  }, [queryClient, type, data.id]);
-
   switch (type) {
-    case 'companies':   return <CompanyRow data={data as Company} onMouseEnter={prefetch} />;
-    case 'factories':   return <FactoryRow data={data as Factory} onMouseEnter={prefetch} />;
-    case 'occupations': return <OccupationRow data={data as Occupation} onMouseEnter={prefetch} />;
-    case 'skills':      return <SkillRow data={data as Skill} onMouseEnter={prefetch} />;
+    case 'companies':   return <CompanyRow data={data as Company} />;
+    case 'factories':   return <FactoryRow data={data as Factory} />;
+    case 'occupations': return <OccupationRow data={data as Occupation} />;
+    case 'skills':      return <SkillRow data={data as Skill} />;
   }
 }
 

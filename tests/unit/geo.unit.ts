@@ -212,6 +212,18 @@ test("a plant gets the county its coordinates fall in, unless that county is in 
   assert.equal(place({ lat: 30.27, lng: -97.74, state: null }).county, '48453');
   // Filed under Texas, standing in Louisiana: one of the two is wrong, so no key.
   assert.deepEqual(place({ lat: 30.2, lng: -93.2, state: 'TX' }), { county: null, cbsa: null, why: 'county is not in the stored state', found: '22019' });
+  // Filed under Texas and a few hundred metres over the line into Louisiana: a coarse border, so Texas's county.
+  const over = place({ lat: 30.3, lng: -97.395 + 0.0, state: 'TX' });
+  assert.equal(over.county, '48453');
+  const borderAreas: Area[] = [
+    { id: '48453', state: 'TX', rings: [box(-94.0, 30.0, -93.5, 30.6)] },
+    { id: '22019', state: 'LA', rings: [box(-93.5, 30.0, -93.0, 30.6)] },
+  ];
+  const border = (plant: { lat: number; lng: number; state: string }) => placePlant(plant, areaIndex(borderAreas), counties, 2);
+  const justOver = border({ lat: 30.3, lng: -93.495, state: 'TX' });
+  assert.equal(justOver.county, '48453');
+  assert.ok(justOver.nearKm > 0.3 && justOver.nearKm < 0.7);
+  assert.equal(border({ lat: 30.3, lng: -93.3, state: 'TX' }).why, 'county is not in the stored state');
   assert.deepEqual(place({ lat: null, lng: -97.74, state: 'TX' }), { county: null, cbsa: null, why: 'no usable coordinates' });
   assert.deepEqual(place({ lat: 45, lng: -30, state: 'TX' }), { county: null, cbsa: null, why: 'outside every county' });
   assert.deepEqual(place({ lat: 18.2, lng: -66.7, state: 'TX' }), { county: null, cbsa: null, why: 'in a county the product does not cover', found: '72001' });

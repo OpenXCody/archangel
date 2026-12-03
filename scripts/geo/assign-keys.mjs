@@ -35,11 +35,10 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import postgres from 'postgres';
 import { dbfRows, shpPolygons, unzip } from './lib/files.mjs';
 import { areaIndex } from './lib/locate.mjs';
 import { DEFAULT_DIR, SOURCES, sourceFile } from './lib/sources.mjs';
-import { connectionString } from '../ingest/lib/safety.mjs';
+import { openDatabase } from '../lib/db.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BATCH = 5000;
@@ -114,7 +113,15 @@ export function placePlant(plant, index, counties, nearKm) {
   if (!found) return { ...none, why: 'outside every county' };
   const county = counties.get(found.id);
   if (!county) return { ...none, why: 'in a county the product does not cover', found: found.id };
-  if (plant.state && county.state !== plant.state.trim().toUpperCase()) return { ...none, why: MISMATCH, found: found.id };
+  const stored = plant.state ? plant.state.trim().toUpperCase() : '';
+  if (stored && county.state !== stored) {
+    // A point a little over a state line (a river bank, a border drawn coarsely) is the stored state's: the
+    // nearest county of that state within the same reach as a shoreline. Further off, the state or the point is wrong.
+    const own = index.locate(plant.lng, plant.lat, { nearKm, among: (area) => area.state === stored });
+    const ownCounty = own ? counties.get(own.id) : null;
+    if (!own || !ownCounty) return { ...none, why: MISMATCH, found: found.id };
+    return { county: own.id, cbsa: ownCounty.cbsa, nearKm: Math.max(Math.round(own.km * 1000) / 1000, 0.001) };
+  }
   return { county: found.id, cbsa: county.cbsa, ...(found.km > 0 ? { nearKm: Math.round(found.km * 1000) / 1000 } : {}) };
 }
 
@@ -295,7 +302,7 @@ async function main() {
     `  boundaries: ${SOURCES.boundaries.name}; ${areas.length} outlines; of ${listed.length} listed counties ${checked.inside} hold their own inside point and ${checked.offshore} have it in their own waters (${((Date.now() - loading) / 1000).toFixed(1)} s)`
   );
 
-  const sql = postgres(connectionString(url), { max: 1, connect_timeout: 15, onnotice: () => {} });
+  const sql = openDatabase(url, { max: 1, connect_timeout: 15, onnotice: () => {} });
   try {
     const report = await assignKeys(sql, { areas, index, apply, nearKm });
     const file = option('--report');

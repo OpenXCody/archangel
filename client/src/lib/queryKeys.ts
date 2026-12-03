@@ -112,6 +112,7 @@ export const publicKeys = {
   picker: (what: string, q: string) => ['picker', what, q] as const,
 
   pins: ['factory-pins'] as const,
+  pinLabels: ['factory-pin-labels'] as const,
   stateCounts: ['state-counts'] as const,
   stateOverviews: ['state-overview'] as const,
   stateOverview: (code: string | null) => ['state-overview', code] as const,
