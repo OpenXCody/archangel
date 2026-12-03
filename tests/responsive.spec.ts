@@ -712,7 +712,7 @@ test('industry pages render without overflow', async ({ page, request }) => {
   expect(fullest?.plants ?? 0, 'the sample has factories with an industry in Texas').toBeGreaterThan(0);
   await page.goto(`/industries/${fullest.slug}?state=TX`, { waitUntil: 'domcontentloaded' });
   const view = page.locator('[data-industry-view]');
-  await expect(view.locator('[data-figures]'), 'the figures are drawn').toBeVisible();
+  await expect(view.locator('[data-figures]').first(), 'the figures are drawn').toBeVisible();
   await expect(page.locator('[data-place-choice]'), 'the place can be changed').toBeVisible();
   await expect(view.locator('[data-open-map]'), 'the way to the map is there').toHaveAttribute('href', /^\/map\?industry=.+&state=TX$/);
   expect(await view.locator('section').count(), 'the page has its parts').toBeGreaterThan(0);
