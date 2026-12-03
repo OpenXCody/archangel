@@ -87,7 +87,8 @@ test('the committed registry ports new jobs from Texas, and its lines are in the
   for (const entry of lines) assert.deepEqual(statesOf(committed, entry), ['TX'], `${entry.slug} says no states of its own yet`);
   const slugs = lines.map((entry) => entry.slug);
   // Food and drink are read last: no line follows them. Tyson Foods stays left out.
-  assert.deepEqual(slugs.slice(-3), ['cargill', 'heb', 'hormel']);
+  const FOOD = ['cargill', 'heb', 'hormel', 'mission-foods', 'flowers-foods', 'brakebush', 'hilmar', 'leprino', 'mccormick', 'ventura-foods', 'bakkavor', 'great-lakes-cheese', 'jj-snack-foods'];
+  assert.deepEqual(slugs.slice(-FOOD.length), FOOD);
   assert.ok(committed.leftOut.some((entry: { employer: string }) => entry.employer === 'Tyson Foods'));
   // The largest employers in Texas that make machines, vehicles, aircraft, chips and equipment come first.
   assert.deepEqual(slugs.slice(0, 10), ['daikin', 'rtx', 'texas-instruments', 'spacex', 'gm', 'samsung-austin', 'applied-materials', 'toyota', 'boeing', 'flex']);
