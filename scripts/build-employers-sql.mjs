@@ -70,7 +70,7 @@ const SUBSECTOR_BY_KEY = new Map(SUBSECTORS.map((name) => [name.toLowerCase().re
 export const NOT_COVERED = ['32732', '32733', '32739', '324121'];
 
 /** Files in data/employers/ that are not research files. */
-export const NOT_RESEARCH = ['corrections.json', 'boards.json', 'places.json', 'not-theirs.json', 'points-replaced.json'];
+export const NOT_RESEARCH = ['corrections.json', 'boards.json', 'places.json', 'not-theirs.json', 'freeport-corrections.json', 'points-replaced.json'];
 
 const LOADED_STATUSES = ['operating', 'under construction'];
 const OTHER_STATUSES = ['announced', 'closed'];

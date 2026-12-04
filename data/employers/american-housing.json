@@ -1,0 +1,66 @@
+{
+  "brief": "american-housing",
+  "retrieved": "2026-12-04",
+  "source": {
+    "name": "The American Housing Corporation, read from its own site (home, mission, FAQ, news, careers) and the press it links, at the owner's request",
+    "publisher": "Archangel research, 2026-12-04",
+    "url": "https://www.americanhousing.com/",
+    "licence": "Facts read from the company's pages and press coverage. The point is the City of Austin's own address point for the street address."
+  },
+  "notes": "WHAT THIS FILE IS. One company the owner asked for, not in our data on 2026-12-04 (the public search found no company or factory of the name). The American Housing Corporation was founded in 2024 and opened its first factory in Austin in 2025 (its FAQ); it makes the components of rowhomes there (structural floor, wall and roof panels, bathrooms and kitchens, millwork), ships them in containers and assembles them on site, and is developer and seller of the homes as well. Its site gives one address, 4422 Supply Ct, Austin, TX 78744, and its earlier site gave the same; its postings say Austin and speak of 'our current factory' and of 'our new factory'. WHAT IS NOT LOADED. The company says (2026-11-02) it is building out a new 250,000-square-foot factory in Southeast Austin for 1,200 homes a year (Austin Home wrote 230,000 square feet in August 2026). No source read gives that factory's address, or says whether it is the Supply Ct site or another, so it is not written as a second factory and the size and capacity are not put on this one. No headcount is published. No six-digit code: no filing for the site was found, and what the structural panels are made of is not said, so the factory carries its subsector alone (prefabricated buildings and their panels are wood products in the census's classing). The Census Bureau's geocoder finds no match for the address in either benchmark.",
+  "companies": [
+    {
+      "name": "American Housing",
+      "alsoKnownAs": [
+        "The American Housing Corporation",
+        "American Housing Corporation"
+      ],
+      "parent": null,
+      "domain": "americanhousing.com",
+      "industry": null,
+      "description": "Builds rowhomes from parts it makes in its own Austin factory, shipped in containers and assembled on site in days. It buys the land, makes the homes and sells them itself.",
+      "headquarters": { "city": "Austin", "state": "TX", "country": "US" },
+      "stateEmployees": null,
+      "sources": [
+        "https://www.americanhousing.com/",
+        "https://www.americanhousing.com/mission",
+        "https://www.americanhousing.com/faq"
+      ],
+      "plants": [
+        {
+          "name": "American Housing Austin",
+          "city": "Austin",
+          "state": "TX",
+          "address": "4422 Supply Ct",
+          "zip": "78744",
+          "latitude": 30.19421,
+          "longitude": -97.70584,
+          "subsector": "Wood Product Manufacturing",
+          "naics": null,
+          "products": "Rowhome building components: structural floor, wall and roof panels, bathrooms, kitchens and millwork",
+          "employees": null,
+          "employeesYear": null,
+          "employeesSource": null,
+          "employeesNote": null,
+          "opened": 2025,
+          "status": "operating",
+          "sources": [
+            "https://www.americanhousing.com/faq",
+            "https://www.americanhousing.com/news/ahc-austin-homebuilding-division",
+            "https://www.americanhousing.com/news/demo-house-2-completion",
+            "https://www.austinhomemag.com/from-spacex-to-missing-middle-housing/",
+            "https://jobs.ashbyhq.com/american-housing",
+            "https://services.arcgis.com/0L95CJ0VTaxqcmED/arcgis/rest/services/LOCATION_address_points/FeatureServer/0/query?where=FULL_STREET_NAME%3D%274422+SUPPLY+CT%27&outFields=*&outSR=4326&f=json"
+          ],
+          "hub": "austin",
+          "coordinatesFrom": "the City of Austin's address points (LOCATION_address_points, place 5314951, 4422 SUPPLY CT); the Census Bureau's geocoder finds no match for the address",
+          "confidence": "medium",
+          "note": "The address is the one the company's site gives, and its earlier site gave; the FAQ says the first factory opened in Austin in 2025, and Austin Home (August 2026) describes a prototype home standing behind the factory. Whether the new 250,000-square-foot factory the company is building out in Southeast Austin is this site or another is not said anywhere read."
+        }
+      ]
+    }
+  ],
+  "unplaced": [],
+  "alreadyListed": [],
+  "notFactories": []
+}

@@ -1,0 +1,294 @@
+{
+  "note": "Rows filed under Freeport-McMoRan (and one under Stellantis) that are not their factories, as the research of 2026-12-04 found them, built by scripts/build-not-theirs-sql.mjs as not-theirs.json is (the same contract: 'to' moves a row to the company the EPA registry names as its owner today, found by exact name or one other name, created bare when there is none; 'mergeInto' folds a row that is a factory already listed into that row by plant_merge; 'leftInPlace' rows are not moved). WHY. The bulk import filed rows under a company by a word of their names: every factory in the town of Freeport, TX whose name carries the town's name (BASF, Air Liquide, Corteva, Shintech, Shin-Etsu, DSM, Yara, Tenaris and local shops) went to Freeport-McMoRan, as did Freeport Brick Company's two plants in Pennsylvania; and the word Dodge put Phelps Dodge's El Paso refinery under Stellantis. Freeport-McMoRan's own factories stay: El Paso Refinery and Rod Mill, the Miami smelter (Claypool, AZ) and Chino (NM). Each row's owner is read from its EPA registry record (the FRS Texas state file of 2026-11-04: owner, operator and parent organisations, other names, NAICS and active programs), registryId beside it.",
+  "rows": [
+    {
+      "id": "b09e3c48-0b59-4e7c-a287-5f003e829dfd",
+      "from": "Freeport-McMoRan",
+      "name": "AIR LIQUIDE - FREEPORT HYCO PLANT",
+      "city": "FREEPORT",
+      "state": "TX",
+      "to": "Air Liquide",
+      "why": "Air Liquide's HyCO plant (hydrogen and carbon monoxide) at 2398 Victoria St, Freeport: the EPA registry names Air Liquide Large Industries U.S. LP its owner and operator (NAICS 325120). Filed under Freeport-McMoRan only because its name carries the town's.",
+      "registryId": "110005184497",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110005184497"
+      ]
+    },
+    {
+      "id": "765418cc-e8d7-49e0-99b7-2acd51d21d52",
+      "from": "Freeport-McMoRan",
+      "name": "AIR LIQUIDE FREEPORT HPU PLANT",
+      "city": "FREEPORT",
+      "state": "TX",
+      "to": "Air Liquide",
+      "why": "Air Liquide's hydrogen production unit at Oyster Creek division gate 9, FM 523, Freeport: the EPA registry names Air Liquide USA and American Air Liquide Holdings its parents (NAICS 325120). Filed under Freeport-McMoRan by the town's name.",
+      "registryId": "110056955647",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110056955647"
+      ]
+    },
+    {
+      "id": "1ddc9913-0732-418a-b06c-760616687f1f",
+      "from": "Freeport-McMoRan",
+      "name": "AIR LIQUIDE LARGE INDUSTRIES U.S. LP-FREEPORT HPU",
+      "city": "FREEPORT",
+      "state": "TX",
+      "to": "Air Liquide",
+      "why": "Air Liquide's Freeport hydrogen production unit on Highway 332: the EPA registry names Air Liquide LI U.S. LP its owner and operator (NAICS 325120, an RMP reporter, active). Filed under Freeport-McMoRan by the town's name.",
+      "registryId": "110055951288",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110055951288"
+      ]
+    },
+    {
+      "id": "dd41a12c-c671-415a-b058-c2a8146e1475",
+      "from": "Freeport-McMoRan",
+      "name": "CORTEVA FREEPORT OPERATIONS",
+      "city": "FREEPORT",
+      "state": "TX",
+      "to": "Corteva",
+      "why": "Corteva's Freeport operations at 698 Midway Rd: the EPA registry names Corteva, Inc. its parent (NAICS 325199, a TRI reporter in 2026). Filed under Freeport-McMoRan by the town's name.",
+      "registryId": "110070675765",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110070675765"
+      ]
+    },
+    {
+      "id": "af04f9ee-b548-471e-b6a4-c08b5566f57b",
+      "from": "Freeport-McMoRan",
+      "name": "CORTEVA-FREEPORT OPERATIONS",
+      "city": "FREEPORT",
+      "state": "TX",
+      "to": "Corteva",
+      "why": "Corteva's production units at 2301 N Brazosport Blvd, Freeport (the address of Dow's Texas Operations, where Corteva runs its own units since the 2019 separation): the EPA registry names Corteva Agriscience LLC its owner from April 2019 (NAICS 325199, an operating major air source). Filed under Freeport-McMoRan by the town's name.",
+      "registryId": "110070525259",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110070525259"
+      ]
+    },
+    {
+      "id": "fbcf4287-36b9-46c2-9d19-8a9e16385e8c",
+      "from": "Freeport-McMoRan",
+      "name": "ROCHE VITAMINS INC., FREEPORT, TEXAS",
+      "city": "FREEPORT",
+      "state": "TX",
+      "to": "Dsm Nutritional Products",
+      "why": "The vitamin plant at 1000 County Road 227, Freeport, Roche Vitamins' until DSM bought Roche's vitamins business in 2003: the EPA registry names DSM Nutritional Products Inc its owner and operator and Koninklijke DSM its parent; dsm-firmenich still hires production operators there. Filed under Freeport-McMoRan by the town's name.",
+      "registryId": "110000599433",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110000599433",
+        "https://jobs.dsm.com/job/Production-Operator-Freeport%2C-TX/1260561801"
+      ]
+    },
+    {
+      "id": "8127f488-d05e-4398-bafb-8ff58d28e8e7",
+      "from": "Freeport-McMoRan",
+      "name": "SHINETSU SILICONES OF AMERICA - FREEPORT PLANT",
+      "city": "FREEPORT",
+      "state": "TX",
+      "to": "Shin-Etsu Chemical",
+      "why": "Shin-Etsu Silicones of America's carbon-functional silanes plant at 5650 E Highway 332, Freeport: the EPA registry names Shin-Etsu Silicones of America its owner and Shin-Etsu Chemical its parent (NAICS 325199, a major water permit in effect in 2024). Filed under Freeport-McMoRan by the town's name; Shin-Etsu Chemical is the stored company Shintech is part of.",
+      "registryId": "110013362770",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110013362770"
+      ]
+    },
+    {
+      "id": "a35251c3-f576-4dd6-ab19-9091a25bdacc",
+      "from": "Freeport-McMoRan",
+      "name": "JV INDUSTRIAL FREEPORT",
+      "city": "FREEPORT",
+      "state": "TX",
+      "to": "JV Industrial Companies",
+      "why": "JV Industrial Companies' fabrication shop at 217 Commerce St, Freeport: the EPA registry names JV Industrial Cos Ltd its parent (NAICS 332313 plate work, a TRI reporter in 2026). Filed under Freeport-McMoRan by the town's name.",
+      "registryId": "110069263068",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110069263068"
+      ]
+    },
+    {
+      "id": "3ff4bd19-5098-40ea-a71c-9b2c1848d3f6",
+      "from": "Freeport-McMoRan",
+      "name": "FREEPORT WELDING AND FABRICATING",
+      "city": "FREEPORT",
+      "state": "TX",
+      "to": "Freeport Welding and Fabricating",
+      "why": "A plate and tank fabrication shop at 200 N Navigation Blvd, Freeport, owned and run by Freeport Welding and Fabricating, Inc. (EPA registry, NAICS 332313 and 332439; storm water permit continued in 2023). A local firm named for the town, never Freeport-McMoRan's.",
+      "registryId": "110033823012",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110033823012"
+      ]
+    },
+    {
+      "id": "363dc37c-9c4f-4cd0-bef2-c4b44f1a9098",
+      "from": "Freeport-McMoRan",
+      "name": "YARA FREEPORT LLC",
+      "city": "CLUTE",
+      "state": "TX",
+      "to": "Yara",
+      "why": "Yara Freeport LLC's ammonia plant on Copper Rd, beside BASF's Freeport site: the EPA registry files it as Yara Freeport LLC (a TRI reporter). Yara's own plant, filed under Freeport-McMoRan because its name carries the town's.",
+      "registryId": "110071281124",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110071281124",
+        "https://www.yara.us/"
+      ]
+    },
+    {
+      "id": "461758f9-311a-4e56-9205-cf114c37e753",
+      "from": "Freeport-McMoRan",
+      "name": "FREEPORT HYCO",
+      "city": "FREEPORT",
+      "state": "TX",
+      "mergeInto": "b09e3c48-0b59-4e7c-a287-5f003e829dfd",
+      "intoName": "AIR LIQUIDE - FREEPORT HYCO PLANT",
+      "intoCompany": "Air Liquide",
+      "why": "The same HyCO plant at 2398 Victoria St written a second time (a newer registry record whose other names are Air Liquide Freeport HyCO Plant), 200 m from the first; owner and operator Air Liquide LI U.S. LP.",
+      "registryId": "110071648213",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110071648213"
+      ]
+    },
+    {
+      "id": "1100ab07-9957-4a52-9803-17cc96ca83a8",
+      "from": "Freeport-McMoRan",
+      "name": "AIR LIQUIDE FREEPORT ASU",
+      "city": "FREEPORT",
+      "state": "TX",
+      "mergeInto": "6ad0686c-27fb-4177-898f-4a6704bca1e9",
+      "intoName": "AIR LIQUIDE AMERICA CORP",
+      "intoCompany": "Air Liquide",
+      "why": "Air Liquide's air separation unit at 1711 FM 523, already listed under Air Liquide as AIR LIQUIDE AMERICA CORP at the same address, 35 m away, with the same registry id (owner and operator Air Liquide Large Industries US LP).",
+      "registryId": "110002134155",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110002134155"
+      ]
+    },
+    {
+      "id": "13b9fe6e-446c-466e-aa6d-011af383baaf",
+      "from": "Freeport-McMoRan",
+      "name": "BASF CORP - FREEPORT SITE",
+      "city": "FREEPORT",
+      "state": "TX",
+      "mergeInto": "b3e6efae-924a-4315-a09d-38d093230806",
+      "intoName": "BASF Freeport",
+      "intoCompany": "BASF",
+      "why": "BASF's Freeport site at 602 Copper Rd, already listed under BASF as BASF Freeport (written from sources) at the same address; the registry names BASF Corporation owner and operator.",
+      "registryId": "110000463392",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110000463392"
+      ]
+    },
+    {
+      "id": "1129a96b-a621-4b70-9da4-b3590d434f17",
+      "from": "Freeport-McMoRan",
+      "name": "COMPOSITE PRODUCT DIVISION FREEPORT",
+      "city": "FREEPORT",
+      "state": "TX",
+      "mergeInto": "c7003217-d4ee-476e-9385-8a64264f9ec3",
+      "intoName": "ENDURO COMPOSITES INC FREEPORT FACILITY",
+      "intoCompany": "Enduro Composites",
+      "why": "Enduro's composite products plant at 102 S Ave A, already listed under Enduro Composites at the same address, 69 m away, with the same registry id (owner and operator Enduro Systems Inc, parent Enduro Composites Inc).",
+      "registryId": "110000463445",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110000463445"
+      ]
+    },
+    {
+      "id": "fabcb436-112b-47e5-beb8-54e89bd00e27",
+      "from": "Freeport-McMoRan",
+      "name": "FREEPORT PLANT",
+      "city": "FREEPORT",
+      "state": "TX",
+      "mergeInto": "56c5490d-5a25-41a0-a0b8-6b5463c6f093",
+      "intoName": "VENCOREX US INC",
+      "intoCompany": "Vencorex",
+      "why": "The former Rhone-Poulenc and Rhodia plant at 6213 Highway 332 E, now Vencorex US's (the registry's owner and its names Vencorex US, Inc. Freeport Plant), already listed under Vencorex at the same address with the same registry id.",
+      "registryId": "110000599451",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110000599451"
+      ]
+    },
+    {
+      "id": "9218258a-1672-4d88-ae93-da777464507b",
+      "from": "Freeport-McMoRan",
+      "name": "SHINTECH FREEPORT PLANT",
+      "city": "FREEPORT",
+      "state": "TX",
+      "mergeInto": "9452dfee-a375-43ff-84a9-cd597e547826",
+      "intoName": "Shintech Freeport",
+      "intoCompany": "Shintech",
+      "why": "Shintech's PVC plant at 5618 E Highway 332, already listed under Shintech as Shintech Freeport (written from sources) at the same address, 474 m away; the registry names Shintech Inc its parent.",
+      "registryId": "110052429902",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110052429902"
+      ]
+    },
+    {
+      "id": "676c199d-d577-4498-86fc-d77dd0c00373",
+      "from": "Stellantis",
+      "name": "PHELPS DODGE REFINING CORP",
+      "city": "EL PASO",
+      "state": "TX",
+      "mergeInto": "7e6d1ba3-e0cb-4293-8fbc-155bdf0bc1a7",
+      "intoName": "El Paso Refinery and Rod Mill",
+      "intoCompany": "Freeport-McMoRan",
+      "why": "Phelps Dodge's El Paso copper refinery (registry name EL PASO PLANT, 6999 North Loop Rd, NAICS 331411; Phelps Dodge is Freeport-McMoRan's since 2007): the same site as Freeport-McMoRan's El Paso Refinery and Rod Mill, written from sources. Filed under Stellantis because its name carries the word Dodge.",
+      "registryId": "110067042220",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110067042220",
+        "https://www.fcx.com/operations/north-america"
+      ]
+    }
+  ],
+  "leftInPlace": [
+    {
+      "id": "9aaa02e0-4c06-4237-b51e-100cfb1b4f9e",
+      "from": "Freeport-McMoRan",
+      "name": "TENARIS FREEPORT",
+      "city": "FREEPORT",
+      "state": "TX",
+      "registryId": "110067268101",
+      "leftBecause": "Not Freeport-McMoRan's, and no factory either: the registry files it under Tenaris Global Services USA (Tenaris's sales and logistics company) with no permit but a hazardous-waste notice, and Tenaris names Freeport among its pipe service centres and its shipping terminal, not its mills (the mill is Bay City). Moving it would put a pipe yard on the map under Tenaris; for the owner to remove.",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110067268101",
+        "https://www.tenaris.com/en/news/2017/tenaris_closes_several_texas_facilities"
+      ]
+    },
+    {
+      "id": "f7f034e7-5c68-45ad-81ae-9efbeec5714f",
+      "from": "Freeport-McMoRan",
+      "name": "FREEPORT VINYL TECHNOLOGIES",
+      "city": "FREEPORT",
+      "state": "TX",
+      "registryId": "110002339568",
+      "leftBecause": "Not Freeport-McMoRan's: the registry names Associated Materials Inc its owner from 2000 (vinyl profile extrusion, 326199), but the record was last updated in 2015 and no current source says the plant still runs; Associated Materials closed a Texas plant in 2008. Not moved until someone sources that it works; for the owner to remove or to place.",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110002339568",
+        "https://www.plasticsnews.com/article/20080204/NEWS/302049951/associated-materials-closing-texas-plant/"
+      ]
+    },
+    {
+      "id": "49002ed1-29e3-4e9c-98d3-83f8a07df01e",
+      "from": "Freeport-McMoRan",
+      "name": "FREEPORT BRICK CO FREEPORT PLANT",
+      "city": "FREEPORT",
+      "state": "PA",
+      "leftBecause": "Not Freeport-McMoRan's: Freeport Brick Company's refractory brick plant on Mill St, Freeport, PA, which closed in April 2017 after 117 years; the site was sold to Holbein Inc. A closed plant is given no company; for the owner to remove.",
+      "sources": [
+        "https://www.butlereagle.com/?p=8409",
+        "https://archive.triblive.com/news/freeport-brick-co-to-end-century-long-run-blames-aluminum-industry-woes"
+      ]
+    },
+    {
+      "id": "0baeaefc-5b38-468c-a083-65175fb8faa9",
+      "from": "Freeport-McMoRan",
+      "name": "FREEPORT BRICK CO ALLEGHENY PLANT",
+      "city": "CREIGHTON",
+      "state": "PA",
+      "leftBecause": "Not Freeport-McMoRan's: Freeport Brick Company's second plant (Bailies Run Rd, Creighton, PA); the company closed in 2017. A closed plant is given no company; for the owner to remove.",
+      "sources": [
+        "https://www.butlereagle.com/?p=8409"
+      ]
+    }
+  ]
+}
