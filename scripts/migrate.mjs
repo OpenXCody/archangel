@@ -109,7 +109,10 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   '0113_industry_hiring.sql',
   // Texas factories that reported to the EPA's Toxics Release Inventory (2023, 2024) or Greenhouse Gas Reporting Program
   // (2023) and that we did not list, read one by one (data/employers/texas-epa-sites.json).
-  '0114_texas_epa_sites.sql'];
+  '0114_texas_epa_sites.sql',
+  // Factories filed under Freeport-McMoRan by the town of Freeport, and Phelps Dodge's El Paso refinery under Stellantis,
+  // moved to their owners or merged into the row that is them (data/employers/freeport-corrections.json).
+  '0115_freeport_corrections.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

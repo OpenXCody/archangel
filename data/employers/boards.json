@@ -1047,6 +1047,14 @@
       "note": "Verified Dec 3, 2026: the first page answered with 27 postings, 14 in Texas."
     },
     {
+      "slug": "freeport-mcmoran",
+      "employer": "Freeport-McMoRan",
+      "company": "Freeport-McMoRan",
+      "system": "successfactors-site",
+      "board": "jobs.fcx.com",
+      "note": "Verified Dec 3, 2026: the first page answered with 25 postings (more to follow), 0 in Texas. Its one Texas factory is the El Paso refinery and rod mill. The other factories in Freeport, TX that were filed under it by the town's name go to their owners in migration 0115 (data/employers/freeport-corrections.json); Tenaris's pipe yard and Freeport Vinyl Technologies stay under it for the owner, so a posting placed in Freeport, TX would find them: none has been seen."
+    },
+    {
       "slug": "cargill",
       "employer": "Cargill",
       "company": "Cargill",
