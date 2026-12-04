@@ -40,6 +40,8 @@ interface SkillGroupsProps {
   before?: ReactNode;
   /** On a job: the skills its posting names. With some, a switch shows them first and the whole path a tap away. */
   named?: ReadonlySet<string>;
+  /** On a job: the company whose posting names them, so the heading says who asks ("American Housing asks for"). */
+  namedBy?: string;
 }
 
 /**
@@ -66,7 +68,7 @@ interface SkillGroupsProps {
  *
  * No skill is called next or then.
  */
-export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named }: SkillGroupsProps) {
+export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named, namedBy }: SkillGroupsProps) {
   const headingId = useId();
   const base = useId();
   const route = useMemo(() => groupRoute(skills), [skills]);
@@ -112,7 +114,7 @@ export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named
       {before}
       <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
         <h2 id={headingId} className="text-[15px] font-medium text-text-3">
-          {onlyNamed ? 'Skills in this posting' : 'Skills'} <span className="tabular-nums">· {onlyNamed && named ? named.size : skills.length}</span>
+          {onlyNamed ? (namedBy ? `${namedBy} asks for` : 'Skills in this posting') : 'Skills'} <span className="tabular-nums">· {onlyNamed && named ? named.size : skills.length}</span>
           {share && share.held > 0 && !onlyNamed && (
             <span className="ml-2 text-sm font-normal tabular-nums text-text-3" data-held-count>
               {share.held} of {share.total} held
