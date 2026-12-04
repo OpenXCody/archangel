@@ -112,7 +112,10 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   '0114_texas_epa_sites.sql',
   // Factories filed under Freeport-McMoRan by the town of Freeport, and Phelps Dodge's El Paso refinery under Stellantis,
   // moved to their owners or merged into the row that is them (data/employers/freeport-corrections.json).
-  '0115_freeport_corrections.sql'];
+  '0115_freeport_corrections.sql',
+  // The American Housing Corporation and its Austin factory, read from the company's own pages at the owner's request
+  // (data/employers/american-housing.json).
+  '0116_american_housing.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

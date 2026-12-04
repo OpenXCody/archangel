@@ -141,6 +141,10 @@
    "ext": "png",
    "from": "the logo in the header of americanfilmandprinting.com"
   },
+  "americanhousing.com": {
+   "ext": "svg",
+   "from": "The flag of the company's own lockup (americanhousing.com/images/logo-color.svg), cut from that file without its wordmark, which cannot be read at 32 px"
+  },
   "americanleather.com": {
    "ext": "png",
    "from": "the icon of americanleather.com (32 px, so soft when enlarged): its AL monogram; the logo in its header is white and the other logos on the page are magazines'"

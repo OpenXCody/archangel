@@ -1047,6 +1047,17 @@
       "note": "Verified Dec 3, 2026: the first page answered with 27 postings, 14 in Texas."
     },
     {
+      "slug": "american-housing",
+      "employer": "American Housing",
+      "company": "American Housing",
+      "system": "ashby",
+      "board": "american-housing",
+      "sites": {
+        "Austin": "Austin, TX"
+      },
+      "note": "Verified Dec 4, 2026: the board answered with 18 postings, 16 in Austin, TX. Its Austin factory is in our data since migration 0116 (data/employers/american-housing.json)."
+    },
+    {
       "slug": "freeport-mcmoran",
       "employer": "Freeport-McMoRan",
       "company": "Freeport-McMoRan",
