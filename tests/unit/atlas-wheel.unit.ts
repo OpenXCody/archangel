@@ -58,12 +58,12 @@ const STATES: { name: string; st: Selection }[] = [
   ...G.flatMap((group, g) => (group.field >= 0 ? [{ name: `${F[group.field].name} > ${group.name}`, st: { ...REST, field: group.field, group: g } }] : [])),
 ];
 
-test('the wheel holds the whole taxonomy: 211 groups, 12 of them the core, 33 fields, 1,158 skills', () => {
+test('the wheel holds the whole taxonomy: 211 groups, 12 of them the core, 33 fields, 1,153 skills', () => {
   assert.equal(G.length, 211);
   assert.equal(model.N, 211);
   assert.equal(model.core.length, 12);
   assert.equal(F.length, 33);
-  assert.equal(S.length, 1158);
+  assert.equal(S.length, 1153);
   assert.deepEqual(model.unplaced, []);
   assert.deepEqual(
     model.core.map((g) => G[g].slug),

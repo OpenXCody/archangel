@@ -14253,24 +14253,6 @@
       ]
     },
     {
-      "name": "Knife Sharpening and Steeling",
-      "category": "Food & Pharmaceutical Processing",
-      "aliases": [
-        "Knife Sharpening",
-        "Knife Steeling",
-        "Knife Edge Maintenance"
-      ],
-      "what": "Keeping a boning or trimming knife's edge through a shift: steeling it every few cuts, sharpening it on stones or a sharpening machine when the steel no longer brings it back, and handling, carrying and storing it safely. A person who has it cuts all shift without forcing the knife, which protects their hands and wrists and keeps the yield.",
-      "learned": "On the job in the first weeks at a meat, poultry or seafood plant, from a knife trainer; part of every community-college and extension meat cutting certificate.",
-      "tools": [
-        "Boning and trimming knives",
-        "Steels",
-        "Sharpening stones and belt sharpeners",
-        "Cut-resistant and mesh gloves",
-        "Scabbards and knife sterilizers"
-      ]
-    },
-    {
       "name": "Carcass Antimicrobial Intervention",
       "category": "Food & Pharmaceutical Processing",
       "aliases": [
@@ -14286,82 +14268,6 @@
         "Test strips and titration kits",
         "pH and temperature probes",
         "HACCP monitoring logs"
-      ]
-    },
-    {
-      "name": "Carcass Dressing",
-      "category": "Food & Pharmaceutical Processing",
-      "aliases": [
-        "Evisceration",
-        "Hide Removal",
-        "Carcass Splitting",
-        "Slaughter Floor Work"
-      ],
-      "what": "Turning a stunned animal into a clean dressed carcass on the harvest line: sticking and bleeding, removing the hide or feathers, the head and shanks, eviscerating without spilling the gut, splitting with the carcass saw, and trimming visible contamination before the final wash. A person who has it makes their station's cut at line speed and keeps fecal material, ingesta and milk off the carcass, which USDA holds to zero tolerance.",
-      "learned": "On the job at a slaughter plant, station by station; covered in community-college and extension meat processing certificates.",
-      "tools": [
-        "Straight and hook knives",
-        "Hide pullers",
-        "Splitting saws",
-        "Evisceration tables and viscera pans",
-        "Knife sterilizers",
-        "Trim rails"
-      ]
-    },
-    {
-      "name": "Carcass Fabrication",
-      "category": "Food & Pharmaceutical Processing",
-      "aliases": [
-        "Carcass Breaking",
-        "Primal Cutting",
-        "Meat Fabrication"
-      ],
-      "what": "Breaking chilled beef, pork or lamb carcasses into primals and subprimals on the fabrication floor: following the seams and bones, cutting to the specification the customer orders and sawing bone-in cuts. A person who has it makes their station's cut at line speed and knows from the cut sheet what each piece must be.",
-      "learned": "On the job on a plant's fabrication floor; community-college and extension meat cutting certificates teach carcass breakdown into primal, subprimal and retail cuts.",
-      "tools": [
-        "Breaking and boning knives",
-        "Band saws and carcass saws",
-        "Cut specifications",
-        "Fabrication conveyors",
-        "Hooks and meat hangers"
-      ]
-    },
-    {
-      "name": "Humane Handling and Stunning",
-      "category": "Food & Pharmaceutical Processing",
-      "aliases": [
-        "Humane Handling",
-        "Livestock Stunning",
-        "Animal Stunning"
-      ],
-      "what": "Moving livestock or birds to slaughter calmly and making each one insensible before it is bled, as the Humane Methods of Slaughter Act requires: driving animals quietly, stunning with a captive bolt, electricity or carbon dioxide, checking each for insensibility and stunning again at once when one is not. A person who has it stuns on the first attempt and keeps the stunner and the records the inspector reviews.",
-      "learned": "On the job under the plant's written humane handling program, with stunner training and audits to the Meat Institute's animal handling guidelines; USDA FSIS inspectors verify it daily.",
-      "tools": [
-        "Pneumatic and cartridge captive bolt stunners",
-        "Electrical and carbon dioxide stunning systems",
-        "Restrainers and drive alleys",
-        "Flags and paddles",
-        "Stunner maintenance logs"
-      ]
-    },
-    {
-      "name": "Meat Deboning and Trimming",
-      "category": "Food & Pharmaceutical Processing",
-      "aliases": [
-        "Deboning",
-        "Boning",
-        "Meat Trimming",
-        "Poultry Deboning",
-        "Fish Filleting"
-      ],
-      "what": "Taking the bone out of meat, poultry and fish and trimming fat, gristle and defects to the specification: lean points, fat cover, no bone fragments. A person who has it bones a cut clean with little meat left on the bone, trims to spec without over-trimming, and works a powered trimmer as well as a knife.",
-      "learned": "On the job at a meat, poultry or seafood plant, under a knife trainer.",
-      "tools": [
-        "Boning and filleting knives",
-        "Powered rotary trimmers",
-        "Mesh gloves and arm guards",
-        "Trim specifications",
-        "Bone and fat checks"
       ]
     },
     {
@@ -17992,6 +17898,16 @@
         "XRD Analysis",
         "XRF Analysis",
         "pH Testing Food"
+      ]
+    },
+    {
+      "why": "Work on a kill floor and at a meat cutter's block: stunning, dressing, breaking and deboning carcasses, and keeping a knife. Slaughterer and Meat Cutter left the catalogue as work that is never ours, and no career, military career, tool or job used these skills since.",
+      "names": [
+        "Knife Sharpening and Steeling",
+        "Carcass Dressing",
+        "Carcass Fabrication",
+        "Humane Handling and Stunning",
+        "Meat Deboning and Trimming"
       ]
     }
   ]

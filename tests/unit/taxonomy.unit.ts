@@ -33,9 +33,10 @@ interface TaxonomyFile {
 const BUILDER = 'scripts/build-taxonomy-sql.mjs';
 const TAXONOMY = 'data/skills/taxonomy.json';
 const CATALOGUE = 'data/skills/catalogue.json';
-// The taxonomy's latest migration. 0042 was the first, 0049 the second, 0060 the third, 0068 the fourth, 0071 the fifth and
-// 0083 the sixth; each is as it was applied.
-const MIGRATION = 'migrations/0096_skill_taxonomy_7.sql';
+// The taxonomy's latest migration. 0042 was the first, 0049 the second, 0060 the third, 0068 the fourth, 0071 the fifth,
+// 0083 the sixth and 0096 the seventh; each is as it was applied.
+const MIGRATION = 'migrations/0122_skill_taxonomy_8.sql';
+const SEVENTH = 'migrations/0096_skill_taxonomy_7.sql';
 const SIXTH = 'migrations/0083_skill_taxonomy_6.sql';
 const FIFTH = 'migrations/0071_skill_taxonomy_5.sql';
 
@@ -301,7 +302,7 @@ test('the seventh taxonomy places the skills the rebuilt areas added, most in te
   const skillsOf = (sql: string) => new Map([...sql.matchAll(/^ {2}\('((?:[^']|'')+)', '([a-z0-9-]+)', ([123]), \d+\)[,;]$/gm)].map((m) => [m[1].replace(/''/g, "'"), { group: m[2], level: Number(m[3]) }]));
   const domains = (sql: string) => [...sql.matchAll(/^ {2}\('([a-z0-9-]+)', '((?:[^']|'')+)', '((?:[^']|'')+)', (\d+)\)[,;]$/gm)].map((m) => m.slice(1).join(' | '));
   const before = readFileSync(SIXTH, 'utf8');
-  const after = readFileSync(MIGRATION, 'utf8');
+  const after = readFileSync(SEVENTH, 'utf8');
   assert.deepEqual(domains(after), domains(before), 'the sixteen domains as they were');
   const added = [...groups(after).keys()].filter((slug) => !groups(before).has(slug));
   assert.deepEqual(added.sort(), ['flight-test', 'fpga-design', 'line-work', 'pcb-design', 'power-design', 'process-engineering', 'production-planning', 'rf-design', 'stores', 'weld-preparation']);
@@ -340,4 +341,19 @@ test('the third taxonomy places the military careers\' skills in eleven new grou
   assert.equal(now.size, 722);
   for (const [name, place] of was) assert.equal(now.get(name), place, `${name} stays where it was`);
   for (const [name, place] of now) if (!was.has(name)) assert.ok(added.includes(place.split(' ')[0]), `${name} is new and in a new group`);
+});
+
+test('the eighth taxonomy takes the five meat skills out of Meat and moves nothing else', () => {
+  const groups = (sql: string) => new Map([...sql.matchAll(/^ {2}\('([a-z0-9-]+)', '([a-z0-9-]+)', '((?:[^']|'')+)', '(?:[^']|'')+', \d+\)[,;]$/gm)].map((m) => [m[1], { domain: m[2], name: m[3].replace(/''/g, "'") }]));
+  const skillsOf = (sql: string) => new Map([...sql.matchAll(/^ {2}\('((?:[^']|'')+)', '([a-z0-9-]+)', ([123]), \d+\)[,;]$/gm)].map((m) => [m[1].replace(/''/g, "'"), { group: m[2], level: Number(m[3]) }]));
+  const before = readFileSync(SEVENTH, 'utf8');
+  const after = readFileSync(MIGRATION, 'utf8');
+  assert.deepEqual(groups(after), groups(before), 'the 211 groups as they were');
+  const [was, now] = [skillsOf(before), skillsOf(after)];
+  const gone = [...was.keys()].filter((name) => !now.has(name)).sort();
+  assert.deepEqual(gone, ['Carcass Dressing', 'Carcass Fabrication', 'Humane Handling and Stunning', 'Knife Sharpening and Steeling', 'Meat Deboning and Trimming']);
+  for (const name of gone) assert.equal(was.get(name)?.group, 'meat-processing');
+  for (const [name, place] of now) assert.deepEqual(place, was.get(name), `${name} stays where it was`);
+  assert.equal(now.size, 1153);
+  assert.equal([...now.values()].filter((place) => place.group === 'meat-processing').length, 2, 'Meat keeps two skills, within the two to twelve a group holds');
 });
