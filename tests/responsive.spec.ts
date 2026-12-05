@@ -3170,6 +3170,19 @@ test("a seeker's career on the Atlas: filled in on /atlas, a small plate on Prof
       await expect(eyebrow).toHaveText(`${total} of ${total} held`);
       await expect(rows.locator('[data-skill-mark="held"]')).toHaveCount(inGroup.length);
       for (const skill of inGroup) await expectInk(page, skill.id, 'bright', `${skill.name} is held: bright`);
+      // With no career laid over, the person's own skills lie over the wheel: their lines bright, the block saying how
+      // many are held and leading to Profile. Nothing is marked here, and the bar still offers to lay a career over.
+      await page.goto(`/atlas?group=${ahead.group.slug}`, { waitUntil: 'domcontentloaded' });
+      await wheelStands(page, mode);
+      await expect(list.locator('[data-atlas-career="own"] [data-atlas-career-link]')).toHaveText('Your skills');
+      await expect(list.locator('[data-atlas-career-link]')).toHaveAttribute('href', '/me');
+      await expect(eyebrow).toHaveText(`${total} held`);
+      await expect(list.locator('[data-atlas-rating]')).toHaveCount(0);
+      await expect(list.locator('[data-skill-mark]')).toHaveCount(0);
+      await expect(rows.locator('li[data-atlas-need]')).toHaveCount(inGroup.length);
+      for (const skill of inGroup) await expectInk(page, skill.id, 'bright', `${skill.name} is the person's own: bright`);
+      await expect(page.locator('[data-atlas-lay]')).toHaveText('Lay a career over');
+      await assertHealthyLayout(page, '/atlas, the person\'s own skills');
       await page.goto('/me', { waitUntil: 'domcontentloaded' });
       const goal = page.locator(`[data-goal="${career.id}"]`);
       await expect(goal.locator('[data-goal-plate]')).toHaveAttribute('data-goal-plate', `${total}/${total}`);

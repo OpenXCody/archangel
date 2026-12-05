@@ -103,10 +103,14 @@ export default function Atlas() {
   // ---- what is laid over the wheel -----------------------------------------------------------------------------------
   const first = state.at ? version.data : career.data;
   const under = state.from && !fromGone ? rating.data : undefined;
-  const need = useMemo(() => (model && first ? placesOf(model, first.skills) : null), [model, first]);
-  const have = useMemo(() => (model && need && under ? new Set(placesOf(model, under.skills)) : null), [model, need, under]);
   // A seeker fills the one career in here: bright is the person, the accent is the career. Nobody else has marks.
   const { marks } = useSkillMarks();
+  // With no career laid over, a seeker's own skills lie over the wheel, as a career they held whole would: each line
+  // bright, its group joined to the centre ring. Nothing is marked from them here.
+  const mineKey = model && marks && !marks.pending && !state.career ? model.S.flatMap((each, s) => (marks.statusOf(each.id) === 'held' ? [s] : [])).join(',') : '';
+  const mine = useMemo(() => (mineKey ? mineKey.split(',').map(Number) : null), [mineKey]);
+  const need = useMemo(() => (model && first ? placesOf(model, first.skills) : mine), [model, first, mine]);
+  const have = useMemo(() => (model && need && under ? new Set(placesOf(model, under.skills)) : null), [model, need, under]);
   const walking = marks !== null && need !== null && !state.from;
   const heldKey = walking && model ? need.filter((s) => marks.statusOf(model.S[s].id) === 'held').join(',') : null;
   const held = useMemo(() => (heldKey === null ? null : new Set(heldKey ? heldKey.split(',').map(Number) : [])), [heldKey]);
@@ -114,7 +118,8 @@ export default function Atlas() {
   const laid = useMemo(() => (model ? layOver(model, need, have) : null), [model, need, have]);
 
   const block: CareerBlock | null = useMemo(() => {
-    if (!state.career || !first || !need) return null;
+    if (!state.career) return mine ? { eyebrow: `${mine.length} held`, name: 'Your skills', to: '/me', rated: false, own: true } : null;
+    if (!first || !need) return null;
     const title = 'company' in first ? first.title : careerName(first);
     const kind = 'company' in first ? null : kindLine(first.kind, first.code);
     const total = need.length;
@@ -127,7 +132,7 @@ export default function Atlas() {
       to: state.at ? `/occupations/${state.career}?at=${encodeURIComponent(state.at)}` : `/occupations/${state.career}`,
       rated: Boolean(state.from),
     };
-  }, [state.career, state.at, state.from, first, need, have, under, held]);
+  }, [state.career, state.at, state.from, first, need, have, under, held, mine]);
 
   // ---- choosing ------------------------------------------------------------------------------------------------------
   const list = useRef<AtlasListHandle>(null);
@@ -247,7 +252,7 @@ export default function Atlas() {
           <div className="min-w-0 flex-1" />
           <button ref={lay} type="button" aria-haspopup="dialog" onClick={() => setPicking('career')} className={cn(ATLAS_BUTTON, 'min-w-0')} data-atlas-lay>
             <span className="block truncate leading-[22px] min-[900px]:max-w-[360px]">
-              {block ? (under ? `${careerName(under)} → ${block.name}` : block.name) : 'Lay a career over'}
+              {block && !block.own ? (under ? `${careerName(under)} → ${block.name}` : block.name) : 'Lay a career over'}
             </span>
           </button>
         </div>
@@ -301,7 +306,7 @@ export default function Atlas() {
               have={have}
               career={block}
               careerNote={careerNote}
-              marks={walking ? marks : null}
+              marks={walking && state.career ? marks : null}
               onSelect={go}
               onPoint={point}
               onPickRating={() => setPicking('from')}
