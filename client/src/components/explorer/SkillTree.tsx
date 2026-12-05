@@ -74,7 +74,7 @@ export default function SkillTree({ domains }: { domains: TaxonomyDomain[] }) {
                       <li key={skill.id} className="break-inside-avoid border-t border-line">
                         <Link to={`/skills/${skill.id}`} className={cn(panelRowClass, 'min-h-11 py-2')}>
                           <span className="min-w-0">
-                            <span className="block break-words text-sm leading-snug text-text-1">{skill.name}</span>
+                            <span className="block break-words text-sm leading-snug text-text-1" data-skill-name>{skill.name}</span>
                             {/* Its level, and how many careers use it: what a person needs to know before opening it. */}
                             <span className="block text-[13px] leading-5 text-text-3" data-skill-line>
                               {[levelName(skill.level), skill.careers > 0 ? plural(skill.careers, 'career', 'careers') : null].filter(Boolean).join(' · ')}

@@ -831,14 +831,18 @@ test('Explore holds every level, and the header says where you are', async ({ pa
   const frame = band.locator(`[data-skill-group="${opened.groups[0].slug}"]`);
   await expect(frame.locator('h3')).toHaveText(opened.groups[0].name);
   await expect(frame).toContainText(count(opened.groups[0].skills.length, 'skill', 'skills'));
-  await expect(frame.locator('a[href^="/skills/"]')).toHaveText(opened.groups[0].skills.map((skill) => skill.name));
+  await expect(frame.locator('a[href^="/skills/"] [data-skill-name]')).toHaveText(opened.groups[0].skills.map((skill) => skill.name));
+  // Under each name, its level and how many careers use it ("Intermediate · 9 careers"), only above nought.
+  const LEVEL = ['', 'Fundamentals', 'Intermediate', 'Specialization'];
+  await expect(frame.locator('a[href^="/skills/"] [data-skill-line]')).toHaveText(
+    opened.groups[0].skills.map((skill) => [LEVEL[skill.level] ?? '', skill.careers > 0 ? count(skill.careers, 'career', 'careers') : ''].filter(Boolean).join(' · '))
+  );
   await expect(frame.locator('a[href^="/skills/"]').first()).toHaveAttribute('href', `/skills/${opened.groups[0].skills[0].id}`);
   for (const height of await frame.locator('a[href^="/skills/"]').evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height))) {
     expect(height, 'a skill\'s row is a full finger tall').toBeGreaterThanOrEqual(44);
   }
-  // A skill is its name alone here: its level is said on its page and in a career's tree.
+  // A skill's level is said in its row's second line, never as a mark or a badge of its own.
   await expect(page.locator('[data-skill-tree] [data-skill-level]')).toHaveCount(0);
-  await expect(page.locator('[data-skill-tree]')).not.toContainText(/Fundamentals|Intermediate|Specialization/);
   // The other domains stay closed, and the open one's bar holds under the header while its skills scroll.
   await expect(page.locator('[data-skill-tree] [data-band-toggle][aria-expanded="true"]')).toHaveCount(1);
   await assertHealthyLayout(page, '/explore?tab=skills, a domain open');
