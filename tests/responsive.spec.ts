@@ -3093,7 +3093,7 @@ test("a job from a company's careers site: its company above its career's name, 
   await expect(tags.nth(0)).not.toContainText('Space Exploration Technologies');
   // Its skills: those the posting names first, under their own heading, and the career's whole list one press away.
   const { section, menu, toggleAll } = skillsMenu(page);
-  await expect(section.locator('h2')).toHaveText('Skills in this posting · 4');
+  await expect(section.locator('h2')).toHaveText(/ asks for · 4$/);
   // Only the posting's four are shown, part by part as the Atlas places them.
   expect((await menu.locator('[data-skill-tag] a').allInnerTexts()).map((text) => text.trim()).sort()).toEqual(['Blueprint Reading', 'CNC Control Operation', 'Coordinate Measuring Machine Operation and Programming', 'GD&T Interpretation']);
   await expectSkillMenu(section, "a posting's skills");

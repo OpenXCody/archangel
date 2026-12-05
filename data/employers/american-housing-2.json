@@ -1,0 +1,98 @@
+{
+  "brief": "american-housing-2",
+  "retrieved": "2026-12-04",
+  "source": {
+    "name": "The American Housing Corporation's new factory at Southeast Crossing, read from its broker's announcement, the company's own news and the City of Austin's permits, at the owner's request",
+    "publisher": "Archangel research, 2026-12-04",
+    "url": "https://leeaustin.com/news/saving-the-american-dream-adam-green-sior-supports-american-housing-corps-next-stage-of-growth/",
+    "licence": "Facts read from the company's, its broker's and press pages and the City of Austin's open permit records. The point is the Census Bureau's geocoder's for the street address."
+  },
+  "notes": "WHAT THIS FILE IS. american-housing.json (0116) wrote the company and its first factory at 4422 Supply Ct and left the new factory out for want of an address. Its broker, Lee & Associates Austin, says (August 2026) the company is expanding from 35,000 square feet into a 233,000-square-foot headquarters and manufacturing facility at Southeast Crossing, Buildings 1 & 2, 7400 Burleson Road, Austin; the company says (2026-11-02) it is building out a new 250,000-square-foot manufacturing facility in Southeast Austin with a projected capacity of 1,200 homes a year, and Austin Home (August 2026) that the new factory had just received its first equipment. The City of Austin's permits show two new one-story tilt-wall warehouses, Buildings 1 and 2, at 7400 Burleson Rd (building permit March 2025). The two sizes are the broker's and the company's and are not reconciled; neither is a fact a factory's row carries. So the 35,000-square-foot site at Supply Ct is the first factory, opened 2025 and still working ('our current factory' in its postings), and this is the second, written as under construction: no source says production has started there. No opening year, headcount or code is written. 7400 Burleson Rd is about 450 m from 4422 Supply Ct. The first factory is repeated here unchanged: the loader places a file's factory on the company's nearest row, and a row is taken by one factory of a file, so naming both keeps them two.",
+  "companies": [
+    {
+      "name": "American Housing",
+      "alsoKnownAs": [
+        "The American Housing Corporation",
+        "American Housing Corporation"
+      ],
+      "parent": null,
+      "domain": "americanhousing.com",
+      "industry": null,
+      "description": null,
+      "headquarters": {
+        "city": "Austin",
+        "state": "TX",
+        "country": "US"
+      },
+      "stateEmployees": null,
+      "sources": [
+        "https://leeaustin.com/news/saving-the-american-dream-adam-green-sior-supports-american-housing-corps-next-stage-of-growth/"
+      ],
+      "plants": [
+        {
+          "name": "American Housing Austin",
+          "city": "Austin",
+          "state": "TX",
+          "address": "4422 Supply Ct",
+          "zip": "78744",
+          "latitude": 30.19421,
+          "longitude": -97.70584,
+          "subsector": "Wood Product Manufacturing",
+          "naics": null,
+          "products": "Rowhome building components: structural floor, wall and roof panels, bathrooms, kitchens and millwork",
+          "employees": null,
+          "employeesYear": null,
+          "employeesSource": null,
+          "employeesNote": null,
+          "opened": 2025,
+          "status": "operating",
+          "sources": [
+            "https://www.americanhousing.com/faq",
+            "https://www.americanhousing.com/news/ahc-austin-homebuilding-division",
+            "https://www.americanhousing.com/news/demo-house-2-completion",
+            "https://www.austinhomemag.com/from-spacex-to-missing-middle-housing/",
+            "https://jobs.ashbyhq.com/american-housing",
+            "https://services.arcgis.com/0L95CJ0VTaxqcmED/arcgis/rest/services/LOCATION_address_points/FeatureServer/0/query?where=FULL_STREET_NAME%3D%274422+SUPPLY+CT%27&outFields=*&outSR=4326&f=json"
+          ],
+          "hub": "austin",
+          "coordinatesFrom": "the City of Austin's address points (LOCATION_address_points, place 5314951, 4422 SUPPLY CT); the Census Bureau's geocoder finds no match for the address",
+          "confidence": "medium",
+          "note": "Repeated from american-housing.json as written there, so that the loader, which gives each row to one factory of a file, keeps this row for the first factory and adds the new one beside it (they are 459 m apart)."
+        },
+        {
+          "name": "American Housing Southeast Crossing",
+          "city": "Austin",
+          "state": "TX",
+          "address": "7400 Burleson Rd, Buildings 1 & 2",
+          "zip": "78744",
+          "latitude": 30.19437,
+          "longitude": -97.70107,
+          "subsector": "Wood Product Manufacturing",
+          "naics": null,
+          "products": "Rowhome building components, at a planned 1,200 homes a year",
+          "employees": null,
+          "employeesYear": null,
+          "employeesSource": null,
+          "employeesNote": null,
+          "opened": null,
+          "status": "under construction",
+          "sources": [
+            "https://leeaustin.com/news/saving-the-american-dream-adam-green-sior-supports-american-housing-corps-next-stage-of-growth/",
+            "https://www.americanhousing.com/news/ahc-austin-homebuilding-division",
+            "https://www.housingwire.com/articles/american-housing-corp-austin-division/",
+            "https://www.austinhomemag.com/from-spacex-to-missing-middle-housing/",
+            "https://data.austintexas.gov/resource/3syk-w9eu.json?$where=original_address1%20like%20%277400%20BURLESON%20RD%25%27",
+            "https://geocoding.geo.census.gov/geocoder/locations/address?street=7400+Burleson+Rd&city=Austin&state=TX&zip=78744&benchmark=Public_AR_Current&format=json"
+          ],
+          "hub": "austin",
+          "coordinatesFrom": "U.S. Census Bureau geocoder, interpolated along the street for the street address; matched as 7400 BURLESON RD, AUSTIN, TX, 78744",
+          "confidence": "high",
+          "note": "The broker names the buildings and the address; the company names the district, the size and the capacity. Written as under construction because the company says it is building the factory out and no source read says it produces yet."
+        }
+      ]
+    }
+  ],
+  "unplaced": [],
+  "alreadyListed": [],
+  "notFactories": []
+}

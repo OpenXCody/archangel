@@ -115,7 +115,10 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   '0115_freeport_corrections.sql',
   // The American Housing Corporation and its Austin factory, read from the company's own pages at the owner's request
   // (data/employers/american-housing.json).
-  '0116_american_housing.sql'];
+  '0116_american_housing.sql',
+  // American Housing's new factory at Southeast Crossing, 7400 Burleson Rd, under construction
+  // (data/employers/american-housing-2.json).
+  '0117_american_housing_2.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
