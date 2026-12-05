@@ -21,7 +21,7 @@ import { countryFacet, postedDay } from '../../scripts/ingest/postings/systems/w
 // @ts-expect-error a plain script, no types
 import { placeOf } from '../../scripts/ingest/postings/systems/icims.mjs';
 // @ts-expect-error a plain script, no types
-import { sitesOf } from '../../scripts/ingest/postings/systems/jibe.mjs';
+import { postingPage, sitesOf } from '../../scripts/ingest/postings/systems/jibe.mjs';
 // @ts-expect-error a plain script, no types
 import { countryOf, dayOf } from '../../scripts/ingest/postings/systems/successfactors-site.mjs';
 // @ts-expect-error a plain script, no types
@@ -1150,4 +1150,15 @@ test('a staged posting is read again when its title now says another career by i
   // The text made it a branch: what the title said is kept beside the reading, so it is not asked for on every run.
   assert.equal(sameCareerByTitle({ career: 'Welder' }, staged('TIG Welder', 'Welder')), true);
   assert.equal(sameCareerByTitle({ career: 'TIG Welder' }, staged('TIG Welder', 'Welder')), false);
+});
+
+test("a Jibe posting's page is on the board's own site, whatever host the feed calls canonical", () => {
+  // H-E-B's feed named H&R Block's site as every posting's canonical page, so Apply opened a page that is not there.
+  const heb = { slug: '263352', req_id: '263352', meta_data: { canonical_url: 'https://careers.hrblock.com/jobs/263352?lang=en-us' }, apply_url: 'https://jobs-heb.icims.com/jobs/263352/login' };
+  assert.equal(postingPage('careers.heb.com', heb), 'https://careers.heb.com/jobs/263352?lang=en-us');
+  // A canonical page on the board's own host is kept as the feed gives it.
+  const own = { slug: '7001', meta_data: { canonical_url: 'https://careers.manysites.test/jobs/7001?lang=en-us&foo=1' } };
+  assert.equal(postingPage('careers.manysites.test', own), 'https://careers.manysites.test/jobs/7001?lang=en-us&foo=1');
+  // With no id and no canonical page, the apply address.
+  assert.equal(postingPage('careers.x.test', { apply_url: 'https://jobs.x.test/apply/1' }), 'https://jobs.x.test/apply/1');
 });
