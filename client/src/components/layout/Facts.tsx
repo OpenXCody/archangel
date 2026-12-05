@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from '@/components/ui/icons';
 import { cn, focusRing } from '@/lib/utils';
 import { DetailSection } from './Page';
-import { tagBySlug, tagLabel, type TagRef } from '@shared/tags';
+import type { TagRef } from '@shared/tags';
+import { madeTitle, saidToMake, type NewIndustry } from '@shared/newIndustries';
 
 /*
  * The parts of a record's heading card and its last card:
@@ -120,21 +121,25 @@ export function DetailsSection({ rows, children }: { rows: [string, ReactNode][]
   );
 }
 
-/** What a record makes, as tags: each opens the map narrowed to it. Three at most. */
-export function TagChips({ tags, className }: { tags: TagRef[]; className?: string }) {
-  const shown = tags.slice(0, 3);
+/**
+ * What a record makes, as chips. Where its company carries new industries (`labels`: given by hand, two at most)
+ * the chips are those, each opening the Companies list narrowed to it, in place of the tags. Otherwise its tags,
+ * three at most, each opening the map narrowed to it. Never both, and one chip for either (`saidToMake`).
+ */
+export function TagChips({ tags, labels, className }: { tags: TagRef[]; labels?: readonly NewIndustry[] | null; className?: string }) {
+  const shown = saidToMake(labels, tags).slice(0, 3);
   if (shown.length === 0) return null;
   return (
     <ul className={cn('mt-3 flex flex-wrap gap-1.5', className)} data-tags>
-      {shown.map((ref) => (
-        <li key={`${ref.tag}/${ref.sub ?? ''}`}>
+      {shown.map((made) => (
+        <li key={made.label ? `new/${made.label.slug}` : `${made.tag.tag}/${made.tag.sub ?? ''}`}>
           <Link
-            to={`/map?industry=${encodeURIComponent(ref.tag)}`}
-            title={tagBySlug(ref.tag)?.definition}
+            to={made.to}
+            title={madeTitle(made)}
             className={cn('inline-flex min-h-8 items-center rounded-lg bg-surface-hover px-2.5 text-sm text-text-1 [@media(pointer:coarse)]:min-h-10', focusRing)}
-            data-tag={ref.tag}
+            {...(made.label ? { 'data-new-industry': made.label.slug } : { 'data-tag': made.tag.tag })}
           >
-            {tagLabel(ref)}
+            {made.name}
           </Link>
         </li>
       ))}

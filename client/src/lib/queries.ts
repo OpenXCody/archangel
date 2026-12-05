@@ -4,6 +4,7 @@ import {
   exploreApi,
   factoriesApi,
   mapApi,
+  newIndustriesApi,
   occupationsApi,
   skillsApi,
   statsApi,
@@ -127,6 +128,21 @@ export const exploreOverviewQuery = {
 
 export function useExploreOverview() {
   return useQuery(exploreOverviewQuery);
+}
+
+/**
+ * The new industries: the labels an admin gave companies by hand, each with how many companies carry it. Explore's
+ * Industries view ends in them, and the Companies list's filter offers them, only when there are any. An admin's
+ * change to a company refreshes it (`recordsChanged` in lib/records.ts).
+ */
+export const newIndustriesQuery = {
+  queryKey: publicKeys.newIndustries,
+  queryFn: newIndustriesApi.list,
+  staleTime: 5 * 60_000,
+};
+
+export function useNewIndustries(enabled = true) {
+  return useQuery({ ...newIndustriesQuery, enabled });
 }
 
 /** How many companies, factories, careers and skills there are: Explore's first line. */

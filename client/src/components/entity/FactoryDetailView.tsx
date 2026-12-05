@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type FactoryDetail } from '../../lib/api';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
@@ -17,6 +17,7 @@ import {
 } from '../layout/Page';
 import { DetailsSection, Figures, StatusPill, TagChips, figureOf } from '../layout/Facts';
 import { factoryTags, tagLabel } from '@shared/tags';
+import { newIndustryPath } from '@shared/newIndustries';
 import { CompanyTag, RecordTags } from '../layout/RecordTag';
 import { type Head, streetAddress, factLinkClass, MapHero, OpenJobsSection, CAREERS_SHOWN } from './parts';
 
@@ -41,6 +42,8 @@ export default function FactoryDetailView({ data, head }: { data: FactoryDetail;
   const industry = firstTag ? tagLabel(firstTag) : null;
   // The factory's industry is a page of its own, for the factory's state.
   const industryPage = industryPath(data.industry, { state: data.state });
+  // Its company's new industries, given by hand: where there are any they are what it is said to make, in place of its tags.
+  const labels = data.newIndustries ?? [];
   const underConstruction = data.status === 'under construction';
   const jobs = data.jobs ?? [];
   const nearby = useMemo(() => data.nearby ?? [], [data.nearby]);
@@ -84,7 +87,7 @@ export default function FactoryDetailView({ data, head }: { data: FactoryDetail;
                 <CompanyTag company={company} data-factory-company="" />
               </RecordTags>
             )}
-            <TagChips tags={factoryTags({ naics: data.naics, subsector: data.industry, companyName: company?.name })} />
+            <TagChips tags={factoryTags({ naics: data.naics, subsector: data.industry, companyName: company?.name })} labels={labels} />
           </>
         }
         description={sentence}
@@ -134,18 +137,30 @@ export default function FactoryDetailView({ data, head }: { data: FactoryDetail;
         rows={[
           ['Address', street ? [street, place].filter(Boolean).join(', ') : null],
           ['Opened', !underConstruction && data.openedYear ? String(data.openedYear) : null],
-          [
-            'Industry',
-            industry ? (
-              industryPage ? (
-                <Link to={industryPage} className={factLinkClass}>
-                  {industry}
-                </Link>
-              ) : (
-                industry
-              )
-            ) : null,
-          ],
+          labels.length > 0
+            ? [
+                labels.length > 1 ? 'New industries' : 'New industry',
+                labels.map((label, i) => (
+                  <Fragment key={label.slug}>
+                    {i > 0 && ' · '}
+                    <Link to={newIndustryPath(label.slug)} className={factLinkClass}>
+                      {label.name}
+                    </Link>
+                  </Fragment>
+                )),
+              ]
+            : [
+                'Industry',
+                industry ? (
+                  industryPage ? (
+                    <Link to={industryPage} className={factLinkClass}>
+                      {industry}
+                    </Link>
+                  ) : (
+                    industry
+                  )
+                ) : null,
+              ],
           ['Products', data.description && products ? products : null],
         ]}
       >

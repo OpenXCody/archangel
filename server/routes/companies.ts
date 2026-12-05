@@ -20,6 +20,7 @@ import { toolsMadeBy } from '../lib/tools.js';
 import { careersOfService } from '../lib/military.js';
 import { addCompany } from '../lib/companyAdd.js';
 import { clearMark, listMarks, readMark, setMark } from '../lib/marks.js';
+import { companyUnderNewIndustry, newIndustriesJson, newIndustriesOf } from '../lib/newIndustries.js';
 
 const router = Router();
 // A company is addressed by its id, or, for reading, by its slug
@@ -68,7 +69,9 @@ router.get('/', handle(async (req: Request, res: Response) => {
 
   // A tag (`?industry=aircraft`): a company is under it when any of its factories is (server/lib/tags.ts).
   // Else one of the 21, named as a factory carries it or by its page's slug: a company is listed under the
-  // industry most of its factories are in.
+  // industry most of its factories are in. Else a new industry by its slug (`?industry=housing`): the companies
+  // an admin gave that label. A tag's slug is read first, and no label takes a tag's or an industry's
+  // (shared/newIndustries.ts). Anything else names nothing, and lists nothing.
   const tag = filterTag(industry);
   if (tag) {
     conditions.push(
@@ -79,7 +82,7 @@ router.get('/', handle(async (req: Request, res: Response) => {
     conditions.push(
       asked
         ? sql`${companies.id} IN (SELECT ci.company_id FROM (${companyIndustries()}) ci WHERE ci.industry = ${asked.name})`
-        : sql`FALSE`
+        : companyUnderNewIndustry(industry)
     );
   }
 
@@ -119,6 +122,8 @@ router.get('/', handle(async (req: Request, res: Response) => {
       // How many of its factories have a headcount: the people above are theirs alone.
       counted: sql<number>`COALESCE(cs.counted, 0)::int`,
       openJobCount: sql<number>`COALESCE(cs.open_jobs, 0)::int`,
+      // Its new industries ([] for none): where it has any, its row says them in place of its tags.
+      newIndustries: newIndustriesJson(),
     })
     .from(companies)
     .leftJoin(sql`(${companyStandings()}) cs`, sql`cs.company_id = ${companies.id}`)
@@ -260,6 +265,8 @@ router.get('/:id', handle(async (req: Request, res: Response) => {
   const counted = companyFactories.filter((f) => f.workforceSize !== null);
   res.json({
     ...company,
+    // Its new industries ([] for none): where it has any, they are what it is said to make, in place of its tags.
+    newIndustries: await newIndustriesOf(db, id),
     parent: parent ?? null,
     subsidiaries,
     headquarters: company.headquartersCity

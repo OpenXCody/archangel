@@ -2,12 +2,14 @@ import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { industriesApi, type IndustryList as Industries } from '../../lib/api';
+import { useNewIndustries } from '../../lib/queries';
+import { newIndustryPath } from '@shared/newIndustries';
 import { industryLabel } from '@shared/industry';
-import { cn, focusRing } from '@/lib/utils';
+import { cn, focusRing, plural } from '@/lib/utils';
 import { ChevronRight } from '@/components/ui/icons';
 import { TAGS } from '@shared/tags';
 import { Skeleton } from '@/components/ui/skeleton';
-import { EmptyState, detailActionClass } from '../layout/Page';
+import { EmptyState, PageSection, detailActionClass } from '../layout/Page';
 import { LoadError } from '../account/parts';
 import {
   FigureList,
@@ -77,36 +79,60 @@ function Loading() {
  * the address (?state=TX, ?area=austin). Above the list: manufacturing as a
  * whole in that place.
  */
+/** One row of the Industries view: a name, what it is in a line, and the way on. A tag's and a new industry's alike. */
+const ROW = cn('flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-surface-hover sm:px-5', focusRing);
+const CARD = 'max-w-3xl overflow-hidden rounded-2xl bg-surface shadow-raise';
+
 /**
  * The Industries tab: the tags, each with what puts a factory under it and its sub-tags, each opening the map
  * narrowed to it. The 21 official subsectors and their figures (`OfficialIndustries`) stay reachable at their own
  * addresses (/industries/<slug>), and are listed no longer here.
+ *
+ * It ends in one more section, "New industries", only while some company carries one: each label a row in the
+ * tags' grammar, with how many companies carry it, opening the Companies list narrowed to it. With none the view is
+ * the tags alone, as it was.
  */
 export default function IndustryList() {
   useEffect(() => {
     document.title = 'Industries · Archangel';
   }, []);
+  const labels = useNewIndustries().data ?? [];
   return (
-    <ul className="mt-2 max-w-3xl overflow-hidden rounded-2xl bg-surface shadow-raise sm:mt-4" data-industries-view>
-      {TAGS.filter((tag) => tag.slug !== 'other').map((tag) => (
-        <li key={tag.slug} className="border-t border-line first:border-t-0">
-          <Link
-            to={`/map?industry=${encodeURIComponent(tag.slug)}`}
-            className={cn('flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-surface-hover sm:px-5', focusRing)}
-            data-tag={tag.slug}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block text-base font-medium text-text-1">{tag.name}</span>
-              <span className="mt-0.5 block text-sm leading-snug text-text-2">{tag.definition}</span>
-              {tag.subs.length > 0 && (
-                <span className="mt-1.5 block text-[13px] leading-snug text-text-3">{tag.subs.map((sub) => sub.name).join(' · ')}</span>
-              )}
-            </span>
-            <ChevronRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-text-3" />
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className={cn(CARD, 'mt-2 sm:mt-4')} data-industries-view>
+        {TAGS.filter((tag) => tag.slug !== 'other').map((tag) => (
+          <li key={tag.slug} className="border-t border-line first:border-t-0">
+            <Link to={`/map?industry=${encodeURIComponent(tag.slug)}`} className={ROW} data-tag={tag.slug}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-medium text-text-1">{tag.name}</span>
+                <span className="mt-0.5 block text-sm leading-snug text-text-2">{tag.definition}</span>
+                {tag.subs.length > 0 && (
+                  <span className="mt-1.5 block text-[13px] leading-snug text-text-3">{tag.subs.map((sub) => sub.name).join(' · ')}</span>
+                )}
+              </span>
+              <ChevronRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-text-3" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {labels.length > 0 && (
+        <PageSection plain title="New industries" className="mt-8 max-w-3xl">
+          <ul className={CARD} data-new-industries>
+            {labels.map((label) => (
+              <li key={label.slug} className="border-t border-line first:border-t-0">
+                <Link to={newIndustryPath(label.slug)} className={ROW} data-new-industry={label.slug}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-medium text-text-1">{label.name}</span>
+                    <span className="mt-0.5 block text-sm leading-snug tabular-nums text-text-2">{plural(label.companies, 'company', 'companies')}</span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-text-3" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </PageSection>
+      )}
+    </>
   );
 }
 

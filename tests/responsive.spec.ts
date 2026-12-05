@@ -3730,3 +3730,115 @@ test("a military career's civilian careers within reach are one tree at every wi
   await expect(rows).toHaveCount(shown.length);
   await expect(reach.locator('[data-reach-panel]')).toHaveCount(0);
 });
+
+test('a new industry is said in place of a company\'s tags: on its page, its row and its search row; Explore\'s Industries lists them only while there is one', async ({ page, request }) => {
+  type Label = { slug: string; name: string };
+  type Listed = { id: string; slug: string | null; name: string; newIndustries: Label[] };
+  const labels = ((await (await request.get(`${API}/new-industries`)).json()) as { newIndustries: (Label & { companies: number })[] }).newIndustries;
+  const chips = page.locator('main [data-tags]');
+  const texts = async (links: Locator) => (await links.allInnerTexts()).map((text) => text.trim()).filter(Boolean);
+
+  // A label that is there. The sample has one from the migration (American Housing is Housing); a database with
+  // none still holds the rest.
+  const label = labels.find((each) => each.slug === 'housing') ?? labels[0];
+  const company = label ? ((await (await request.get(`${API}/companies?industry=${label.slug}&limit=1`)).json()) as { data: Listed[] }).data[0] : null;
+  if (label && company) {
+    const said = company.newIndustries.map((each) => each.name);
+    expect(said, 'the list narrowed to a label gives companies that carry it').toContain(label.name);
+    const address = `/companies/${company.slug ?? company.id}`;
+
+    // Its page: the label's chips where its tags' would stand, each opening the Companies list narrowed to it.
+    await page.goto(address, { waitUntil: 'domcontentloaded' });
+    await expect(chips.locator('[data-new-industry]')).toHaveCount(said.length);
+    await expect(chips.locator('[data-tag]')).toHaveCount(0);
+    expect(await texts(chips.locator('a'))).toEqual(said);
+    const chip = chips.locator(`[data-new-industry="${label.slug}"]`);
+    await expect(chip).toHaveAttribute('href', `/explore?tab=companies&industry=${label.slug}`);
+    await assertHealthyLayout(page, address);
+
+    // Its row in the Companies list, narrowed to the label: the filter says which, and offers the labels after the tags.
+    await chip.click();
+    await expect(page).toHaveURL(new RegExp(`/explore\\?tab=companies&industry=${label.slug}$`));
+    const row = page.locator(`main a[href="${address}"]`);
+    await expect(row).toContainText(said.join(' · '));
+    await expect(page.locator('main a[href^="/companies/"]')).toHaveCount(Math.min(label.companies, 60));
+    const filter = page.getByRole('button', { name: `Industry: ${label.name}` });
+    await expect(filter).toBeVisible();
+    await filter.click();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByText('New industries', { exact: true })).toBeVisible();
+    await expect(menu.locator('[data-new-industry]')).toHaveCount(labels.length);
+    const order = await menu.getByRole('menuitemradio').evaluateAll((items) => items.map((item) => item.hasAttribute('data-new-industry')));
+    expect(order.indexOf(true), 'the labels follow the tags').toBe(order.length - labels.length);
+    await page.keyboard.press('Escape');
+    await assertHealthyLayout(page, `/explore?tab=companies&industry=${label.slug}`);
+
+    // The header's search: the company's row says the label, and the label's own name is found among the industries.
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Search' });
+    const input = dialog.getByRole('combobox');
+    await input.fill(company.name);
+    await expect(dialog.getByRole('option').filter({ hasText: company.name }).first()).toContainText(said.join(' · '));
+    await input.fill(label.name);
+    const industries = dialog.locator('[role="group"]').filter({ has: page.locator('[role="presentation"]', { hasText: /^Industries$/i }) });
+    const named = industries.getByRole('option').filter({ hasText: 'New industry' }).first();
+    await expect(named).toContainText(label.name);
+    await expect(named).toContainText(label.companies === 1 ? '1 company' : `${label.companies} companies`);
+    await named.click();
+    await expect(page).toHaveURL(new RegExp(`/explore\\?tab=companies&industry=${label.slug}$`));
+    await expect(row).toBeVisible();
+  }
+
+  // In place of, never beside: a company that has tags, given a label in the answers alone (nothing is written),
+  // says the label where its tags stood, on its page and in its row.
+  const lead = ((await (await request.get(`${API}/companies?limit=1`)).json()) as { data: Listed[] }).data[0];
+  const leadAddress = `/companies/${lead.slug ?? lead.id}`;
+  await page.goto(leadAddress, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(lead.name);
+  if (lead.newIndustries.length === 0 && (await chips.locator('[data-tag]').count()) > 0) {
+    const tags = await texts(chips.locator('[data-tag]'));
+    const standIn: Label[] = [{ slug: 'stood-in', name: 'Stood in' }];
+    await page.route(new RegExp(`/api/companies/(${lead.id}|${lead.slug ?? lead.id})$`), async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...((await response.json()) as object), newIndustries: standIn } });
+    });
+    await page.route(/\/api\/companies\?/, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { data: Listed[] };
+      await route.fulfill({ response, json: { ...body, data: body.data.map((each) => (each.id === lead.id ? { ...each, newIndustries: standIn } : each)) } });
+    });
+    await page.goto(leadAddress, { waitUntil: 'domcontentloaded' });
+    await expect(chips.locator('[data-new-industry="stood-in"]')).toHaveText('Stood in');
+    await expect(chips.locator('[data-tag]')).toHaveCount(0);
+    expect(await texts(chips.locator('a')), `the label alone, where ${tags.join(', ')} stood`).toEqual(['Stood in']);
+    await page.goto('/explore?tab=companies', { waitUntil: 'domcontentloaded' });
+    const leadRow = page.locator(`main a[href="${leadAddress}"]`);
+    await expect(leadRow).toContainText('Stood in');
+    const line = (await leadRow.innerText()).replace(lead.name, '');
+    for (const tag of tags) expect(line, `the row says the tag ${tag} beside the label`).not.toContain(tag);
+    await page.unrouteAll({ behavior: 'wait' });
+  }
+
+  // Explore's Industries: one more section after the tags, only while some company carries a label.
+  await page.goto('/industries', { waitUntil: 'domcontentloaded' });
+  const tagTiles = page.locator('main a[href^="/map?industry="]');
+  await expect(tagTiles.first()).toBeVisible();
+  const section = page.locator('main [data-new-industries]');
+  if (labels.length > 0) {
+    await expect(section.locator('[data-new-industry]')).toHaveCount(labels.length);
+    await expect(page.getByRole('heading', { name: 'New industries', exact: true })).toBeVisible();
+    const tile = section.locator(`[data-new-industry="${labels[0].slug}"]`);
+    await expect(tile).toContainText(labels[0].name);
+    await expect(tile).toContainText(labels[0].companies === 1 ? '1 company' : `${labels[0].companies} companies`);
+    await expect(tile).toHaveAttribute('href', `/explore?tab=companies&industry=${labels[0].slug}`);
+    const lastTag = await tagTiles.last().boundingBox();
+    expect((await section.boundingBox())?.y ?? 0, 'the section follows the tags').toBeGreaterThan(lastTag?.y ?? 0);
+    await assertHealthyLayout(page, '/industries with new industries');
+  }
+  await page.route('**/api/new-industries', (route) => route.fulfill({ json: { newIndustries: [] } }));
+  await page.goto('/industries', { waitUntil: 'domcontentloaded' });
+  await expect(tagTiles.first()).toBeVisible();
+  await expect(section).toHaveCount(0);
+  await expect(page.getByText('New industries', { exact: true })).toHaveCount(0);
+  await assertHealthyLayout(page, '/industries with no new industry');
+});
