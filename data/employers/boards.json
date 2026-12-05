@@ -759,6 +759,9 @@
       "slug": "owens-corning",
       "employer": "Owens Corning",
       "company": "Owens Corning",
+      "also": [
+        "Masonite"
+      ],
       "system": "successfactors-site",
       "board": "careers.owenscorning.com",
       "note": "Verified Dec 3, 2026: the first page answered with 20 postings (more to follow), 2 in Texas."
@@ -902,6 +905,9 @@
       "slug": "lippert",
       "employer": "Lippert",
       "company": "Lippert",
+      "also": [
+        "LCI Industries"
+      ],
       "system": "jibe",
       "board": "careers.lippert.com",
       "note": "Verified Dec 3, 2026: the first page answered with 100 postings (more to follow), 5 in Texas."

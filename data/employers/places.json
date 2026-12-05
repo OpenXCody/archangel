@@ -1,5 +1,5 @@
 {
-  "note": "Places employers' postings name, decided by the data rather than one by one in Admin Tools (scripts/build-posting-places-sql.mjs builds the migration). 'point': the place is a plant we list under another town's name (the plant by its company and exact name, as the research file or the stored row has it). 'leave': the place is not a plant (an office, a laboratory, a warehouse, a test range), and it is not asked about again. A place a person decided in Admin Tools is never changed. Read from the research of 2026-11-23 and, for the 51 Texas places that waited on production on 2026-12-01, of that day (the employers' own pages and postings, their filings, the press); every entry says why and where it was read.",
+  "note": "Places employers' postings name, decided by the data rather than one by one in Admin Tools (scripts/build-posting-places-sql.mjs builds the migration). 'point': the place is a plant we list under another town's name (the plant by its company and exact name, as the research file or the stored row has it). 'leave': the place is not a plant (an office, a laboratory, a warehouse, a test range), and it is not asked about again. A place a person decided in Admin Tools is never changed. Read from the research of 2026-11-23 and, for the 51 Texas places that waited on production on 2026-12-01, of that day, and for the 29 Texas places that waited on 2026-12-05, of that day (the employers' own pages and postings, their filings, the press); every entry says why and where it was read.",
   "places": [
     {
       "employer": "Anduril",
@@ -1523,6 +1523,472 @@
       "sources": [
         "https://abbott.wd5.myworkdayjobs.com/abbottcareers/job/United-States---Texas---Austin/Senior-Electrical-Engineer_31158804-1",
         "https://www.abbott.com/en-us/corpnewsroom/strategy-and-strength/abbott-opens-new-facility-to-meet-demand-for-diabetes-technology"
+      ]
+    },
+    {
+      "employer": "48forty Solutions",
+      "city": "Baytown",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "crew inside a customer's distribution center",
+      "why": "The postings give 4554 Oscar Nelson Jr Dr, which the state's permit record names Walmart Distribution Center #7042: a Relogistics crew sorting and moving pallets inside Walmart's building, filed under Relogistics Operations. 48forty's own list of its pallet plants has eight in Texas and none in Baytown, and we list none there.",
+      "sources": [
+        "https://careers-48forty.icims.com/jobs/7366/forklift-operator---pallet-services/job",
+        "https://careers-48forty.icims.com/jobs/5960/warehouse-associate---pallet-sorter/job",
+        "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2025018115",
+        "https://www.48forty.com/locations/",
+        "https://www.relogistics.com/news/get-to-know-relogistics-our-services"
+      ]
+    },
+    {
+      "employer": "48forty Solutions",
+      "city": "Coppell",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "crew inside a customer's warehouse",
+      "why": "The posting gives 2701 West Bethel Rd, Amazon's FTW2 fulfillment center by the state's permit record and the landlord's announcement: a Relogistics forklift crew moving and sorting pallets inside the customer's warehouse. 48forty's own list of its pallet plants has none in Coppell.",
+      "sources": [
+        "https://careers-48forty.icims.com/jobs/10298/forklift-operator---pallet-services/job",
+        "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2021003998",
+        "https://www.hillwood.com/newsroom/news-articles/amazon-to-add-hundreds-of-jobs-at-second-fulfillment-center-in-coppell/",
+        "https://www.48forty.com/locations/"
+      ]
+    },
+    {
+      "employer": "48forty Solutions",
+      "city": "Denton",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "pallet and crate sorting depot, and a repair shop for customers' pallets",
+      "why": "Two addresses, both filed under Relogistics Operations: Building V at 4610 Jim Christal Rd, a leased distribution building (Denton Point V) where pallets and plastic crates are sorted to grade, and 2640 Collins Rd, where customers' damaged pallets are repaired and sent back to them. That is sorting and repair of customers' own pallets as a service, not pallets made for sale: 48forty's list of its pallet plants has none in Denton and the EPA registry has no 48forty or Relogistics site there. What stands at 2640 Collins Rd no source says (the Census geocoder finds the address, the registry and the permit records nothing of theirs), so this one is less sure than the others.",
+      "sources": [
+        "https://careers-48forty.icims.com/jobs/10958/warehouse-associate---pallet-sorter/job",
+        "https://careers-48forty.icims.com/jobs/10661/warehouse-associate---reusable-plastic-crate-sorter/job",
+        "https://careers-48forty.icims.com/jobs/7658/forklift-operator---pallet-services/job",
+        "https://careers-48forty.icims.com/jobs/10332/warehouse-associate---pallet-repair/job",
+        "https://looplink.streamrealty.com/Listing/4610-Jim-Christal-Rd-Denton-TX/40756369/",
+        "https://www.48forty.com/locations/",
+        "https://www.relogistics.com/locations",
+        "https://frs-public.epa.gov/ords/frs_public2/frs_rest_services.get_facilities?facility_name=48FORTY&state_abbr=TX&output=JSON"
+      ]
+    },
+    {
+      "employer": "48forty Solutions",
+      "city": "Fort Worth",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "crew inside a customer's warehouse",
+      "why": "The postings give 700 Westport Parkway, Amazon's DFW7 fulfillment center at Alliance by the state's permit record: a Relogistics shift moving and sorting pallets inside the customer's warehouse. 48forty's own list of its pallet plants has none in Fort Worth.",
+      "sources": [
+        "https://careers-48forty.icims.com/jobs/6342/warehouse-shift-lead---pallet-services/job",
+        "https://careers-48forty.icims.com/jobs/6252/forklift-operator---pallet-services/job",
+        "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2025007088",
+        "https://www.48forty.com/locations/"
+      ]
+    },
+    {
+      "employer": "48forty Solutions",
+      "city": "Lancaster",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "crew inside a customer's distribution center",
+      "why": "The posting gives 940 East Pleasant Run Road, Walmart's perishable distribution center by the state's permit record and the press: a Relogistics shift working for the local customer inside its site. 48forty's own list of its pallet plants has none in Lancaster.",
+      "sources": [
+        "https://careers-48forty.icims.com/jobs/11090/warehouse-shift-lead---pallet-services/job",
+        "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2021011497",
+        "https://dallasnews.com/business/real-estate/2024/07/16/walmarts-massive-new-fresh-facility-up-and-running-in-lancaster",
+        "https://www.48forty.com/locations/"
+      ]
+    },
+    {
+      "employer": "48forty Solutions",
+      "city": "Mesquite",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "reverse-logistics warehouse (reusable asset depot)",
+      "why": "1110 Military Parkway is Relogistics' own leased warehouse (the state's permit record: finish-out of a 174,200 sq ft shell warehouse, Mesquite II Building 3, for Relogistics), which the postings call a Reusable Asset Depot and a reverse logistics center: pallets, plastic produce crates and cardboard boxes are sorted there and sent back to the customer. Nothing is made there, and 48forty's own list of its pallet plants has none in Mesquite.",
+      "sources": [
+        "https://careers-48forty.icims.com/jobs/5817/assistant-warehouse-manager---reusable-asset-depot/job",
+        "https://careers-48forty.icims.com/jobs/9178/warehouse-associate---pallet-sorter/job",
+        "https://careers-48forty.icims.com/jobs/8220/warehouse-associate---reusable-plastic-crate-sorter/job",
+        "https://careers-48forty.icims.com/jobs/5954/warehouse-associate---break-pack-sorter/job",
+        "https://careers-48forty.icims.com/jobs/5949/yard-truck-driver---pallet-services/job",
+        "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2023026937",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110071299196",
+        "https://www.48forty.com/locations/"
+      ]
+    },
+    {
+      "employer": "48forty Solutions",
+      "city": "New Braunfels",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "crew inside a customer's distribution center, and a leased warehouse bay",
+      "why": "Two addresses: 3900 North I-35, Walmart Distribution Center #6016 by the state's permit record, and Suite 115 at 679 Holcan Dr, a bay in a leased warehouse building (Holcan Industrial Park); at both, pallets are sorted by hand and moved for the customer under Relogistics Operations. 48forty's own list of its pallet plants has none in New Braunfels.",
+      "sources": [
+        "https://careers-48forty.icims.com/jobs/5619/warehouse-shift-lead---pallet-services/job",
+        "https://careers-48forty.icims.com/jobs/5595/warehouse-associate---pallet-sorter/job",
+        "https://careers-48forty.icims.com/jobs/10892/forklift-operator---pallet-services/job",
+        "https://careers-48forty.icims.com/jobs/10893/warehouse-associate---pallet-sorter/job",
+        "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2023013917",
+        "https://www.commercialcafe.com/commercial-property/us/tx/new-braunfels/holcan-industrial-park-building-2-3",
+        "https://www.48forty.com/locations/"
+      ]
+    },
+    {
+      "employer": "48forty Solutions",
+      "city": "Rosenberg",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "crew inside a customer's distribution center",
+      "why": "The posting gives 1210 Hartledge Road, Dollar Tree's distribution center by the state's permit record: a Relogistics forklift crew moving and sorting pallets inside the customer's building. 48forty's own list of its pallet plants has none in Rosenberg.",
+      "sources": [
+        "https://careers-48forty.icims.com/jobs/8087/forklift-operator---pallet-services/job",
+        "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2020003212",
+        "https://www.48forty.com/locations/"
+      ]
+    },
+    {
+      "employer": "48forty Solutions",
+      "city": "Sanger",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "crew inside a customer's distribution center",
+      "why": "The postings give 2120 North Stemmons, Walmart's Regional Distribution Center 6068 by the state's permit record, and the manager's posting says the job is to run \"an entire site within a customer's distribution center\". A crew inside another's site, not a plant of 48forty's own.",
+      "sources": [
+        "https://careers-48forty.icims.com/jobs/7429/onsite-warehouse-manager---pallet-services/job",
+        "https://careers-48forty.icims.com/jobs/8286/forklift-operator---pallet-services/job",
+        "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2025005612",
+        "https://www.48forty.com/locations/"
+      ]
+    },
+    {
+      "employer": "Builders FirstSource",
+      "city": "El Paso",
+      "state": "TX",
+      "decision": "point",
+      "company": "Builders FirstSource",
+      "plant": "Builders FirstSource El Paso",
+      "kind": "truss and wall panel plant",
+      "why": "A factory, Builders FirstSource's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. A factory, Builders FirstSource's, and not listed: its own page calls 12121 Dyer St 'El Paso TX Truss', a manufacturing facility for trusses, wall panels and components with no customer pick-up, and the board's El Paso postings (a maintenance technician filed under 'Mfg Indirect - Truss', a material handler in 'a production environment') give that address. It was BMC's yard before (EPA 110070357970, 'BMC El Paso North Hills LBM'); we list no Builders FirstSource or BMC row in El Paso.",
+      "sources": [
+        "https://www.bldr.com/location/el-paso-tx-truss/ELPATXMF",
+        "https://careers.bldr.com/jobs/53646?lang=en-us",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110070357970",
+        "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=12121+Dyer+St%2C+El+Paso%2C+TX+79934&benchmark=Public_AR_Current&format=json"
+      ]
+    },
+    {
+      "employer": "Builders FirstSource",
+      "city": "Fort Worth",
+      "state": "TX",
+      "decision": "point",
+      "company": "Builders FirstSource",
+      "plant": "Builders FirstSource Fort Worth",
+      "kind": "truss and wall panel plant",
+      "why": "A factory, Builders FirstSource's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. A factory, Builders FirstSource's, and not listed: 'Ft Worth TX Truss' at 7001 Enterprise Ave (the board writes Enterprise Dr), the former Trussway plant (EPA 110035355941), which its own page calls a manufacturing facility for trusses, wall panels and components; the truss maintenance technician posting is there. The board's other Fort Worth site, 500 Terminal Rd, is a lumber yard by appointment (a delivery dispatcher's posting), not a factory, so a Fort Worth posting that carries that address is not this plant's.",
+      "sources": [
+        "https://www.bldr.com/location/ft-worth-tx-truss-trussway/FORTTXMF",
+        "https://careers.bldr.com/jobs/49407?lang=en-us",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110035355941",
+        "https://www.bldr.com/location/fort-worth-tx/FTWOTXYD",
+        "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=7001+Enterprise+Ave%2C+Fort+Worth%2C+TX+76118&benchmark=Public_AR_Current&format=json"
+      ]
+    },
+    {
+      "employer": "Celestica",
+      "city": "Fort Worth",
+      "state": "TX",
+      "decision": "point",
+      "company": "Celestica",
+      "plant": "Celestica Fort Worth",
+      "kind": "electronics factory being fitted out (AllianceTexas)",
+      "why": "A factory, Celestica's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. A factory, Celestica's, not listed and not yet shown to be running: the city's May 2026 agreement and the press put its new campus at Alliance Center North 4, 15301 N Beach St, which it already leases (490 jobs due there by the end of 2028), and the state registered a $140 million, 371,160 sq ft fit-out of the building's west side from March to 30 November 2026. The board's 70 Fort Worth postings are a plant's whole staff (a site general manager, front-end and back-end production managers and supervisors, SMT process, test and equipment engineers, quality technicians), and no source read says production has begun, so it is under construction. The Census geocoder has no answer for the address; the point is the EPA registry's record of that fit-out, 160 m from its two records of the building.",
+      "sources": [
+        "https://communityimpact.com/keller-roanoke-northeast-fort-worth/development/celestica-to-invest-876m-in-2-north-fort-worth-manufacturing-facilities/",
+        "https://www.hillwood.com/newsroom/news-articles/canadian-electronics-manufacturer-to-build-876-million-fort-worth-campus-create-1700-plus-jobs/",
+        "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2026010755",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110072150531",
+        "https://careers.celestica.com/job/Fort-Worth-Site-General-Manager-TX-76101/1412520733/"
+      ]
+    },
+    {
+      "employer": "Delek US",
+      "city": "Houston",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "corporate role with no site (remote)",
+      "why": "The one Houston posting is a corporate alkylation specialist 'with the potential for site or remote work', filed under a downtown ZIP (77002): no site of Delek's. Its Texas refineries are Tyler and Big Spring, both listed, and the EPA registry has no Delek facility in Houston.",
+      "sources": [
+        "https://jobs.delekus.com/job/Houston-Alkylation-SME-Staff-Process-Engineer-%28Remote%29-TX-77002/1408463500/",
+        "https://frs-public.epa.gov/ords/frs_public2/frs_rest_services.get_facilities?facility_name=delek&state_abbr=TX&output=JSON"
+      ]
+    },
+    {
+      "employer": "Enerflex",
+      "city": "Odessa",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "gas compression service branch (field service and a parts warehouse)",
+      "why": "All nine Odessa postings are field service technicians, a service manager for the Odessa and Pecos branches, an electrician for the contract-compression rental fleet and a parts warehouse coordinator: people who maintain compressor packages at customers' sites from Enerflex's Odessa branch. Nothing is built there; the EPA registry files no Enerflex or Exterran site in Odessa, and the Texas factory we list is Houston (Telge Road).",
+      "sources": [
+        "https://jobs.enerflex.com/search/?q=&locationsearch=Odessa",
+        "https://jobs.enerflex.com/job/Odessa-Manager%2C-Service-%28AMS%29-TX-79766/608337117/",
+        "https://jobs.enerflex.com/job/Odessa-Senior-Field-Service-Technician-%28CC-Odessa%29-TX-79763/608167617/",
+        "https://jobs.enerflex.com/job/Odessa-Senior-Field-Service-Technician-Electrician-TX-79763/606295317/",
+        "https://jobs.enerflex.com/job/Odessa-Senior-Parts-Warehouse-Coordinator-%28AMS%29-TX-79766/607373717/"
+      ]
+    },
+    {
+      "employer": "Hyliion",
+      "city": "Austin",
+      "state": "TX",
+      "decision": "point",
+      "company": "Hyliion",
+      "plant": "Hyliion Cedar Park",
+      "kind": "generator factory with the headquarters (KARNO linear generators and their additive-manufactured parts)",
+      "why": "Hyliion's board files every Texas job under Austin, and the postings themselves say where the work is: the Manager, Assembly Operations runs core, module and harness assembly 'at the Cedar Park, Texas facility', and the manufacturing engineers move processes 'between the Milford, OH and Cedar Park, TX facilities'. That is the factory we list at 1202 BMC Dr, Cedar Park; Hyliion has no other Texas site.",
+      "sources": [
+        "https://boards-api.greenhouse.io/v1/boards/hyliion/jobs?content=false",
+        "https://boards-api.greenhouse.io/v1/boards/hyliion/jobs/6274330004",
+        "https://boards-api.greenhouse.io/v1/boards/hyliion/jobs/6222519004",
+        "https://boards-api.greenhouse.io/v1/boards/hyliion/jobs/6222667004",
+        "https://boards-api.greenhouse.io/v1/boards/hyliion/jobs/6206388004"
+      ]
+    },
+    {
+      "employer": "International Paper",
+      "city": "Grand Prairie",
+      "state": "TX",
+      "decision": "point",
+      "company": "International Paper",
+      "plant": "International Paper Grand Prairie Container",
+      "kind": "corrugated box plant (corrugator and converting)",
+      "why": "A factory, International Paper's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. The postings give the site as 'Grand Prairie Container' / 'Grand Prairie Box', 1200 W Carrier Pkwy, Grand Prairie 75050, and the maintenance jobs are on its corrugating and converting machinery; the EPA registry files International Paper at the address under SIC 2653, corrugated boxes. We list no International Paper factory in Grand Prairie and no paper row within 800 m of the point (the Carrollton and Fort Worth rows are other plants). The registry's second record for the address (110070189485) puts it 4 km away and files it under a construction code, so its point is not used.",
+      "sources": [
+        "https://iazbqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/2004844",
+        "https://iazbqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/2004241",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110070371634",
+        "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=1200+W+Carrier+Pkwy%2C+Grand+Prairie%2C+TX+75050&benchmark=Public_AR_Current&format=json"
+      ]
+    },
+    {
+      "employer": "International Paper",
+      "city": "Waxahachie",
+      "state": "TX",
+      "decision": "point",
+      "company": "International Paper",
+      "plant": "International Paper Waxahachie Sheet Feeder",
+      "kind": "corrugated sheet feeder plant (TexCorr)",
+      "why": "A factory, International Paper's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. The postings give the site as 'Waxahachie Sheet Feeder', 200 Butcher Rd, Waxahachie 75165 (a clamp truck operator feeding roll stock to the machine, a maintenance mechanic), and International Paper's own page lists 'TexCorr, 200 Butcher Road, Waxahachie, TX' among its nine corrugated sheet feeder plants; the EPA registry files International Paper, and TexCorr before it, at the address. We list no International Paper factory in Waxahachie; the Georgia-Pacific Corrugated row 600 m north (5800 N I-35E) is Georgia-Pacific's own box plant, another site.",
+      "sources": [
+        "https://iazbqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/2004893",
+        "https://iazbqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/2005030",
+        "https://www.internationalpaper.com/packaging/corrugated-sheets",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110071156080",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110070371816"
+      ]
+    },
+    {
+      "employer": "JELD-WEN",
+      "city": "Coppell",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "wholesale distribution centre with a door shop (American Building Supply, a JELD-WEN subsidiary)",
+      "why": "Coppell is American Building Supply's Dallas branch at 350 Northpoint Dr (the EPA registry's stormwater record there is in Jeld-Wen's name): the inventory control posting calls ABS a wholesale supplier of doors and the job one in its 'Distribution Division', and the two material handlers move stock by forklift and feed an assembly floor where bought-in doors are hung and prepared. ABS counts its sites as eight distribution centres and two manufacturing facilities, and its own list puts the manufacturing in Sacramento and Stockton, California, so by its operator's account this is a warehouse, not a factory. Held at medium: the door shop does assemble door units, the Texas filing's industry code could not be read (TCEQ and ECHO did not answer), and our data lists American Building Supply as a company of its own, so a person may yet want the shop listed there.",
+      "sources": [
+        "https://jobs.jeld-wen.com/search/?q=&locationsearch=Coppell",
+        "https://jobs.jeld-wen.com/job/Coppell-Inventory-Control-Coordinator-TX-75019/1451060400/",
+        "https://jobs.jeld-wen.com/job/Coppell-Material-Handler-TX-75019/1453215100/",
+        "https://jobs.jeld-wen.com/job/Coppell-Material-Handler-TX-75019/1453579800/",
+        "https://www.abs-abs.com/",
+        "https://abs-abs.com/contact.html",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110070520018",
+        "https://data.epa.gov/efservice/ICIS_PERMIT/EXTERNAL_PERMIT_NMBR/TXRNEBQ49/JSON"
+      ]
+    },
+    {
+      "employer": "Lubrizol",
+      "city": "Lewisville",
+      "state": "TX",
+      "decision": "point",
+      "company": "Lubrizol",
+      "plant": "Lubrizol Lewisville",
+      "kind": "personal care ingredients plant (botanical extracts)",
+      "why": "A factory, Lubrizol's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. A factory we do not list: the two postings (a quality leader over the site's QC, QA and laboratory in a cGMP manufacturing environment, wanted from cosmetics or personal care manufacturing; a material handler shipping finished goods with certificates of analysis) are at Lubrizol's Lewisville site, ZIP 75057, which is the former Active Organics plant at 1097 Yates St that Lubrizol runs as Lipotec USA (EPA registry 110002131112, operator Lipotec USA Inc, NAICS 325620; a 2020 state record names Lubrizol, Inc. as owner there). The postings give the town and ZIP, not the street. Our row AUGAT ELFAB CORP in Lewisville is the building's former occupant under the same registry id (a printed circuit board plant), not this one.",
+      "sources": [
+        "https://jobs.lubrizol.com/job/Lewisville-Quality-Leader-TX-75057/1433857600/",
+        "https://jobs.lubrizol.com/job/Lewisville-Material-Handler-Shipping-&-Receiving-TX-75057/1430238100/",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110002131112",
+        "https://www.tdlr.texas.gov/TABS/Search/Print/TABS2020021186",
+        "https://www.cosmeticsbusiness.com/lubrizol-skin-care-actives-combine-under-one-name-in-north-america-125554",
+        "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=1097+Yates+St%2C+Lewisville%2C+TX+75057&benchmark=Public_AR_Current&format=json"
+      ]
+    },
+    {
+      "employer": "NOV",
+      "city": "Marble Falls",
+      "state": "TX",
+      "decision": "point",
+      "company": "NOV",
+      "plant": "NOV Marble Falls",
+      "kind": "investment casting foundry",
+      "why": "A factory, NOV's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. A factory we do not list: the two postings (a foundry worker on the melt and pour of 'a variety of investment casting products', a QC inspector and warehouser for the same) are at One North Ridge Loop, PO Box 339, the site the EPA registry names NOV MISSION PRODUCTS MARBLE FALLS (110005187822, a TRI reporter, NAICS 333132; also 110070375487, National Oilwell Varco Marble Falls). The only foundry we list in the town, Highland Lakes Quality Casting on Trade St, is another company's.",
+      "sources": [
+        "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/46257",
+        "https://egay.fa.us6.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/46088",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110005187822",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110070375487"
+      ]
+    },
+    {
+      "employer": "Oldcastle BuildingEnvelope",
+      "city": "Houston",
+      "state": "TX",
+      "decision": "point",
+      "company": "Oldcastle BuildingEnvelope",
+      "plant": "Oldcastle BuildingEnvelope Houston",
+      "kind": "glass fabrication plant (tempered, insulating and laminated glass) with metal door-frame fabrication",
+      "why": "A factory, Oldcastle BuildingEnvelope's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. A factory, OBE's, running, and not listed: no row of any company stands within 600 m of 4822 Southerland Road. OBE's own releases (May and October 2026) describe the expanded Houston facility there as glass and metal under one roof (laminated, insulating and tempered glass, standard metal frames), the EPA registry files the Southerland Road facility under SIC 3231 (glass products of purchased glass), and the Houston postings are plant jobs (a glass fabrication machine operator on cutting tables and tempering furnaces, a plant EHS manager, second-shift maintenance, shipping through the laminating process). OBE also lists 11850 Hempstead Rd (the metal door shop being moved into Southerland Road, June to August 2026) and 4420 Windfern Road, which no source read describes; neither is added. NAICS 327215 is the equivalent of the SIC code filed; no headcount.",
+      "sources": [
+        "https://www.obe.com/blog-houston-glazier",
+        "https://www.glassmagazine.com/news/2026/oldcastle-buildingenvelope-inc-combines-two-facilities",
+        "https://www.financialcontent.com/article/bizwire-2026-10-16-oldcastle-buildingenvelope-strategically-aligns-glass-manufacturing-network",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110070685820",
+        "https://job-boards.greenhouse.io/oldcastlebuildingenvelope/jobs/4475366009",
+        "https://job-boards.greenhouse.io/oldcastlebuildingenvelope/jobs/4465280009",
+        "https://job-boards.greenhouse.io/oldcastlebuildingenvelope/jobs/4464779009",
+        "https://www.obe.com/locations",
+        "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=4822+Southerland+Road%2C+Houston%2C+TX+77092&benchmark=Public_AR_Current&format=json"
+      ]
+    },
+    {
+      "employer": "Oldcastle BuildingEnvelope",
+      "city": "Waxahachie",
+      "state": "TX",
+      "decision": "point",
+      "company": "Oldcastle BuildingEnvelope",
+      "plant": "US Aluminum Waxahachie",
+      "kind": "aluminum entrance and storefront plant (US Aluminum)",
+      "why": "A factory, Oldcastle BuildingEnvelope's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. A factory, OBE's, running, and already ours under another company: the row UNITED STATES ALUMINUM (7b65623e-5646-432e-af95-9c5973d3d141) stands under the company United States Aluminum, which is why the postings wait. So this is a research-file entry that takes that row (sameAs \"UNITED STATES ALUMINUM\"), never a second row; once the row is OBE's the Waxahachie postings place themselves. OBE's October 2026 release names 'US Aluminum in Waxahachie' in its Texas network, its locations page gives the site US Aluminum's own telephone (972-937-9651, the EPA's contact for 200 Singleton Drive), and the postings are for the entrances department (door fabrication and assembly), the paint line and the stockroom. OBE writes the address 950 Solon Road, the same block; the EPA files it at 200 Singleton Drive under NAICS 332323. Two more rows stand on the block and are left for a person: Alum Entrance Door Mfg (an older filing at 200 Singleton, 146 m off) and INTERNATIONAL EXTRUSION CORP TEXAS (202 Singleton), whose owner today was not read.",
+      "sources": [
+        "https://www.financialcontent.com/article/bizwire-2026-10-16-oldcastle-buildingenvelope-strategically-aligns-glass-manufacturing-network",
+        "https://www.obe.com/locations",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110009258212",
+        "https://job-boards.greenhouse.io/oldcastlebuildingenvelope/jobs/4396328009",
+        "https://job-boards.greenhouse.io/oldcastlebuildingenvelope/jobs/4398166009",
+        "https://www.obe.com/glaziers-five-new-service-centers"
+      ]
+    },
+    {
+      "employer": "Oldcastle BuildingEnvelope",
+      "city": "Grand Prairie",
+      "state": "TX",
+      "decision": "point",
+      "company": "Oldcastle BuildingEnvelope",
+      "plant": "Oldcastle BuildingEnvelope Grand Prairie",
+      "kind": "glass fabrication plant and door-and-frame shop on one campus",
+      "why": "A factory, Oldcastle BuildingEnvelope's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. A factory, OBE's, and already ours under the wrong company: the row OLDCASTLE BUILDINGENVELOPE (bfbf0cdb-7dbe-4355-8e25-4eb5fb095fa9, the EPA's facility at 1101 Fountain Pkwy, glass products of purchased glass) stands under Oldcastle (crh), though CRH sold OBE to KPS. So this is a research-file entry that takes that row (sameAs \"OLDCASTLE BUILDINGENVELOPE\") and moves it to Oldcastle BuildingEnvelope, never a second row; then the Grand Prairie posting places itself. The one posting is an assembler building doors and frames; OBE lists two addresses there, 1101 Fountain Pkwy and 1931 N. Great Southwest Parkway, 197 m apart, and no source says which building holds the door work, so one row stands for the campus. To know: on October 16, 2026 OBE said Grand Prairie's glass operations will move to Houston, with no date; the products line will want a second look when they have.",
+      "sources": [
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110005068443",
+        "https://www.obe.com/locations",
+        "https://job-boards.greenhouse.io/oldcastlebuildingenvelope/jobs/4396433009",
+        "https://www.financialcontent.com/article/bizwire-2026-10-16-oldcastle-buildingenvelope-strategically-aligns-glass-manufacturing-network",
+        "https://en.wikipedia.org/wiki/Oldcastle_BuildingEnvelope",
+        "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=1931+N+Great+Southwest+Parkway%2C+Grand+Prairie%2C+TX+75050&benchmark=Public_AR_Current&format=json"
+      ]
+    },
+    {
+      "employer": "Oldcastle BuildingEnvelope",
+      "city": "Dallas",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "corporate headquarters office",
+      "why": "Nothing is made there by the postings' own account: all thirteen that name Dallas are head-office work (finance, accounting, marketing, communications, purchasing, sales analysis, national accounts, corporate safety, estimating), and OBE's locations page gives its corporate headquarters as 5430 LBJ Freeway, Suite 900. OBE also has a service center at 2080 Lone Star Drive (its October 2026 release speaks of a Dallas CRL service center and metal service centers); no posting is for it and the EPA registry has nothing at the address, so it is not taken for a factory.",
+      "sources": [
+        "https://www.obe.com/locations",
+        "https://job-boards.greenhouse.io/oldcastlebuildingenvelope/jobs/4531193009",
+        "https://job-boards.greenhouse.io/oldcastlebuildingenvelope/jobs/4395175009",
+        "https://job-boards.greenhouse.io/oldcastlebuildingenvelope/jobs/4471911009",
+        "https://boards-api.greenhouse.io/v1/boards/oldcastlebuildingenvelope/jobs?content=true",
+        "https://www.financialcontent.com/article/bizwire-2026-10-16-oldcastle-buildingenvelope-strategically-aligns-glass-manufacturing-network"
+      ]
+    },
+    {
+      "employer": "Owens Corning",
+      "city": "Houston",
+      "state": "TX",
+      "decision": "point",
+      "company": "Owens Corning",
+      "plant": "Owens Corning Houston",
+      "kind": "roofing plant (asphalt shingles and roll roofing)",
+      "why": "A factory, Owens Corning's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. A factory, Owens Corning's, running: its postings are for the Houston Roofing Plant (shingles and rolls), and the EPA registry and a 2025 state registration of a new production line put it at 8360 Market Street Rd. We hold the site already, but under the wrong company: the stored row OWENS CORNING in Houston (e0628a31-d830-47a0-a456-bac0499c9d3c, at the registry's point) is filed under Corning, as Amarillo's was, so the entry should fill that row (a sameAs correction that names the Houston row; Corning also holds rows named OWENS CORNING in Adelanto, CA and Aiken, SC).",
+      "sources": [
+        "https://careers.owenscorning.com/job/Houston-Shift-Quality-Technician-TX-77029/1437696800/",
+        "https://careers.owenscorning.com/job/Houston-Mechanic-Third-Class-TX-77029/1434796700/",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110000461410",
+        "https://www.tdlr.texas.gov/TABS/Search/Project/TABS2025015364"
+      ]
+    },
+    {
+      "employer": "Southwire",
+      "city": "Ft Worth",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "distribution center and a field service crew",
+      "why": "Not a factory: the Fort Worth postings are for the Dallas Fort Worth Distribution Center (order fillers, inventory, distribution supervisors), the 1.2 million sq ft customer service center Southwire opened at AllianceTexas in August 2024, and for a lineman who repairs underground cable at customers' sites. Southwire's Texas wire is made at Denton and El Paso, which we list.",
+      "sources": [
+        "https://careers.southwire.com/job/Ft-Worth-Order-Filler-TX-76177/1443378700/",
+        "https://careers.southwire.com/job/Ft-Worth-Manager%2C-Distribution-Center-TX-76134/1455512700/",
+        "https://careers.southwire.com/job/Ft-Worth-Underground-Lineman-DFW-Texas-Region-TX-76134/1353028800/",
+        "https://www.hillwood.com/?p=1995"
+      ]
+    },
+    {
+      "employer": "T1 Energy",
+      "city": "Austin",
+      "state": "TX",
+      "decision": "leave",
+      "kind": "headquarters office",
+      "why": "The company's headquarters: the Austin postings are accounting, procurement, marketing and the engineers who manage the building of the Rockdale fab from the office. Nothing is made in Austin; the modules are made at Wilmer and the cell fab is going up at Rockdale.",
+      "sources": [
+        "https://jobs.ashbyhq.com/t1energy/20737bfc-a013-432b-95c5-923e5f258040",
+        "https://jobs.ashbyhq.com/t1energy/ec27cbae-03c9-41db-8750-c5f4cc613751",
+        "https://jobs.ashbyhq.com/t1energy/d35d4a14-9ba4-4b0a-b150-0195c936d3bc",
+        "https://t1energy.com/"
+      ]
+    },
+    {
+      "employer": "T1 Energy",
+      "city": "Dallas",
+      "state": "TX",
+      "decision": "point",
+      "company": "T1 Energy",
+      "plant": "G1_Dallas",
+      "kind": "solar module factory",
+      "why": "The board says Dallas for G1_Dallas, which its own postings place: 'G1_Dallas, our 5GW solar module facility in Wilmer, Texas, just south of Dallas'. That is the factory we list at 1200 N Sunrise Rd, Wilmer (785fd1f1-2035-4b59-a835-bcd97ef385eb), and every Dallas posting is a production, quality, equipment or warehouse job there.",
+      "sources": [
+        "https://jobs.ashbyhq.com/t1energy/c81f93ea-f514-423f-bb38-6e304f9430d6",
+        "https://jobs.ashbyhq.com/t1energy/ba4deaad-a41f-4672-8c36-0f2e815645a0",
+        "https://t1energy.com/factory/g1-dallas/"
+      ]
+    },
+    {
+      "employer": "T1 Energy",
+      "city": "Rockdale",
+      "state": "TX",
+      "decision": "point",
+      "company": "T1 Energy",
+      "plant": "G2_Austin",
+      "kind": "solar cell fab, under construction",
+      "why": "A factory, T1 Energy's, that our data did not hold, or held under another company; data/employers/texas-hubs-5.json (migration 0118) gives it its row. A factory being built, T1's own, that we do not list: G2_Austin, its solar cell fab at Rockdale, started in December 2025 with the steel up and equipment delivered by T1's account, cell production aimed at April 2027; the state registered the production building (268,931 sq ft) at 1795 FM 1786 for T1 G2 Austin Solar Cell LLC, and the postings hire its production, process and equipment staff. The Census geocoder has no answer for 1795 FM 1786, so the point is the EPA registry's for the site's construction permit, good to about a kilometre on a campus of several hundred acres.",
+      "sources": [
+        "https://t1energy.com/factory/g2-austin/",
+        "https://www.tdlr.texas.gov/TABS/Search/Project/TABS2026019986",
+        "https://frs-public.epa.gov/ords/frs_public2/fii_query_detail.disp_program_facility?p_registry_id=110072132990",
+        "https://www.pv-tech.org/t1-energy-begins-construction-2-1gw-topcon-cell-manufacturing-facility-texas/",
+        "https://jobs.ashbyhq.com/t1energy/833fc3f8-7b43-46c4-838e-159d6e300bf7",
+        "https://jobs.ashbyhq.com/t1energy/dc21714e-9841-4b58-8338-17047898714f"
       ]
     }
   ]
