@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # End-to-end check of a company's version of a career: the public reads, the
 # writes by one of the company's own people and by an admin (with the admin's
-# audit line), every refusal, the version following the standard path as it
-# changes, a job starting from the version's skills, and merges of skills,
-# careers and companies carrying versions with them. Prints one line per check
-# and exits non-zero if any fail.
+# audit line), every refusal, the roles Your company lists for its own people
+# (GET /api/employer), the version following the standard path as it changes,
+# a job starting from the version's skills, and merges of skills, careers and
+# companies carrying versions with them. Prints one line per check and exits
+# non-zero if any fail.
 #
 # LOCAL ONLY: it creates and deletes users (emails ending @versions.test),
 # promotes one to admin with scripts/make-admin.mjs, and adds companies, a
@@ -90,6 +91,14 @@ check "something that is neither an id nor a slug" 400 "$(req anon GET '/compani
 check "a career id that is not one"                400 "$(req anon GET $V/not-an-id)"
 check "the reads are not cached"                   200 "$(curl -s -D - -o /dev/null -w '\n%{http_code}' "$API$V" | grep -i '^cache-control\|^[0-9]')" 'no-store'
 
+# Your company, read by the member before any role: the company with its slug and its factory, and no roles.
+OUT=$(req m GET /employer)
+MINE="companies.find((c) => c.companyId === '$CA')"
+check "Your company, as the member reads it"       200 "$OUT" "\"companyId\":\"$CA\""
+expect "the company carries its slug and no roles" "e2e-versions-$RUN 0" "$(printf '%s' "$OUT" | j "$MINE.slug + ' ' + o.$MINE.roles.length")"
+expect "and its factory, with its open jobs"       "$FA 0" "$(printf '%s' "$OUT" | j "$MINE.factories.map((f) => f.id + ' ' + f.openJobs).join('|')")"
+expect "a headcount not known is null, never zero" "null" "$(printf '%s' "$OUT" | j "$MINE.factories[0].workforceSize")"
+
 # --- Adding one: the company's own people, or an admin ------------------------
 check "401 add, signed out"                        401 "$(req anon POST $V "{\"occupationId\":\"$O\"}")"
 check "403 add, no tie to any company"             403 "$(req p POST $V "{\"occupationId\":\"$O\"}")" "company's own people"
@@ -136,6 +145,15 @@ expect "and the company's own answer its careers"  "$REC Operator" "$(req anon G
 expect "the standard path is as it was"            "01,02,03,04" "$(req anon GET /occupations/$O | names skills)"
 expect "an admin's editor counts it for the company, the career and the skill" "1 1 1" "$(req a GET /admin/records/company/$CA | j attached.versions) $(req a GET /admin/records/career/$O | j attached.versions) $(req a GET /admin/records/skill/$S5 | j attached.versions)"
 expect "what is stored is the difference, not the path" "01:left_out,05:added" "$(stored $CA $O)"
+# Your company lists it as a role: counted against the standard, its skills the version's own, in the version's order.
+OUT=$(req m GET /employer)
+expect "Your company lists the role by its career"  "$REC Operator" "$(printf '%s' "$OUT" | j "$MINE.roles.map((r) => r.occupation.title).join('|')")"
+expect "against the standard: its four, three used, one more" "4 3 1" "$(printf '%s' "$OUT" | j "$MINE.roles.map((r) => [r.standard, r.used, r.own].join(' ')).join('|')")"
+expect "its skills are the version's, in its order" "$(req anon GET $V/$O | j 'skills.map((s) => s.id).join(",")')" "$(printf '%s' "$OUT" | j "$MINE.roles[0].skillIds.join(',')")"
+expect "a skill left out is not among them"         "false true" "$(printf '%s' "$OUT" | j "$MINE.roles[0].skillIds.includes('$S1') + ' ' + o.$MINE.roles[0].skillIds.includes('$S5')")"
+expect "another company's member is shown none of it" "$CB 0" "$(req o GET /employer | j "companies.map((c) => c.companyId + ' ' + c.roles.length).join('|')")"
+check "someone with no company has no companies"   200 "$(req p GET /employer)" '"companies":\[\]'
+check "signed out, there is nothing to read"       401 "$(req anon GET /employer)"
 
 check "a change that says nothing"                 400 "$(req m PUT $V/$O '{}')" 'Nothing to change'
 check "leftOut that is not a list"                 400 "$(req m PUT $V/$O '{"leftOut":"all"}')" '"field":"leftOut"'

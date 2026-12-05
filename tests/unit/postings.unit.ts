@@ -21,11 +21,11 @@ import { countryFacet, postedDay } from '../../scripts/ingest/postings/systems/w
 // @ts-expect-error a plain script, no types
 import { placeOf } from '../../scripts/ingest/postings/systems/icims.mjs';
 // @ts-expect-error a plain script, no types
-import { sitesOf } from '../../scripts/ingest/postings/systems/jibe.mjs';
+import { postingPage, sitesOf } from '../../scripts/ingest/postings/systems/jibe.mjs';
 // @ts-expect-error a plain script, no types
 import { countryOf, dayOf } from '../../scripts/ingest/postings/systems/successfactors-site.mjs';
 // @ts-expect-error a plain script, no types
-import { listAll, unescapeHtml, webAddress } from '../../scripts/ingest/postings/systems/shared.mjs';
+import { listAll, statedPay, unescapeHtml, webAddress } from '../../scripts/ingest/postings/systems/shared.mjs';
 // @ts-expect-error a plain script, no types
 import { beforeText, collect, inTurn, report, sameCareerByTitle, siteNames, stage, stillACareer } from '../../scripts/ingest/postings/jobs.mjs';
 // @ts-expect-error a plain script, no types
@@ -325,6 +325,20 @@ test('Greenhouse: one request, the whole board with its text', async () => {
   assert.match(one?.text ?? '', /^<div|^<p/, 'the escaped HTML is HTML again');
   const several = listed.find((posting) => posting.id === '4802172007');
   assert.deepEqual(several?.locations, ['Costa Mesa, California, United States', 'Fort Collins, Colorado, United States'], 'one line naming two places is two places');
+});
+
+test('pay a feed states as a field: its figures decide when its word for the period cannot be right', () => {
+  assert.deepEqual(statedPay(91800, 140250, 'per-year-salary'), { min: 91800, max: 140250, period: 'year' });
+  assert.deepEqual(statedPay(26, 33.1, 'per-hour-wage'), { min: 26, max: 33.1, period: 'hour' });
+  // CesiumAstro's Senior CAD Designer: an hourly wage under the word for a salary.
+  assert.deepEqual(statedPay(39.55, 46.74, 'per-year-salary'), { min: 39.55, max: 46.74, period: 'hour' });
+  assert.deepEqual(statedPay(85000, 120000, 'per-hour-wage'), { min: 85000, max: 120000, period: 'year' });
+  // A salary with a figure no one is paid, a month's pay and a sum paid once are not stated.
+  assert.equal(statedPay(12100, 143000, 'per-year-salary'), null);
+  assert.equal(statedPay(6000, 8000, 'per-month-salary'), null);
+  assert.equal(statedPay(500, 500, 'one-time'), null);
+  assert.equal(statedPay(4, 5, 'per-hour-wage'), null);
+  assert.equal(statedPay(60000, 80000, 'per-year-salary', 'CAD'), null);
 });
 
 test('Lever: one request; the pay the feed states as a field is carried beside the text', async () => {
@@ -1150,4 +1164,15 @@ test('a staged posting is read again when its title now says another career by i
   // The text made it a branch: what the title said is kept beside the reading, so it is not asked for on every run.
   assert.equal(sameCareerByTitle({ career: 'Welder' }, staged('TIG Welder', 'Welder')), true);
   assert.equal(sameCareerByTitle({ career: 'TIG Welder' }, staged('TIG Welder', 'Welder')), false);
+});
+
+test("a Jibe posting's page is on the board's own site, whatever host the feed calls canonical", () => {
+  // H-E-B's feed named H&R Block's site as every posting's canonical page, so Apply opened a page that is not there.
+  const heb = { slug: '263352', req_id: '263352', meta_data: { canonical_url: 'https://careers.hrblock.com/jobs/263352?lang=en-us' }, apply_url: 'https://jobs-heb.icims.com/jobs/263352/login' };
+  assert.equal(postingPage('careers.heb.com', heb), 'https://careers.heb.com/jobs/263352?lang=en-us');
+  // A canonical page on the board's own host is kept as the feed gives it.
+  const own = { slug: '7001', meta_data: { canonical_url: 'https://careers.manysites.test/jobs/7001?lang=en-us&foo=1' } };
+  assert.equal(postingPage('careers.manysites.test', own), 'https://careers.manysites.test/jobs/7001?lang=en-us&foo=1');
+  // With no id and no canonical page, the apply address.
+  assert.equal(postingPage('careers.x.test', { apply_url: 'https://jobs.x.test/apply/1' }), 'https://jobs.x.test/apply/1');
 });

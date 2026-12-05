@@ -1,30 +1,48 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { SearchX } from '@/components/ui/icons';
+import { ChevronDown, SearchX } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
-import { cn, plural } from '@/lib/utils';
+import { cn, focusRing, labelClass, pageTitleClass, plural, segmentClass, segmentedClass } from '@/lib/utils';
+import { atlasSections } from '@shared/atlas';
+import { groupRoute } from '@shared/route';
 import { versionPath } from '@shared/versions';
 import type { Skill } from '../../lib/api';
+import { onGroupArrowKeys } from '../../lib/roving';
 import { isNoVersion, useDeleteVersion, useSaveVersion, useVersion, type Version } from '../../lib/versions';
+import { rolesHref } from '../../lib/yourCompany';
 import { addSkill, changesOf, draftFromVersion, isOn, mergeSaved, runKey, sameChanges, toggleSkill, toggleTool, type DraftSkill, type VersionDraft } from '../../lib/versionDraft';
-import { ErrorNote, LoadError, PageLoading, busyButtonClass, outlineButtonClass, textButtonClass } from '../account/parts';
+import { ErrorNote, LoadError, PageLoading, textButtonClass } from '../account/parts';
+import { SkillMark } from '../account/SkillStatusButton';
+import { NOTHING, type Hit, type Selection } from '../atlas/camera';
+import { placesOf } from '../atlas/model';
+import { useAtlasModel } from '../atlas/useAtlasModel';
+import WheelStage, { type WheelStageHandle } from '../atlas/WheelStage';
+import type { Overlay } from '../atlas/wheel';
 import { SkillAdder } from '../jobs/JobSkillTags';
 import ConfirmDialog from '../layout/ConfirmDialog';
-import { EmptyState, PageContainer, PageHeader } from '../layout/Page';
-import type { PlacedSkill } from '../path/model';
-import { Route, type RowContext } from '../route/Route';
+import { EmptyState, PageContainer } from '../layout/Page';
+import { panelClass } from '../layout/Panel';
+import { RecordTag, RecordTags } from '../layout/RecordTag';
 
 /**
- * The editor of a company's version of a career, for the company's own
- * people: the path itself, not a form. Every skill of the standard is a tag
- * to tap (left out, or put back); a search adds a skill; under a skill that
- * has tools, its tools are chips to tap. Each tap is saved as it is made, so
- * there is nothing to send at the end and nothing to lose by leaving.
+ * The role editor: a company's own take on a standard career, for the
+ * company's people. The real Atlas wheel stands on the left (above, on a
+ * phone), whole, its centre ring included, with the role laid over it as a
+ * career is on /atlas: its route from the centre ring out in the accent, and
+ * each skill of the standard the role does not use drawn dashed. The list on
+ * the right is the control, cut as a career's skills are cut on its page
+ * (Fundamentals, then each field in the wheel's order). A skill is one row,
+ * its mark and its name: a filled check while the role uses it, an open
+ * circle while it does not. A row that is not as the standard has it carries
+ * a short upright bar at its right edge, as a revised line is marked in a
+ * document's margin; nothing on a row says what a tap will do.
+ *
+ * Each tap is saved as it is made, one save at a time, whole lists
+ * (lib/versionDraft.ts), so there is nothing to send at the end.
  */
 export default function VersionEditor({ companyId, occupationId }: { companyId: string; occupationId: string }) {
   const version = useVersion(companyId, occupationId);
-  // The editor starts from the version as it was when the page opened. A
-  // refetch while the person is tapping must not start it again.
+  // The editor starts from the role as it was when the page opened. A refetch while the person is tapping must not start it again.
   const [source, setSource] = useState<Version | null>(null);
   useEffect(() => {
     if (version.data) setSource((current) => current ?? version.data);
@@ -36,11 +54,11 @@ export default function VersionEditor({ companyId, occupationId }: { companyId: 
         {isNoVersion(version.error) ? (
           <EmptyState
             icon={SearchX}
-            title="No version of this career here"
-            description="It may have been deleted. Add the career again from Your jobs."
+            title="No role for this career here"
+            description="It may have been deleted. Add it again from Your company."
             action={
               <Button asChild className="h-10 rounded-lg">
-                <Link to="/employer">Your jobs</Link>
+                <Link to={rolesHref(companyId)}>Your company</Link>
               </Button>
             }
           />
@@ -50,9 +68,28 @@ export default function VersionEditor({ companyId, occupationId }: { companyId: 
       </PageContainer>
     );
   }
-  if (!source) return <PageLoading label="Loading career" />;
+  if (!source) return <PageLoading label="Loading role" />;
   return <Editor key={source.updatedAt} companyId={companyId} occupationId={occupationId} source={source} onReload={() => void version.refetch().then((next) => next.data && setSource(next.data))} />;
 }
+
+/** A skill as a row of the list holds it. */
+interface Row {
+  skill: DraftSkill;
+  on: boolean;
+  /** Not as the standard has it: a standard skill the role does not use, or a skill of the company's own. */
+  differs: boolean;
+}
+
+interface Part {
+  key: string;
+  name: string;
+  rows: Row[];
+}
+
+const SHOWING = ['all', 'changes'] as const;
+type Showing = (typeof SHOWING)[number];
+
+const footRowClass = 'flex min-h-12 w-full items-center border-t border-line px-4 text-left text-sm text-text-2 transition-colors hover:bg-surface-hover hover:text-text-1 sm:px-5';
 
 function Editor({ companyId, occupationId, source, onReload }: { companyId: string; occupationId: string; source: Version; onReload: () => void }) {
   const navigate = useNavigate();
@@ -60,10 +97,12 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
   const remove = useDeleteVersion(companyId);
   const [draft, setDraft] = useState<VersionDraft>(() => draftFromVersion(source));
   const [deleting, setDeleting] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  const [showing, setShowing] = useState<Showing>('all');
+  const base = useId();
 
-  // One save at a time, always of the draft as it stands: taps made while a
-  // save is on its way are sent when it comes back, as one more save.
+  // One save at a time, always of the draft as it stands: taps made while a save is on its way are sent when it comes back, as one more save.
   const latest = useRef(draft);
   const sent = useRef(changesOf(draft));
   const busy = useRef(false);
@@ -95,118 +134,297 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
   };
 
   const tapSkill = (skill: DraftSkill) => {
-    const on = isOn(draft, skill);
-    change(toggleSkill(latest.current, skill.id), `${skill.name} ${on ? (skill.standard ? 'left out' : 'taken off') : skill.standard ? 'put back' : 'added'}.`);
+    const was = isOn(latest.current, skill);
+    change(toggleSkill(latest.current, skill.id), `${skill.name} is ${was ? 'not ' : ''}in the role.`);
   };
   const tapTool = (skill: DraftSkill, tool: { id: string; name: string }) => {
-    const runs = draft.runs.includes(runKey(skill.id, tool.id));
-    change(toggleTool(latest.current, skill.id, tool.id), `${tool.name} ${runs ? 'not run' : 'run'} for ${skill.name}.`);
+    const runs = latest.current.runs.includes(runKey(skill.id, tool.id));
+    change(toggleTool(latest.current, skill.id, tool.id), `${tool.name} is ${runs ? 'not ' : ''}run for ${skill.name}.`);
   };
-  const add = (skill: Skill) => change(addSkill(latest.current, skill), `${skill.name} added.`);
 
-  const byId = useMemo(() => new Map(draft.skills.map((skill) => [skill.id, skill])), [draft.skills]);
-  const on = draft.skills.filter((skill) => isOn(draft, skill));
-  const addedCount = on.filter((skill) => !skill.standard).length;
-  const outCount = draft.skills.filter((skill) => skill.standard && !isOn(draft, skill)).length;
-  const pageOf = versionPath(occupationId, source.company);
-
-  const renderRow = (item: PlacedSkill, context: RowContext) => {
-    const skill = byId.get(item.id);
-    if (!skill) return null;
-    return (
-      <EditTag key={skill.id} skill={skill} group={context.group} on={isOn(draft, skill)} runs={draft.runs} onTap={() => tapSkill(skill)} onTool={(tool) => tapTool(skill, tool)} />
+  // ---- the list: the role's skills by the parts of the Atlas, as a career's page cuts them ---------------------------
+  const rows: Row[] = useMemo(
+    () =>
+      draft.skills.map((skill) => {
+        const on = isOn(draft, skill);
+        return { skill, on, differs: skill.standard ? !on : true };
+      }),
+    [draft]
+  );
+  const rowById = useMemo(() => new Map(rows.map((row) => [row.skill.id, row])), [rows]);
+  const parts: Part[] = useMemo(() => {
+    const groups = groupRoute(draft.skills).map((stop) =>
+      stop.kind === 'section' ? { key: stop.key, name: stop.group.name, skills: [...stop.skills] } : { key: stop.key, name: stop.skill.name, skills: [stop.skill] }
     );
+    return atlasSections(groups).map((section) => ({
+      key: section.key ?? 'other',
+      name: section.name ?? 'Other',
+      rows: section.groups.flatMap((group) => group.skills).flatMap((skill) => rowById.get(skill.id) ?? []),
+    }));
+  }, [draft.skills, rowById]);
+  const partOf = useMemo(() => new Map(parts.flatMap((part) => part.rows.map((row) => [row.skill.id, part.key] as const))), [parts]);
+
+  const standardCount = rows.filter((row) => row.skill.standard).length;
+  const usedOfStandard = rows.filter((row) => row.skill.standard && row.on).length;
+  const ownOn = rows.filter((row) => !row.skill.standard && row.on).length;
+  const changed = usedOfStandard < standardCount || ownOn > 0;
+  const pageOf = versionPath(occupationId, source.company);
+  useEffect(() => {
+    if (!changed) setShowing('all');
+  }, [changed]);
+
+  // Every part arrives open; one closed stays closed while the page is open.
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  const allOpen = parts.every((part) => !closed[part.key]);
+  const togglePart = (key: string) => setClosed((current) => ({ ...current, [key]: !current[key] }));
+  const toggleAll = () => setClosed(allOpen ? Object.fromEntries(parts.map((part) => [part.key, true])) : {});
+
+  // ---- the wheel -------------------------------------------------------------------------------------------------------
+  const { taxonomy, model } = useAtlasModel();
+  const wheel = useRef<WheelStageHandle>(null);
+  // The standard and the company's own skills in use are laid over the wheel; what of the standard the role does not
+  // use is drawn dashed: the engine's own way with what is missing (`have`).
+  const overlay: Overlay | null = useMemo(() => {
+    if (!model) return null;
+    const laid = rows.filter((row) => row.skill.standard || row.on).map((row) => row.skill.id);
+    const used = rows.filter((row) => row.on).map((row) => row.skill.id);
+    return { need: placesOf(model, laid), have: new Set(placesOf(model, used)), held: null };
+  }, [model, rows]);
+  const groupOfSkill = useMemo(() => {
+    const map = new Map<number, number>();
+    model?.G.forEach((group, g) => group.skills.forEach((s) => map.set(s, g)));
+    return map;
+  }, [model]);
+  const point = (skillId: string | null) => {
+    if (!skillId || !model) return wheel.current?.point(null);
+    const s = model.skillById.get(skillId);
+    if (s === undefined) return wheel.current?.point(null);
+    const g = groupOfSkill.get(s) ?? -1;
+    wheel.current?.point({ f: g >= 0 ? model.G[g].field : -1, g, s });
   };
+
+  // A press on the wheel opens that field on the wheel and brings its part of the list into view. It never changes the role.
+  const [selection, setSelection] = useState<Selection>(NOTHING);
+  const listRef = useRef<HTMLDivElement>(null);
+  const bringIntoView = (selector: string) =>
+    requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  const onWheel = (hit: Hit) => {
+    if (!model) return;
+    setSelection(hit.core || hit.f < 0 ? { ...NOTHING, core: true } : { ...NOTHING, field: hit.f });
+    const s = hit.s >= 0 ? hit.s : hit.g >= 0 ? model.G[hit.g]?.skills.find((each) => rowById.has(model.S[each]?.id ?? '')) : undefined;
+    const id = s !== undefined ? model.S[s]?.id : undefined;
+    const key = id && partOf.get(id);
+    if (!key) return;
+    setShowing('all');
+    setClosed((current) => ({ ...current, [key]: false }));
+    bringIntoView(`[data-role-skill="${id}"]`);
+  };
+
+  const add = (skill: Skill) => {
+    change(addSkill(latest.current, skill), `${skill.name} is in the role.`);
+    setShowing('all');
+    bringIntoView(`[data-role-skill="${skill.id}"]`);
+    requestAnimationFrame(() => point(skill.id));
+  };
+
+  const backToStandard = () => {
+    change({ ...latest.current, out: [], added: [] }, 'The role is as the standard is.');
+    setResetting(false);
+  };
+
+  const figures = changed
+    ? [`${standardCount} in the standard`, `${usedOfStandard} used`, ownOn > 0 ? `${ownOn} of your own` : null].filter(Boolean).join(' · ')
+    : `${plural(usedOfStandard, 'skill', 'skills')}, as the standard`;
 
   return (
-    <PageContainer size="narrow">
-      <PageHeader
-        backTo={{ to: '/employer', label: 'Your jobs' }}
-        eyebrow="Career"
-        title={source.title}
-        description="Tap a skill to leave it out or put it back. Under a skill, tap the tools you run. Each change is saved as you make it."
-      />
-
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2" data-version-status>
-        <p className="min-w-0 flex-1 basis-56 text-sm text-text-2">
-          <span className="tabular-nums text-text-1">{plural(on.length, 'skill', 'skills')}</span>
-          {addedCount > 0 && ` · ${addedCount} added`}
-          {outCount > 0 && ` · ${outCount} left out`}
-          <span className="ml-3 text-text-3" role="status" data-version-saved>
+    <PageContainer size="wide">
+      <header className="mb-5" data-role-heading>
+        <p className={cn(labelClass, 'mb-1.5')}>Role</p>
+        <h1 className={cn(pageTitleClass, 'break-words [text-wrap:balance]')}>{source.title}</h1>
+        <div className="flex flex-wrap items-center gap-x-4">
+          <RecordTags>
+            <RecordTag to={`/occupations/${occupationId}`} kind="Career" name={`Standard ${source.occupation.title}`} data-role-standard="" />
+          </RecordTags>
+          <Link to={pageOf} className={cn(textButtonClass, 'mt-3')} data-version-page>
+            Its page
+          </Link>
+          <span className="mt-3 text-[13px] text-text-3" role="status" data-version-saved>
             {save.isPending ? 'Saving' : save.isError ? '' : 'Saved'}
           </span>
-        </p>
-        <Link to={pageOf} className={textButtonClass} data-version-page>
-          See the page
-        </Link>
-      </div>
-
-      <div className="mb-5">
-        <SkillAdder id="version-skill-add" taken={on} onAdd={add} />
-      </div>
-
-      {draft.skills.length === 0 ? (
-        <p className="text-sm text-text-2">The standard path has no skills yet. Add the ones this career needs here.</p>
-      ) : (
-        <div data-version-editor>
-          <Route skills={draft.skills} renderRow={renderRow} />
         </div>
-      )}
+      </header>
 
-      {/* A save that was refused stays in view until it is put right. */}
-      {save.isError && (
-        <div className="sticky bottom-3 z-20 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line-strong bg-surface p-3" data-version-error>
-          <ErrorNote error={save.error} className="min-w-0 flex-1 basis-56" />
-          <button
-            type="button"
-            className={textButtonClass}
-            onClick={() => {
-              save.reset();
-              push();
-            }}
-          >
-            Try again
-          </button>
-          <button
-            type="button"
-            className={textButtonClass}
-            onClick={() => {
-              save.reset();
-              onReload();
-            }}
-          >
-            Reload
-          </button>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
+        <div className={cn(panelClass, 'relative min-w-0 overflow-hidden lg:sticky lg:top-[calc(var(--header-height)+16px)]')} data-role-wheel="">
+          {model ? (
+            <WheelStage
+              ref={wheel}
+              model={model}
+              selection={selection}
+              overlay={overlay}
+              onChoose={onWheel}
+              label={`${source.title} on the Atlas of Manufacturing. The list beside it holds the same skills in words, and is where the role is changed.`}
+              className="h-[340px] sm:h-[440px] lg:h-[min(660px,calc(100vh-var(--header-height)-48px))]"
+            >
+              {(selection.core || selection.field >= 0) && (
+                <button
+                  type="button"
+                  onClick={() => setSelection(NOTHING)}
+                  className={cn('absolute left-3 top-3 z-10 min-h-9 rounded-lg px-2.5 text-[13px] font-medium text-text-2 hover:text-text-1', focusRing)}
+                  data-role-wheel-whole
+                >
+                  Whole atlas
+                </button>
+              )}
+            </WheelStage>
+          ) : taxonomy.isError ? (
+            <div className="p-4">
+              <LoadError error={taxonomy.error} onRetry={() => void taxonomy.refetch()} retrying={taxonomy.isFetching} />
+            </div>
+          ) : (
+            <div className="h-[340px] sm:h-[440px] lg:h-[660px]" aria-busy="true" />
+          )}
         </div>
-      )}
 
-      <div className="mt-10 border-t border-line pt-5">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            remove.reset();
-            setDeleting(true);
-          }}
-          className={cn('h-10 rounded-lg', outlineButtonClass, busyButtonClass)}
-          data-version-delete
-        >
-          Delete this version
-        </Button>
+        <div ref={listRef} className="min-w-0">
+          <section className={cn(panelClass, 'min-w-0 overflow-clip')} aria-labelledby={`${base}-skills`} data-version-editor="">
+            <div className="px-4 pb-2.5 pt-3 sm:px-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id={`${base}-skills`} className="text-[15px] font-medium text-text-3">
+                  Skills
+                </h2>
+                {parts.length > 1 && (
+                  <button type="button" aria-expanded={allOpen} onClick={toggleAll} className={cn('-mr-2 min-h-10 shrink-0 rounded-lg px-2 text-[13px] font-medium text-text-2 hover:text-text-1', focusRing)}>
+                    {allOpen ? 'Collapse all' : 'Expand all'}
+                  </button>
+                )}
+              </div>
+              <p className="text-sm tabular-nums text-text-2" data-version-status>
+                {figures}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3 sm:px-5">
+              <div className="min-w-0 flex-1 basis-60">
+                <SkillAdder id="version-skill-add" taken={rows.filter((row) => row.on).map((row) => row.skill)} onAdd={add} />
+              </div>
+              {changed && (
+                <div role="radiogroup" aria-label="Skills shown" className={cn(segmentedClass, 'flex shrink-0')} onKeyDown={(event) => onGroupArrowKeys(event, SHOWING, showing, setShowing)} data-role-showing>
+                  {SHOWING.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={showing === key}
+                      tabIndex={showing === key ? 0 : -1}
+                      onClick={() => setShowing(key)}
+                      className={cn(segmentClass(showing === key), 'min-h-9 px-3 text-[13px]')}
+                    >
+                      {key === 'all' ? 'All' : 'Changes'}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 border-t border-line px-4 pb-3 pt-1 sm:px-5" onMouseLeave={() => point(null)}>
+              {draft.skills.length === 0 ? (
+                <p className="py-3 text-sm text-text-2">None yet.</p>
+              ) : (
+                parts.map((part, index) => {
+                  const shown = showing === 'changes' ? part.rows.filter((row) => row.differs) : part.rows;
+                  if (shown.length === 0) return null;
+                  const isOpen = !closed[part.key];
+                  const branchId = `${base}-part-${index}`;
+                  const used = part.rows.filter((row) => row.on).length;
+                  return (
+                    <div key={part.key} className="branch-group" data-role-part={part.key} data-open={isOpen || undefined}>
+                      <h3>
+                        <button type="button" className={cn('branch-group-head', focusRing)} aria-expanded={isOpen} aria-controls={branchId} onClick={() => togglePart(part.key)}>
+                          <span className="min-w-0 break-words">{part.name}</span>
+                          <span className="shrink-0 text-[13px] font-normal tabular-nums text-text-3" data-group-figure>
+                            {used === part.rows.length ? used : `${used} of ${part.rows.length}`}
+                          </span>
+                          <ChevronDown aria-hidden="true" className={cn('ml-auto h-4 w-4 shrink-0 text-text-3 transition-transform', isOpen && 'rotate-180')} />
+                        </button>
+                      </h3>
+                      {isOpen && (
+                        <ul id={branchId} className="branch" aria-label={part.name}>
+                          {shown.map((row) => (
+                            <RoleRow key={row.skill.id} row={row} runs={draft.runs} onTap={() => tapSkill(row.skill)} onTool={(tool) => tapTool(row.skill, tool)} onPoint={point} />
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            {changed && (
+              <button type="button" onClick={() => setResetting(true)} className={cn(footRowClass, focusRing)} data-role-reset>
+                Back to the standard
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                remove.reset();
+                setDeleting(true);
+              }}
+              className={cn(footRowClass, focusRing)}
+              data-version-delete
+            >
+              Delete this role
+            </button>
+          </section>
+
+          {/* A save that was refused stays in view until it is put right. */}
+          {save.isError && (
+            <div className="sticky bottom-3 z-20 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line-strong bg-surface p-3" data-version-error>
+              <ErrorNote error={save.error} className="min-w-0 flex-1 basis-56" />
+              <button
+                type="button"
+                className={textButtonClass}
+                onClick={() => {
+                  save.reset();
+                  push();
+                }}
+              >
+                Try again
+              </button>
+              <button
+                type="button"
+                className={textButtonClass}
+                onClick={() => {
+                  save.reset();
+                  onReload();
+                }}
+              >
+                Reload
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       <ConfirmDialog
+        open={resetting}
+        title="Back to the standard?"
+        description={<p>Every skill of the standard {source.occupation.title} is used again, and the skills of your own come off. The tools you marked stay.</p>}
+        confirmLabel="Back to the standard"
+        onConfirm={backToStandard}
+        onCancel={() => setResetting(false)}
+      />
+      <ConfirmDialog
         open={deleting}
-        title="Delete this version?"
+        title="Delete this role?"
         description={
           <p>
-            {source.title} is removed for good, with what it adds, leaves out and runs. The standard {source.occupation.title} stays as it is.
+            {source.title} is removed for good, with its skills of its own and its tools. The standard {source.occupation.title} stays as it is.
           </p>
         }
-        confirmLabel="Delete version"
+        confirmLabel="Delete role"
         busy={remove.isPending}
         error={remove.error}
-        onConfirm={() => remove.mutate(occupationId, { onSuccess: () => navigate('/employer') })}
+        onConfirm={() => remove.mutate(occupationId, { onSuccess: () => navigate(rolesHref(companyId)) })}
         onCancel={() => setDeleting(false)}
       />
       <p className="sr-only" role="status" aria-live="polite">
@@ -216,60 +434,36 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
   );
 }
 
-/** The box of a tag that is a switch: filled with a tick when the skill is on the path, empty when it is not. */
-function Box({ on }: { on: boolean }) {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={cn('h-5 w-5 shrink-0', on ? 'text-text-1' : 'text-text-3')}>
-      {on ? (
-        <>
-          <rect x="2" y="2" width="16" height="16" rx="4" fill="currentColor" />
-          <path d="M6.2 10.3l2.5 2.5 5-5.3" stroke="var(--bg)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-        </>
-      ) : (
-        <rect x="2.75" y="2.75" width="14.5" height="14.5" rx="3.25" stroke="currentColor" strokeWidth="1.5" />
-      )}
-    </svg>
-  );
-}
-
 const chipClass =
   'inline-flex min-h-9 max-w-full items-center rounded-full border px-3 text-sm leading-tight transition-colors [overflow-wrap:anywhere] [@media(pointer:coarse)]:min-h-11';
 
-interface EditTagProps {
-  skill: DraftSkill;
-  /** The skill's group, when it stands by itself on the route: said under its name. */
-  group: string | null;
-  on: boolean;
+interface RoleRowProps {
+  row: Row;
   runs: string[];
   onTap: () => void;
   onTool: (tool: { id: string; name: string }) => void;
+  onPoint: (skillId: string | null) => void;
 }
 
 /**
- * One skill in the editor: the whole tag is a switch, a full finger tall.
- * On, it is lit and its tools stand under it as chips; off, it is quiet, a
- * standard skill struck through and said to be left out.
+ * One skill of the role, hung off its part's trunk: the whole row is the switch, a full finger tall, its mark and
+ * its name. A filled check while the role uses it; an open circle and meta ink while it does not. A short upright
+ * bar at the row's right edge where it is not as the standard has it. Its tools stand under it while it is used.
  */
-function EditTag({ skill, group, on, runs, onTap, onTool }: EditTagProps) {
-  const change = skill.standard ? (on ? null : 'Left out') : on ? 'Added' : 'Not added';
-  const second = [group, change].filter(Boolean).join(' · ') || null;
+function RoleRow({ row, runs, onTap, onTool, onPoint }: RoleRowProps) {
+  const { skill, on, differs } = row;
   return (
-    <li data-edit-skill={skill.id} data-on={on} data-status={on ? undefined : 'none'} className="skill-tag flex-col">
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={on}
-        onClick={onTap}
-        className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left text-sm leading-snug focus-visible:[outline-offset:-2px]"
-      >
-        <Box on={on} />
-        <span className="min-w-0 [overflow-wrap:anywhere]">
-          <span className={cn('block', !on && skill.standard && 'line-through decoration-text-3')}>{skill.name}</span>
-          {second && <span className="block text-xs font-normal text-text-3">{second}</span>}
+    <li className="branch-item" data-role-skill={skill.id} data-edit-skill={skill.id} data-on={on} data-differs={differs || undefined} onMouseEnter={() => onPoint(skill.id)}>
+      <button type="button" role="checkbox" aria-checked={on} onClick={onTap} onFocus={() => onPoint(skill.id)} className={cn('branch-skill min-h-11 gap-2.5 pr-4', focusRing)}>
+        <SkillMark status={on ? 'held' : 'none'} />
+        <span className={cn('min-w-0 flex-1 [overflow-wrap:anywhere]', on ? 'text-text-1' : 'text-text-3')}>
+          {skill.name}
+          <span className="sr-only">{on ? ', in the role' : ', not in the role'}</span>
         </span>
+        {differs && <span aria-hidden="true" className="absolute bottom-2 right-0 top-2 w-[3px] rounded-full bg-text-1" data-role-mark />}
       </button>
       {on && skill.tools.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5 pb-2.5 pl-[42px] pr-3" aria-label={`Tools run for ${skill.name}`} data-edit-tools>
+        <ul className="flex flex-wrap gap-1.5 pb-2.5 pl-[30px]" aria-label={`Tools run for ${skill.name}`} data-edit-tools>
           {skill.tools.map((tool) => {
             const pressed = runs.includes(runKey(skill.id, tool.id));
             return (
@@ -279,10 +473,7 @@ function EditTag({ skill, group, on, runs, onTap, onTool }: EditTagProps) {
                   aria-pressed={pressed}
                   onClick={() => onTool(tool)}
                   data-tool={tool.id}
-                  className={cn(
-                    chipClass,
-                    pressed ? 'border-text-1 font-medium text-text-1' : 'border-line-strong text-text-2 hover:bg-surface-hover hover:text-text-1'
-                  )}
+                  className={cn(chipClass, focusRing, pressed ? 'border-text-1 font-medium text-text-1' : 'border-line-strong text-text-2 hover:bg-surface-hover hover:text-text-1')}
                 >
                   {tool.name}
                 </button>

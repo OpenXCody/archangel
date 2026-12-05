@@ -42,12 +42,18 @@ interface SkillGroupsProps {
   named?: ReadonlySet<string>;
   /** On a job: the company whose posting names them, so the heading says who asks ("American Housing asks for"). */
   namedBy?: string;
+  /**
+   * A seeker's route card stands above and counts these same skills: how many
+   * are held is said there, once, and the heading here keeps to the count.
+   */
+  heldSaid?: boolean;
 }
 
 /**
  * A career's skills (`#skills`), on a career's page, a company's version and
  * a job's page: one card, its heading with the count beside it ("Skills ·
- * 24"; a seeker's "2 of 24 held" once they hold one, never "0 of") and, where
+ * 24"; a seeker's "2 of 24 held" once they hold one, never "0 of", and not
+ * where the route card above has said the same figure, `heldSaid`) and, where
  * there is more than one part, "Collapse all" / "Expand all" at its right.
  * Nothing else: no sentence, and nothing that asks anyone to sign in.
  *
@@ -68,7 +74,7 @@ interface SkillGroupsProps {
  *
  * No skill is called next or then.
  */
-export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named, namedBy }: SkillGroupsProps) {
+export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named, namedBy, heldSaid = false }: SkillGroupsProps) {
   const headingId = useId();
   const base = useId();
   const route = useMemo(() => groupRoute(skills), [skills]);
@@ -115,7 +121,7 @@ export function SkillGroups({ skills, marks, keepAs, leftOut = [], before, named
       <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
         <h2 id={headingId} className="text-[15px] font-medium text-text-3">
           {onlyNamed ? (namedBy ? `${namedBy} asks for` : 'Skills in this posting') : 'Skills'} <span className="tabular-nums">· {onlyNamed && named ? named.size : skills.length}</span>
-          {share && share.held > 0 && !onlyNamed && (
+          {share && share.held > 0 && !onlyNamed && !heldSaid && (
             <span className="ml-2 text-sm font-normal tabular-nums text-text-3" data-held-count>
               {share.held} of {share.total} held
             </span>

@@ -17,6 +17,7 @@ import { adminSetFacts } from '../lib/provenance.js';
 import { refuseDeleteWithJobs } from '../lib/writes.js';
 import { containing } from '../lib/like.js';
 import { handle } from '../lib/auth.js';
+import { newIndustriesJson, newIndustriesOf } from '../lib/newIndustries.js';
 
 /** A company with this many factories nationwide counts as established. */
 const ESTABLISHED_MIN_SITES = 5;
@@ -111,6 +112,8 @@ router.get('/', handle(async (req: Request, res: Response) => {
       curated: factories.curated,
       openPositions: factories.openPositions,
       createdAt: factories.createdAt,
+      // Its company's new industries ([] for none): where it has any, the row says them in place of the factory's tags.
+      newIndustries: newIndustriesJson(sql.raw('factories.company_id')),
     })
     .from(factories)
     .where(whereClause)
@@ -377,6 +380,8 @@ router.get('/:id', handle(async (req: Request, res: Response) => {
   res.json({
     ...factory,
     company,
+    // Its company's new industries ([] for none), said in place of the factory's tags where there are any.
+    newIndustries: factory.companyId ? await newIndustriesOf(db, factory.companyId) : [],
     // Where its facts came from, for the foot of the page.
     sources: await sourcesOf('factories', id),
     nearby,

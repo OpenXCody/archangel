@@ -124,7 +124,10 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   '0118_texas_hubs_5.sql',
   // data/employers/places.json again, with the 29 Texas places employers' postings waited at on 2026-12-05: 14 pointed at
   // their factory (most of them 0118's), 15 offices, warehouses and customers' sites left.
-  '0119_posting_places_4.sql'];
+  '0119_posting_places_4.sql',
+  // New industries: labels an admin gives a company by hand, two at most, said in place of its tags
+  // (new_industries, company_new_industries). The first: American Housing is Housing.
+  '0120_new_industries.sql', '0121_skills_catalogue_7.sql', '0122_skill_taxonomy_8.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

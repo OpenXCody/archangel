@@ -40,6 +40,8 @@ export interface CareerBlock {
   to: string;
   /** Whether a military career is named to lie under it. */
   rated: boolean;
+  /** A seeker's own skills, laid over with no career: no military career lies under them. */
+  own?: boolean;
 }
 
 interface AtlasListProps {
@@ -382,7 +384,7 @@ const AtlasList = forwardRef<AtlasListHandle, AtlasListProps>(function AtlasList
     >
       {careerNote}
       {career && (
-        <div className="mb-1 border-b border-line pb-3.5 pt-2" data-atlas-career>
+        <div className="mb-1 border-b border-line pb-3.5 pt-2" data-atlas-career={career.own ? 'own' : ''}>
           <p className={EYEBROW} data-atlas-career-eyebrow>
             {career.eyebrow}
           </p>
@@ -412,9 +414,11 @@ const AtlasList = forwardRef<AtlasListHandle, AtlasListProps>(function AtlasList
               ))}
             </div>
           )}
-          <button type="button" onClick={onPickRating} data-atlas-rating className={cn('mt-2.5 inline-flex min-h-8 items-center text-xs text-text-2 underline', focusRing)}>
-            {career.rated ? 'Change military rating' : 'Add a military rating'}
-          </button>
+          {!career.own && (
+            <button type="button" onClick={onPickRating} data-atlas-rating className={cn('mt-2.5 inline-flex min-h-8 items-center text-xs text-text-2 underline', focusRing)}>
+              {career.rated ? 'Change military rating' : 'Add a military rating'}
+            </button>
+          )}
         </div>
       )}
 

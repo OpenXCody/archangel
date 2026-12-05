@@ -7,6 +7,7 @@ import CompanyLogo from '../CompanyLogo';
 import { readStored, removeStored, writeStored } from '../../lib/storage';
 import { groupHeading, groupRows, noResults, recordRows, regionRows, ROWS_PER_GROUP, type SearchRow } from './results';
 import { publicKeys } from '../../lib/queryKeys';
+import { newIndustryPath } from '@shared/newIndustries';
 
 interface GlobalSearchProps {
   isOpen: boolean;
@@ -25,6 +26,8 @@ function pageOf(row: SearchRow): string | null {
       return `/map?state=${encodeURIComponent(row.code)}`;
     case 'industry':
       return `/industries/${row.slug}`;
+    case 'newIndustry':
+      return newIndustryPath(row.slug);
     case 'company':
       return `/companies/${row.id}`;
     case 'factory':

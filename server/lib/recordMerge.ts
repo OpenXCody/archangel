@@ -9,6 +9,7 @@ import { mergeTools } from './tools.js';
 import { mergeVersionSkills, moveVersions } from './versions.js';
 import { mergePlants } from './plantPairs.js';
 import { notAnEmployerHere } from './military.js';
+import { moveNewIndustries } from './newIndustries.js';
 
 /**
  * Merging one record into another of its kind. A company, a career or a
@@ -66,6 +67,8 @@ export async function mergeRecords(kind: RecordKind, fromId: string, intoId: str
     }
     const moved = await attachedTo(tx, kind, fromId);
     let href = `/${kind === 'career' ? 'occupations' : 'skills'}/${intoId}`;
+    // A company's new industries: what the kept company carried before and after, and what it had no room for.
+    let labels: Awaited<ReturnType<typeof moveNewIndustries>> = null;
 
     if (kind === 'company') {
       const [gone] = await tx.select().from(companies).where(eq(companies.id, fromId)).limit(1);
@@ -111,6 +114,12 @@ export async function mergeRecords(kind: RecordKind, fromId: string, intoId: str
       await tx.execute(sql`UPDATE external_references SET entity_id = ${intoId} WHERE entity_type = 'companies' AND entity_id = ${fromId}`);
       // Its versions of careers go to the kept company.
       await moveVersions(tx, 'company', fromId, intoId);
+      // Its new industries go to the kept company where it has room (two at most), after its own, in their order.
+      // The rest go with the merged company, and a label nobody carries then goes with them (migration 0120).
+      labels = await moveNewIndustries(tx, fromId, intoId);
+      const taken = labels ? labels.after.length - labels.before.length : 0;
+      if (taken > 0) moved.newIndustries = taken;
+      else delete moved.newIndustries;
       // The slug is unique: the row that is going gives it up before the kept row can take it.
       await tx.delete(companies).where(eq(companies.id, fromId));
       // The kept company takes whatever profile it lacks, and remembers the old name.
@@ -225,7 +234,12 @@ export async function mergeRecords(kind: RecordKind, fromId: string, intoId: str
       recordId: intoId,
       recordName: into.name,
       action: 'merged',
-      detail: { merged: { id: fromId, name: from.name }, ...(Object.keys(moved).length > 0 ? { moved } : {}) },
+      detail: {
+        merged: { id: fromId, name: from.name },
+        ...(Object.keys(moved).length > 0 ? { moved } : {}),
+        ...(labels && labels.after.length > labels.before.length ? { changes: { newIndustries: [labels.before, labels.after] } } : {}),
+        ...(labels && labels.left.length > 0 ? { newIndustriesLeft: labels.left } : {}),
+      },
     });
     return { kept: { id: intoId, name: into.name, href }, merged: { id: fromId, name: from.name }, moved };
   });

@@ -4,13 +4,16 @@ import { useMapStore } from '../../../stores/mapStore';
 import { cityState } from '../../../lib/places';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
 import CompanyLogo from '../../CompanyLogo';
-import { companyTagPool, factoryTags, tagLabel } from '@shared/tags';
+import { companyTagPool, factoryTags } from '@shared/tags';
+import { makesLine } from '@shared/newIndustries';
 import { Heading, Section, JobRows, CareerRows, More, RowList, NodeRow, PageLinks, ListLink, Figures, SECONDARY_BUTTON, ownCareerLine } from './parts';
 
 export default function CompanyView({ company }: { company: CompanyDetail }) {
   const { flyTo, selectFactory, setHoveredFactory } = useMapStore();
   const name = formatCompanyName(company.name);
   const plants = company.factories ?? [];
+  // Its new industries, given by hand: where it has any they stand under its name in place of its tags.
+  const labelled = (company.newIndustries ?? []).length > 0;
   const states = new Set(plants.map((f) => f.state).filter(Boolean));
   const jobs = company.jobs ?? [];
   // The record lists the first few open jobs and says how many there are in all.
@@ -27,8 +30,8 @@ export default function CompanyView({ company }: { company: CompanyDetail }) {
       <Heading
         title={name}
         logo={<CompanyLogo name={name} domain={company.domain} size={44} />}
-        // The industry most of its factories are in.
-        subtitle={companyTagPool(plants.map((plant) => ({ naics: plant.naics, subsector: plant.industry, companyName: company.name }))).slice(0, 2).map(tagLabel).join(' · ') || undefined}
+        // What it makes: its new industries where it has any, else the tags its factories fall under.
+        subtitle={makesLine(company.newIndustries, companyTagPool(plants.map((plant) => ({ naics: plant.naics, subsector: plant.industry, companyName: company.name })))) ?? undefined}
       />
       {/* The way on, at the top, named for where it goes; what the company is, with it. */}
       <PageLinks links={[{ to: `/companies/${company.slug || company.id}`, label: 'Company page' }]} />
@@ -67,7 +70,9 @@ export default function CompanyView({ company }: { company: CompanyDetail }) {
                 key={plant.id}
                 icon={Factory}
                 title={formatFactoryName(plant.name)}
-                subtitle={[cityState(plant.city, plant.state), factoryTags({ naics: plant.naics, subsector: plant.industry, companyName: company.name }).slice(0, 1).map(tagLabel)[0]].filter(Boolean).join(' · ') || undefined}
+                // Its place, and its first tag. A company with new industries says them once, under its name: its
+                // factories' rows do not say them again, and say no tag in their place.
+                subtitle={[cityState(plant.city, plant.state), labelled ? null : makesLine(null, factoryTags({ naics: plant.naics, subsector: plant.industry, companyName: company.name }), 1)].filter(Boolean).join(' · ') || undefined}
                 onPress={() => {
                   selectFactory(plant.id);
                   if (plant.latitude && plant.longitude) {

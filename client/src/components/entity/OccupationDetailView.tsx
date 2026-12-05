@@ -14,6 +14,7 @@ import { DetailHeader, DetailSection, RecordList, RecordRow, ShowAll } from '../
 import { CivilianReach } from '../reach/CivilianReach';
 import { useSkillMarks } from '../path/useSkillMarks';
 import { CareerLadderSection } from '../route/CareerLadder';
+import { RouteCard } from '../route/RouteCard';
 import { SkillGroups } from '../route/SkillGroups';
 import { type Head, OpenJobsSection, MilitaryCareerRows } from './parts';
 
@@ -29,8 +30,11 @@ import { type Head, OpenJobsSection, MilitaryCareerRows } from './parts';
  * 2. Its skills, straight after (`SkillGroups`): one card holding the parts
  *    of the Atlas the path reaches as branches, every one open when the page
  *    arrives, each skill hanging off its part by a rounded elbow and opening
- *    the skill's page. A seeker's count stands beside the heading once they
- *    hold a skill. Nothing asks anyone to sign in.
+ *    the skill's page. Nothing asks anyone to sign in. For a seeker a
+ *    civilian career's route stands between the two (`RouteCard`): how many
+ *    of its skills they hold, the first three they do not, and "Set as goal".
+ *    A military career has no card (it is where a person comes from, never a
+ *    goal) and says a seeker's count beside the Skills heading instead.
  * 3. Where it leads (a civilian career on a ladder): one frame, where people
  *    come from, this career, where it leads, as the same connector tree
  *    (`CareerLadder`).
@@ -44,8 +48,8 @@ import { type Head, OpenJobsSection, MilitaryCareerRows } from './parts';
  *
  * The page's name is said once, in its heading: no tree's root says it again.
  * No section carries a sentence about itself: a heading, then what it heads.
- * The page reads a person's marks and changes none: setting a goal and
- * marking a skill are done on Profile, never here.
+ * The page reads a person's marks and changes none: a skill is marked on
+ * Profile, never here. Its one action is the route card's "Set as goal".
  */
 
 export default function OccupationDetailView({ data, head }: { data: OccupationDetail; head: Head }) {
@@ -95,7 +99,12 @@ export default function OccupationDetailView({ data, head }: { data: OccupationD
           <p className="text-sm text-text-2">None yet.</p>
         </DetailSection>
       ) : (
-        <SkillGroups skills={skills} marks={marks} keepAs={data.id} before={marks && <ErrorNote error={markError} className="mb-3" />} />
+        <>
+          {/* A seeker's route to it: where they stand, what comes after, and the way to make it a goal. */}
+          {marks && !service && <RouteCard career={{ id: data.id, title: data.title }} skills={skills} marks={marks} />}
+          {/* The route card counts the same skills: how many are held is said there. */}
+          <SkillGroups skills={skills} marks={marks} keepAs={data.id} heldSaid={Boolean(marks) && !service} before={marks && <ErrorNote error={markError} className="mb-3" />} />
+        </>
       )}
 
       {/* Where it stands among careers: where people come to it from, and where it leads. */}

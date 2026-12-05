@@ -24,9 +24,10 @@ interface Catalogue {
 }
 
 const catalogue = JSON.parse(readFileSync('data/skills/catalogue.json', 'utf8')) as Catalogue;
-// The catalogue's latest migration. 0033 was the first, 0048 the second, 0057 the third, 0059 the fourth and 0070 the
-// fifth; each is as it was applied.
-const MIGRATION = 'migrations/0095_skills_catalogue_6.sql';
+// The catalogue's latest migration. 0033 was the first, 0048 the second, 0057 the third, 0059 the fourth, 0070 the
+// fifth and 0095 the sixth; each is as it was applied.
+const MIGRATION = 'migrations/0121_skills_catalogue_7.sql';
+const SIXTH_MIGRATION = 'migrations/0095_skills_catalogue_6.sql';
 const FIFTH_MIGRATION = 'migrations/0070_skills_catalogue_5.sql';
 /** The skills a catalogue migration keeps, by name as its SQL writes them. */
 const keptBy = (sql: string) => new Set([...sql.matchAll(/^INSERT INTO skills \(name, category\) SELECT '((?:[^']|'')+)',/gm)].map((m) => m[1]));
@@ -115,8 +116,8 @@ test('the migration knows every stored name before it changes anything, adds wha
   // A path is written in data/careers/paths.json: this migration writes none.
   assert.ok(!sql.includes('INSERT INTO occupation_skills'), 'the migration attaches no skill to a career');
   assert.ok(catalogue.skills.every((skill) => !('careers' in skill)), 'no skill carries "careers"');
-  // A merge takes the merged skill's makes and the marks people put on them (migration 0050).
-  at("IF to_regclass('public.skill_makes') IS NOT NULL THEN");
+  // A merge takes the merged skill's tools and the marks people put on them (a catalogue after 0103; its makes before).
+  at('UPDATE tool_skills x SET skill_id = k,');
   // Next to each other, the catalogue first: the taxonomy places exactly the skills this one leaves.
   assert.match(readFileSync('scripts/migrate.mjs', 'utf8'), /'0048_skills_catalogue_2\.sql', '0049_skill_taxonomy_2\.sql'/);
   // The third restated the catalogue after the paths: it added other names and no skill, so no taxonomy follows it.
@@ -126,6 +127,7 @@ test('the migration knows every stored name before it changes anything, adds wha
   assert.match(readFileSync('scripts/migrate.mjs', 'utf8'), /'0059_skills_catalogue_4\.sql', '0060_skill_taxonomy_3\.sql'/);
   assert.match(readFileSync('scripts/migrate.mjs', 'utf8'), /'0070_skills_catalogue_5\.sql', '0071_skill_taxonomy_5\.sql'/);
   assert.match(readFileSync('scripts/migrate.mjs', 'utf8'), /'0095_skills_catalogue_6\.sql', '0096_skill_taxonomy_7\.sql'/);
+  assert.match(readFileSync('scripts/migrate.mjs', 'utf8'), /'0121_skills_catalogue_7\.sql', '0122_skill_taxonomy_8\.sql'/);
 });
 
 test('the third migration added other names only: every skill it keeps was kept by the one before', () => {
@@ -215,12 +217,11 @@ test('the fifth migration adds the trades of the industries the catalogue lacked
 
 test('the sixth migration adds the skills the rebuilt areas found missing, takes one back from the removed list and folds J-STD-001 Soldering into Through-Hole Soldering', () => {
   const before = readFileSync(FIFTH_MIGRATION, 'utf8');
-  const after = readFileSync(MIGRATION, 'utf8');
+  const after = readFileSync(SIXTH_MIGRATION, 'utf8');
   const [was, now] = [keptBy(before), keptBy(after)];
   const added = [...now].filter((name) => !was.has(name));
   assert.equal(added.length, 136);
   assert.equal(now.size, 1158);
-  assert.equal(catalogue.skills.length, 1158);
   assert.deepEqual([...was].filter((name) => !now.has(name)), ['J-STD-001 Soldering'], 'one skill leaves, into another');
   // Production Scheduling comes back from the removed list (the owner's decision), and no other removed name does:
   // the four others the areas proposed (Boring Mill Operation, Cycle Counting, Fatigue Testing, Fault Tree Analysis)
@@ -279,4 +280,27 @@ test('the pass kept every name it folded or renamed, as an earlier name of the s
   for (const brand of ['FANUC', 'Allen-Bradley', 'Siemens', 'Mastercam', 'SolidWorks', 'AutoCAD', 'CATIA', 'LabVIEW', 'Vericut', 'KUKA', 'ABB ']) {
     assert.ok(![...names].some((name) => name.includes(brand)), `no skill is named for ${brand.trim()}`);
   }
+});
+
+const MEAT = ['Knife Sharpening and Steeling', 'Carcass Dressing', 'Carcass Fabrication', 'Humane Handling and Stunning', 'Meat Deboning and Trimming'];
+
+test('the seventh migration removes the kill floor\'s and the meat cutter\'s skills and changes nothing else', () => {
+  const before = readFileSync(SIXTH_MIGRATION, 'utf8');
+  const after = readFileSync(MIGRATION, 'utf8');
+  const [was, now] = [keptBy(before), keptBy(after)];
+  assert.deepEqual([...now].filter((name) => !was.has(name)), [], 'no skill added');
+  assert.deepEqual([...was].filter((name) => !now.has(name)).sort(), [...MEAT].sort());
+  assert.equal(now.size, 1153);
+  assert.equal(catalogue.skills.length, 1153);
+  const removedBy = (sql: string) => new Set(sql.split('\n').filter((line) => line.startsWith('DELETE FROM skills WHERE name IN')).flatMap((line) => [...line.matchAll(/'((?:[^']|'')+)'/g)].map((m) => m[1])));
+  assert.deepEqual([...removedBy(after)].filter((name) => !removedBy(before).has(name)).sort(), [...MEAT].sort());
+  assert.deepEqual([...removedBy(before)].filter((name) => !removedBy(after).has(name)), [], 'nothing comes back from the removed list');
+  const renames = (sql: string) => sql.split('\n').filter((line) => line.startsWith('SELECT pg_temp.rename_skill(')).sort();
+  assert.deepEqual(renames(after), renames(before), 'no skill renamed or merged');
+  // Work that is never ours (CLAUDE.md, "Coverage"): no career, military career, tool or path names these skills.
+  const named = JSON.stringify([readFileSync('data/careers/paths.json', 'utf8'), readFileSync('data/careers/military/paths.json', 'utf8'), readFileSync('data/tools/tools.json', 'utf8')]);
+  for (const name of MEAT) assert.ok(!named.includes(`"${name}"`), `${name} is named nowhere`);
+  // The catalogue migration comes straight before its taxonomy's.
+  const list = MIGRATIONS as string[];
+  assert.equal(list.indexOf('0122_skill_taxonomy_8.sql'), list.indexOf('0121_skills_catalogue_7.sql') + 1);
 });

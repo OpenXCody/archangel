@@ -9,7 +9,7 @@ import { rowsOf } from './rows.js';
 import { companyInScope } from './scope.js';
 import { byCompanyStanding, companyStandings } from './industries.js';
 import { placeOf, placeSql, type SkillPlace } from './taxonomy.js';
-import { routeOrder } from './route.js';
+import { routeJoins, routeOrder } from './route.js';
 import { isUuid } from './writes.js';
 import { VERSION_ADDED_MAX, VERSION_TOOLS_MAX, versionTitle, type VersionOrigin } from '../../shared/versions.js';
 
@@ -175,6 +175,69 @@ export function versionsOfCompany(companyId: string, limit = 200): Promise<Versi
 /** The companies with a version of a career, in the order every list of companies has. */
 export function versionsOfCareer(occupationId: string, limit = 200): Promise<VersionSummary[]> {
   return listVersions(sql`cc.occupation_id = ${occupationId}`, sql`${byCompanyStanding('cs', sql`c.name`)}, c.id`, limit);
+}
+
+/**
+ * A company's role as its own people list it (Your company, Roles): the career
+ * it is the company's take on, how it stands against the standard, and its
+ * skills, which is what the company's atlas lays over the wheel.
+ */
+export interface RoleSummary {
+  occupation: { id: string; title: string };
+  /** How many skills the standard career has. */
+  standard: number;
+  /** How many of the standard's skills the role uses. */
+  used: number;
+  /** How many skills on it are the company's own, beyond the standard. */
+  own: number;
+  /** The role's skills, the standard's it uses and its own, in path order. */
+  skillIds: string[];
+}
+
+/**
+ * The roles of some companies, each company's by career title. A role is read
+ * by the one rule every reader of a version goes by (`onVersionPath`), over
+ * the skills the version touches.
+ */
+export async function rolesOfCompanies(companyIds: string[]): Promise<Map<string, RoleSummary[]>> {
+  const byCompany = new Map<string, RoleSummary[]>();
+  if (companyIds.length === 0) return byCompany;
+  const rows = rowsOf<{ company_id: string; occupation_id: string; title: string; standard: number; on_path: [string, boolean][] | string }>(
+    await db.execute(sql`
+      SELECT cc.company_id, o.id AS occupation_id, o.title,
+        (SELECT COUNT(*)::int FROM occupation_skills os WHERE os.occupation_id = cc.occupation_id) AS standard,
+        (SELECT COALESCE(json_agg(json_build_array(p.id, p.standard) ORDER BY p.place), '[]'::json) FROM (
+           SELECT s.id,
+             EXISTS (SELECT 1 FROM occupation_skills os WHERE os.occupation_id = cc.occupation_id AND os.skill_id = s.id) AS standard,
+             ROW_NUMBER() OVER (ORDER BY ${routeOrder()}) AS place
+           FROM skills s
+           ${routeJoins()}
+           WHERE s.id IN (
+               SELECT os.skill_id FROM occupation_skills os WHERE os.occupation_id = cc.occupation_id
+               UNION
+               SELECT x.skill_id FROM company_career_skills x WHERE x.company_career_id = cc.id)
+             AND ${onVersionPath(sql`s.id`)}) p) AS on_path
+      FROM company_careers cc
+      INNER JOIN occupations o ON o.id = cc.occupation_id
+      WHERE cc.company_id IN (${sql.join(companyIds.map((id) => sql`${id}::uuid`), sql`, `)})
+      ORDER BY lower(o.title), o.id
+    `)
+  );
+  for (const row of rows) {
+    const onPath = typeof row.on_path === 'string' ? (JSON.parse(row.on_path) as [string, boolean][]) : (row.on_path ?? []);
+    const used = onPath.filter(([, standard]) => standard).length;
+    const role: RoleSummary = {
+      occupation: { id: String(row.occupation_id), title: String(row.title) },
+      standard: Number(row.standard) || 0,
+      used,
+      own: onPath.length - used,
+      skillIds: onPath.map(([id]) => String(id)),
+    };
+    const list = byCompany.get(String(row.company_id));
+    if (list) list.push(role);
+    else byCompany.set(String(row.company_id), [role]);
+  }
+  return byCompany;
 }
 
 interface HeadRow {

@@ -134,6 +134,7 @@ run_suite versions bash tests/api/versions.sh
 run_suite dupes bash tests/api/dupes.sh
 run_suite postings bash tests/api/postings.sh
 run_suite military bash tests/api/military.sh
+run_suite new-industries bash tests/api/new-industries.sh
 
 step "Device suite"
 if BASE_URL=$WEB_URL npx playwright test --trace off > "$LOGS/devices.log" 2>&1; then

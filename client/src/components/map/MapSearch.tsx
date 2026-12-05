@@ -495,8 +495,9 @@ export default function MapSearch() {
           selectEntity('skill', row.id);
           return;
         case 'industry':
+        case 'newIndustry':
         case 'job':
-          // Not asked for here: the map has no panel for either.
+          // Not asked for here: the map has no panel for any of them.
           return;
       }
     },

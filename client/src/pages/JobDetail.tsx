@@ -215,10 +215,10 @@ export default function JobDetail() {
       <DetailHeader
         longTitle
         back={
-          // "Your jobs" is a place only for someone drawn as an employer: an admin who manages
+          // "Your company" is a place only for someone drawn as an employer: an admin who manages
           // every job without belonging to the company came from the open list, and goes back to it.
           manages && viewer.employer
-            ? { to: '/employer', label: 'Your jobs' }
+            ? { to: '/employer', label: 'Your company' }
             : jobsList
               ? { to: jobsList, label: 'Back to results' }
               : { to: '/jobs', label: 'All jobs' }

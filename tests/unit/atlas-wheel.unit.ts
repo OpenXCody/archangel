@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { ATLAS, type AtlasStructure } from '../../shared/atlas';
 import type { Taxonomy } from '../../client/src/lib/api';
-import { FAMGAP, TAU, buildAtlas, isCore, layOver, statusOf, type AtlasModel } from '../../client/src/components/atlas/model';
+import { FAMGAP, TAU, buildAtlas, isCore, layOver, placesOf, statusOf, type AtlasModel } from '../../client/src/components/atlas/model';
 import { K, at, blendTo, disp, freeze, norm, sweep, tableFor, undisp, wrapPi } from '../../client/src/components/atlas/lens';
 import { AIR, RR, chosen, coreSegs, modeOf, phone, target, wordsOf, type Selection } from '../../client/src/components/atlas/camera';
 
@@ -58,12 +58,12 @@ const STATES: { name: string; st: Selection }[] = [
   ...G.flatMap((group, g) => (group.field >= 0 ? [{ name: `${F[group.field].name} > ${group.name}`, st: { ...REST, field: group.field, group: g } }] : [])),
 ];
 
-test('the wheel holds the whole taxonomy: 211 groups, 12 of them the core, 33 fields, 1,158 skills', () => {
+test('the wheel holds the whole taxonomy: 211 groups, 12 of them the core, 33 fields, 1,153 skills', () => {
   assert.equal(G.length, 211);
   assert.equal(model.N, 211);
   assert.equal(model.core.length, 12);
   assert.equal(F.length, 33);
-  assert.equal(S.length, 1158);
+  assert.equal(S.length, 1153);
   assert.deepEqual(model.unplaced, []);
   assert.deepEqual(
     model.core.map((g) => G[g].slug),
@@ -418,6 +418,18 @@ test('a career laid over the wheel lights its groups, the way from each to the c
   const far = G.findIndex((group) => group.field >= 0 && model.fields[group.field].a0 > model.fields[G[setup].field].a0);
   const both = layOver(model, [G[far].skills[0], ...need], null);
   assert.deepEqual(both.fields.map((x) => x.f), [G[setup].field, G[far].field]);
+});
+
+test("skills named by id are their places on the wheel, each once: what a company's roles lay over it", () => {
+  const ids = S.slice(40, 52).map((skill) => skill.id);
+  const places = placesOf(model, ids);
+  assert.equal(places.length, 12);
+  for (const [n, place] of places.entries()) assert.equal(S[place].id, ids[n]);
+  // Two roles that share skills light each line once; a skill the wheel does not hold has no line and is left out.
+  assert.deepEqual(placesOf(model, [...ids, ...ids.slice(0, 5), 'not-a-skill']), places);
+  assert.deepEqual(placesOf(model, []), []);
+  // What is laid over lights the same groups a career of those skills would.
+  assert.deepEqual([...layOver(model, places, null).need.keys()].sort(), [...new Set(places.map((place) => model.skillGroup[place]))].sort());
 });
 
 test('a group the structure does not place is left off and listed; one the taxonomy lacks is skipped, and what is built on it hangs from its nearest ancestor', () => {

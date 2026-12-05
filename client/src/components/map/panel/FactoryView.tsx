@@ -5,7 +5,8 @@ import { useMapStore } from '../../../stores/mapStore';
 import { cityState, titleCase } from '../../../lib/places';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
 import CompanyLogo from '../../CompanyLogo';
-import { factoryTags, tagLabel } from '@shared/tags';
+import { factoryTags } from '@shared/tags';
+import { makesLine } from '@shared/newIndustries';
 import { Heading, Section, JobRows, CareerRows, More, RowList, NodeRow, PageLinks, ListLink, Figures, ownCareerLine } from './parts';
 
 /**
@@ -23,8 +24,8 @@ export default function FactoryView({ factory }: { factory: FactoryDetail }) {
   const companyName = company ? formatCompanyName(company.name) : null;
   const place = cityState(factory.city, factory.state);
   // What the factory makes: its first tag, or nothing. Never the company's free text.
-  const firstTag = factoryTags({ naics: factory.naics, subsector: factory.industry, companyName: factory.company?.name })[0];
-  const industry = firstTag ? tagLabel(firstTag) : null;
+  // What it makes: its company's new industries where it has any, else the factory's first tag.
+  const industry = makesLine(factory.newIndustries, factoryTags({ naics: factory.naics, subsector: factory.industry, companyName: factory.company?.name }), 1);
   // A curated factory's address was written by a person ("1530 FM 973") and is left as it is.
   const street = factory.address?.trim() ?? '';
   const address = street && street.toLowerCase() !== (factory.city ?? '').trim().toLowerCase() ? (factory.curated ? street : titleCase(street)) : null;

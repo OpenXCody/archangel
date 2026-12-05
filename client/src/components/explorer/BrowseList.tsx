@@ -23,7 +23,7 @@ import SkillsViewSwitch from './SkillsViewSwitch';
 import type { BrowseTab } from './ExploreNav';
 import { stateName } from '../../lib/places';
 import { publicKeys } from '../../lib/queryKeys';
-import { useExploreFacets, useTaxonomy } from '../../lib/queries';
+import { useExploreFacets, useNewIndustries, useTaxonomy } from '../../lib/queries';
 
 const PAGE_SIZE = 20;
 
@@ -226,9 +226,17 @@ export default function BrowseList({ tab }: { tab: BrowseTab }) {
   const militaryParam = searchParams.get('military');
   // An industry is a tag, by its slug (`?industry=aircraft`); an old link's one of the 21, by the name a factory
   // carries or by its page's slug, is still read. Anything else in the address is no filter at all.
-  const industry = industryParam && industryParam !== 'other' && tagBySlug(industryParam)
+  const tagOrOfficial = industryParam && industryParam !== 'other' && tagBySlug(industryParam)
     ? industryParam
     : (industryByName(industryParam) ?? industryBySlug(industryParam))?.name;
+  // Companies are also narrowed to a new industry, a label given by hand, by its slug (`?industry=housing`): a tag's
+  // slug is read first, and no label takes one. The labels are a short list the filter offers; an address that may
+  // name one waits for it, so the list is never every company for a moment and then a few.
+  const labels = useNewIndustries(tab === 'companies');
+  const mayBeLabel = tab === 'companies' && Boolean(industryParam) && !tagOrOfficial;
+  const label = mayBeLabel ? labels.data?.find((each) => each.slug === industryParam?.toLowerCase()) : undefined;
+  const waitingForLabels = mayBeLabel && labels.isPending;
+  const industry = tagOrOfficial ?? label?.slug;
   const filters: FilterState = useMemo(
     () => ({
       state: tab === 'factories' && isStateCode(stateParam) ? stateParam : undefined,
@@ -305,7 +313,7 @@ export default function BrowseList({ tab }: { tab: BrowseTab }) {
     initialPageParam: 0,
     getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.offset + lastPage.limit : undefined),
     staleTime: 5 * 60_000,
-    enabled: !tree,
+    enabled: !tree && !waitingForLabels,
   });
 
   const taxonomyDomains = taxonomy.data?.domains;
@@ -366,6 +374,7 @@ export default function BrowseList({ tab }: { tab: BrowseTab }) {
           })
         }
         domains={domains}
+        newIndustries={labels.data}
         leading={tab === 'skills' ? <SkillsViewSwitch current="list" domain={filters.domain} group={filters.group} /> : undefined}
       />
 
@@ -413,7 +422,7 @@ export default function BrowseList({ tab }: { tab: BrowseTab }) {
         ) : (
           <SkillTree domains={treeDomains} />
         )
-      ) : list.isLoading ? (
+      ) : list.isLoading || waitingForLabels ? (
         <div className={tab === 'factories' ? GRID_FACTORIES : GRID} aria-busy="true" aria-label="Loading">
           {Array.from({ length: 12 }, (_, i) => (
             <EntityRowSkeleton key={i} type={tab} index={i} />

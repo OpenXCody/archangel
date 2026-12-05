@@ -7,6 +7,7 @@ import { useAccount } from '../../lib/account';
 import { type OccupationDetail } from '../../lib/api';
 import { isNoVersion, useVersion, type Version } from '../../lib/versions';
 import { useViewer } from '../../lib/viewer';
+import { roleEditorHref } from '../../lib/yourCompany';
 import { BackLink, DetailHeader, DetailSection, EmptyState } from '../layout/Page';
 import { secondaryActionClass } from '../layout/Panel';
 import { type PlacedSkill } from '../path/model';
@@ -15,11 +16,6 @@ import { CareerLadderSection } from '../route/CareerLadder';
 import { SkillGroups } from '../route/SkillGroups';
 import { type Head, OpenJobsSection } from './parts';
 import { CareerTag, CompanyTag, RecordTags } from '../layout/RecordTag';
-
-/** Where a company's people change its version of a career: Your jobs, with the version in the address. */
-export function versionEditorPath(companyId: string, occupationId: string): string {
-  return `/employer?company=${companyId}&career=${occupationId}`;
-}
 
 /**
  * A company's version of a career ("Boeing CNC Operator"): the career's own
@@ -116,7 +112,7 @@ function VersionPage({ data, version, head }: { data: OccupationDetail; version:
         edit={
           canEdit ? (
             <Link
-              to={versionEditorPath(company.id, data.id)}
+              to={roleEditorHref(company.id, data.id)}
               className={cn(secondaryActionClass, 'px-3 sm:h-9')}
               data-version-edit
             >

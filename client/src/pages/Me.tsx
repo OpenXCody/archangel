@@ -61,7 +61,7 @@ function MyPage({ account }: { account: SignedInAccount }) {
   useEffect(() => {
     if (firstRun || !startedHere.current) return;
     startedHere.current = false;
-    document.querySelector<HTMLElement>('[data-goal-link]')?.focus();
+    document.querySelector<HTMLElement>('[data-goal-open]')?.focus();
   }, [firstRun]);
 
   if (firstRun && !viewer.seeker) return <Navigate to="/employer" replace />;

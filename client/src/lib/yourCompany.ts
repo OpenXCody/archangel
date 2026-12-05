@@ -1,0 +1,101 @@
+import { factoryNameBesideCompany } from '@shared/factoryName';
+import { cityState } from '@shared/places';
+import type { EmployerCompany, EmployerFactory, EmployerRole } from './employer';
+
+/**
+ * Your company (`/employer`): the workspace of a person here to hire. One
+ * company at a time, named in the address (`?company=<id or slug>`; without
+ * it, the person's first), and three views of it, also in the address
+ * (`?view=roles`, `?view=factories`; Jobs is the page as it opens and writes
+ * nothing). What a row says about a role or a factory is worked out here, so
+ * a unit test holds the words.
+ */
+
+export const COMPANY_VIEWS = ['jobs', 'roles', 'factories'] as const;
+export type CompanyView = (typeof COMPANY_VIEWS)[number];
+
+export const COMPANY_VIEW_LABEL: Record<CompanyView, string> = { jobs: 'Jobs', roles: 'Roles', factories: 'Factories' };
+
+/** The view an address names; Jobs for none, and for a word that is no view. */
+export function readCompanyView(value: string | null | undefined): CompanyView {
+  return (COMPANY_VIEWS as readonly string[]).includes(value ?? '') ? (value as CompanyView) : 'jobs';
+}
+
+/** The company an address names among the person's own, by id or slug; null when it names none of them. */
+export function companyAt<T extends Pick<EmployerCompany, 'companyId' | 'slug'>>(companies: readonly T[], named: string | null | undefined): T | null {
+  if (!named) return null;
+  const wanted = named.trim().toLowerCase();
+  return companies.find((company) => company.companyId === wanted || (company.slug ?? '').toLowerCase() === wanted) ?? null;
+}
+
+/**
+ * The address of Your company at a company and a view. The first company and the Jobs view are the page as it
+ * opens, and are not written: pass `company` only for another than the first.
+ */
+export function yourCompanyHref({ company, view, post }: { company?: string | null; view?: CompanyView; post?: boolean } = {}): string {
+  const params = new URLSearchParams();
+  if (post) params.set('post', '1');
+  if (company) params.set('company', company);
+  if (view && view !== 'jobs') params.set('view', view);
+  const query = params.toString();
+  return query ? `/employer?${query}` : '/employer';
+}
+
+/**
+ * Where a company's people change one of its roles (its version of a career): Your company, with the company and
+ * the career in the address.
+ */
+export function roleEditorHref(companyId: string, occupationId: string): string {
+  return `/employer?company=${companyId}&career=${occupationId}`;
+}
+
+/** A company's Roles view, by the company's id or slug: where a role's editor goes back to. */
+export function rolesHref(company: string): string {
+  return yourCompanyHref({ company, view: 'roles' });
+}
+
+const skills = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'skill' : 'skills'}`;
+
+/**
+ * The one grey line under a role: how many skills it has, and only where it differs from the standard career, how:
+ * "24 skills", "22 skills · 22 of the standard's 23", "25 skills · all 23 of the standard · 2 of your own",
+ * "24 skills · 22 of the standard's 23 · 2 of your own" (the role editor's own words).
+ */
+export function roleLine(role: Pick<EmployerRole, 'standard' | 'used' | 'own'>): string {
+  const total = role.used + role.own;
+  if (total === 0) return 'No skills';
+  const parts = [skills(total)];
+  const short = role.used < role.standard;
+  if (short) parts.push(`${role.used.toLocaleString('en-US')} of the standard's ${role.standard.toLocaleString('en-US')}`);
+  else if (role.own > 0 && role.standard > 0) parts.push(`all ${role.standard.toLocaleString('en-US')} of the standard`);
+  if (role.own > 0 && role.standard > 0) parts.push(`${role.own.toLocaleString('en-US')} of your own`);
+  return parts.join(' · ');
+}
+
+/**
+ * A factory's row under its company: its own name beside the company's (the town where it has no other), then one
+ * grey line of the town (where the name has not said it), its people where known and its open jobs where it has any.
+ */
+export function factoryRow(factory: EmployerFactory, companyName: string): { name: string; line: string | null } {
+  const place = cityState(factory.city, factory.state);
+  const own = factoryNameBesideCompany(factory, companyName);
+  const name = own ?? (place || companyName);
+  const people = factory.workforceSize ?? null;
+  const open = factory.openJobs ?? 0;
+  const line = [
+    own && place ? place : null,
+    people !== null && people > 0 ? `${people.toLocaleString('en-US')} ${people === 1 ? 'person' : 'people'}` : null,
+    open > 0 ? `${open.toLocaleString('en-US')} open ${open === 1 ? 'job' : 'jobs'}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return { name, line: line || null };
+}
+
+/** A company's factories in the order its list opens on: most people first (a headcount not known last), then by name. */
+export function factoriesInOrder(factories: readonly EmployerFactory[], companyName: string): EmployerFactory[] {
+  const name = (factory: EmployerFactory) => factoryRow(factory, companyName).name;
+  return [...factories].sort(
+    (a, b) => (b.workforceSize ?? -1) - (a.workforceSize ?? -1) || name(a).localeCompare(name(b), 'en', { sensitivity: 'base' }) || a.id.localeCompare(b.id)
+  );
+}

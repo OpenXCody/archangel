@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test, expect, type Locator, type Page, type APIRequestContext } from '@playwright/test';
+import { test, expect, type Locator, type Page, type APIRequestContext, type APIResponse, type Route } from '@playwright/test';
 
 // Through the app's own address (the dev server proxies /api), so the suite
 // tests whichever copy of the app BASE_URL points at.
@@ -831,14 +831,18 @@ test('Explore holds every level, and the header says where you are', async ({ pa
   const frame = band.locator(`[data-skill-group="${opened.groups[0].slug}"]`);
   await expect(frame.locator('h3')).toHaveText(opened.groups[0].name);
   await expect(frame).toContainText(count(opened.groups[0].skills.length, 'skill', 'skills'));
-  await expect(frame.locator('a[href^="/skills/"]')).toHaveText(opened.groups[0].skills.map((skill) => skill.name));
+  await expect(frame.locator('a[href^="/skills/"] [data-skill-name]')).toHaveText(opened.groups[0].skills.map((skill) => skill.name));
+  // Under each name, its level and how many careers use it ("Intermediate · 9 careers"), only above nought.
+  const LEVEL = ['', 'Fundamentals', 'Intermediate', 'Specialization'];
+  await expect(frame.locator('a[href^="/skills/"] [data-skill-line]')).toHaveText(
+    opened.groups[0].skills.map((skill) => [LEVEL[skill.level] ?? '', skill.careers > 0 ? count(skill.careers, 'career', 'careers') : ''].filter(Boolean).join(' · '))
+  );
   await expect(frame.locator('a[href^="/skills/"]').first()).toHaveAttribute('href', `/skills/${opened.groups[0].skills[0].id}`);
   for (const height of await frame.locator('a[href^="/skills/"]').evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height))) {
     expect(height, 'a skill\'s row is a full finger tall').toBeGreaterThanOrEqual(44);
   }
-  // A skill is its name alone here: its level is said on its page and in a career's tree.
+  // A skill's level is said in its row's second line, never as a mark or a badge of its own.
   await expect(page.locator('[data-skill-tree] [data-skill-level]')).toHaveCount(0);
-  await expect(page.locator('[data-skill-tree]')).not.toContainText(/Fundamentals|Intermediate|Specialization/);
   // The other domains stay closed, and the open one's bar holds under the header while its skills scroll.
   await expect(page.locator('[data-skill-tree] [data-band-toggle][aria-expanded="true"]')).toHaveCount(1);
   await assertHealthyLayout(page, '/explore?tab=skills, a domain open');
@@ -1529,7 +1533,7 @@ test('a seeker and an employer are given different tools', async ({ page, baseUR
       await page.goto('/settings', { waitUntil: 'domcontentloaded' });
       await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
       await assertHealthyLayout(page, `/settings:${purpose}`);
-      // The header's third item: the open jobs for a seeker, their own jobs for an employer.
+      // The header's third item: the open jobs for a seeker, their company for an employer.
       const third = page.locator('header nav a').nth(2);
       const jobs = await third.getAttribute('href');
       const word = (await third.innerText()).trim();
@@ -1555,12 +1559,12 @@ test('a seeker and an employer are given different tools', async ({ page, baseUR
   }
 
   expect(tools.work.menu, 'a seeker is led to their own page').toEqual(['Profile', 'Settings', 'Sign out']);
-  // An employer's jobs are in the header, by name; the menu does not say them again.
-  expect(tools.hire.menu, 'an employer is led to their jobs by the header').toEqual(['Settings', 'Sign out']);
+  // An employer's company is in the header, by name; the menu does not say it again.
+  expect(tools.hire.menu, 'an employer is led to their company by the header').toEqual(['Settings', 'Sign out']);
   expect(tools.work.jobs).toBe('/jobs');
   expect(tools.work.word).toBe('Jobs');
   expect(tools.hire.jobs).toBe('/employer');
-  expect(tools.hire.word).toBe('Your jobs');
+  expect(tools.hire.word).toBe('Your company');
 });
 
 test("a seeker's skills say what is held and mark nothing; an employer sees no marks", async ({ page, baseURL, request }) => {
@@ -1584,11 +1588,20 @@ test("a seeker's skills say what is held and mark nothing; an employer sees no m
       await page.goto(`/occupations/${career.id}`, { waitUntil: 'domcontentloaded' });
       const { section: skills, menu, parts: branches, part, skill, toggleAll, held: whole } = skillsMenu(page);
       await expect(branches.first()).toBeVisible();
-      // Nobody marks a skill or sets a goal on a career's page: a row only opens the skill's page, and the heading has no action.
+      // Nobody marks a skill on a career's page: a row only opens the skill's page, and the heading has no action. A
+      // seeker's one action is "Set as goal" at the foot of the route card, above the skills; someone here to hire has none.
       const noControls = async () => {
         await expect(menu.locator('[aria-pressed], [role="checkbox"], [role="switch"], input')).toHaveCount(0);
         await expect(page.locator('[data-detail-action] button, [data-detail-action] a')).toHaveCount(0);
-        await expect(page.getByText(/Set as goal|I have done this/)).toHaveCount(0);
+        await expect(page.getByText(/I have done this/)).toHaveCount(0);
+        if (purpose === 'hire') {
+          await expect(page.getByText(/Set as goal/)).toHaveCount(0);
+          await expect(page.locator('[data-route-card]')).toHaveCount(0);
+        } else {
+          await expect(page.locator('[data-route-card]')).toHaveCount(1);
+          await expect(page.getByRole('button', { name: 'Set as goal' })).toHaveCount(1);
+          await expect(page.locator('[data-route-card] [data-route-set-goal]')).toHaveCount(1);
+        }
       };
       await noControls();
       if (purpose === 'hire') {
@@ -1604,17 +1617,21 @@ test("a seeker's skills say what is held and mark nothing; an employer sees no m
         expect((await page.request.put(`${API}/me/skills/${each.id}`, { data: { status } })).ok(), 'the skill was marked through the API').toBe(true);
 
       // A seeker with nothing held: no "0 of" anywhere. The page names no skill next: no NEXT or THEN, nothing
-      // beside the skills and no line above them, and every part arrives open.
+      // beside the skills and no line above them, and every part arrives open. How much is held is said once, by the
+      // route card above the skills ("2 of 25 held"; its count alone while none is), never again on the Skills heading.
+      const route = page.locator('[data-route-card] [data-route-figure]');
       await expect(whole).toHaveCount(0);
+      await expect(route).toHaveText(`${path.length} skills`);
       let held = new Set<string>();
       const check = async (label: string) => {
         await expect(menu.locator('[data-next]'), `${label}: no skill is called next`).toHaveCount(0);
         await expect(skills.getByText(/^(Next|Then)$/i), `${label}: no skill is called next`).toHaveCount(0);
         await expect(page.locator('[data-next-up], [data-route-aside]'), `${label}: nothing beside or above the skills`).toHaveCount(0);
         await expect(skills.locator('p'), `${label}: no sentence under the heading`).toHaveCount(0);
-        // The heading's line says how many are held, once one is; never "0 of".
-        if (held.size > 0) await expect(whole, `${label}: the figure`).toHaveText(`${held.size} of ${path.length} held`);
-        else await expect(whole).toHaveCount(0);
+        // The route card says how many are held, once one is; never "0 of"; the Skills heading says it nowhere else.
+        await expect(whole, `${label}: said once, by the route card`).toHaveCount(0);
+        if (held.size > 0) await expect(route, `${label}: the figure`).toContainText(`${held.size} of ${path.length} held`);
+        else await expect(route).toHaveText(`${path.length} skills`);
         await expect(skills, `${label}: never "0 of"`).not.toContainText(/\b0 of \d/);
         // A part says how much of it is held once some is, and its size until then.
         expect(await menu.locator('[data-group-figure]').allInnerTexts(), `${label}: each part's figure`).toEqual(
@@ -1641,10 +1658,10 @@ test("a seeker's skills say what is held and mark nothing; an employer sees no m
       await hold(first.skills[0]);
       held = new Set([path[0].id, first.skills[0].id]);
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await expect(whole).toHaveText(`${held.size} of ${path.length} held`);
+      await expect(route).toContainText(`${held.size} of ${path.length} held`);
       await check('one held');
-      // The figure stands on the heading's own line, quietly, beside the word.
-      const [word, figure] = [await skills.locator('h2').boundingBox(), await whole.boundingBox()];
+      // The figure stands on the route card's heading line, quietly, beside the words.
+      const [word, figure] = [await page.locator('[data-route-card] h2').first().boundingBox(), await route.boundingBox()];
       expect(figure && word && figure.y < word.y + word.height && figure.y + figure.height > word.y, 'the figure is on the heading\'s line').toBe(true);
       // A held skill carries the product's mark after its name, and the rest none.
       await expect(skill(first.skills[0])).toHaveAttribute('data-status', 'held');
@@ -1657,7 +1674,7 @@ test("a seeker's skills say what is held and mark nothing; an employer sees no m
       await hold(learning, 'learning');
       held = new Set([path[0].id, ...first.skills.map((each) => each.id)]);
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await expect(whole).toHaveText(`${held.size} of ${path.length} held`);
+      await expect(route).toContainText(`${held.size} of ${path.length} held`);
       await check('a part whole');
       // A skill being learned is not held: it carries the half mark and is not in any figure.
       await expect(skill(learning)).toHaveAttribute('data-status', 'learning');
@@ -2371,7 +2388,345 @@ test("a seeker's progress on a company's version counts its skills, and a tool t
   }
 });
 
-test("an employer edits the company's version of a career with a thumb: a tap leaves a skill out, a chip says a tool, each saved as it is made", async ({ page, request }) => {
+// ---------------------------------------------------------------------------
+// Your company (/employer): the workspace of someone here to hire. One company
+// at a time, three views of it in the address, and on Roles the company's own
+// atlas: the wheel with every role's skills laid over it.
+// ---------------------------------------------------------------------------
+
+/** What a wheel that stands in a page (WheelStage) says of itself: the reads `/atlas` gives through `__atlas`. */
+type WheelInPageWindow = Window & {
+  __wheel?: { model: { skillById: Map<string, number> }; line(skill: number): number[]; size(): { W: number; H: number }; cam(): { cx: number; cy: number; R: number } };
+};
+
+/**
+ * How strongly each skill's line is painted on the wheel that stands in the page: the canvas's alpha a little past
+ * the middle of the line, 0 to 255 (the wheel is drawn in tones on a clear ground). -1 for a skill the wheel does
+ * not hold, or before the wheel is there.
+ */
+async function strengthOnLines(page: Page, ids: string[]): Promise<number[]> {
+  return page.evaluate((wanted) => {
+    const wheel = (window as WheelInPageWindow).__wheel;
+    const canvas = document.querySelector('[data-wheel-in-page] canvas') as HTMLCanvasElement | null;
+    const context = canvas?.getContext('2d');
+    if (!wheel || !canvas || !context || !wheel.size().W) return wanted.map(() => -1);
+    const scale = canvas.width / canvas.getBoundingClientRect().width;
+    return wanted.map((id) => {
+      const skill = wheel.model.skillById.get(id);
+      if (skill === undefined) return -1;
+      const [x0, y0, x1, y1] = wheel.line(skill);
+      const [x, y] = [Math.round((x0 + (x1 - x0) * 0.55) * scale), Math.round((y0 + (y1 - y0) * 0.55) * scale)];
+      const { data } = context.getImageData(x - 2, y - 2, 5, 5);
+      let most = 0;
+      for (let at = 3; at < data.length; at += 4) most = Math.max(most, data[at]);
+      return most;
+    });
+  }, ids);
+}
+
+/**
+ * Of some skills, those whose line can be read alone on the wheel that stands in the page: where the line is read
+ * (strengthOnLines), no line of the `others` passes within `clear` px. Round the wheel a skill is one step of angle
+ * from the next, under a pixel on a phone, so two roles' lines that are neighbours cannot be told apart by paint.
+ */
+async function linesReadAlone(page: Page, ids: string[], others: string[], clear = 5): Promise<string[]> {
+  return page.evaluate(
+    ([mine, theirs, room]) => {
+      const wheel = (window as WheelInPageWindow).__wheel;
+      if (!wheel || !wheel.size().W) return [];
+      const lineOf = (id: string) => {
+        const skill = wheel.model.skillById.get(id);
+        return skill === undefined ? null : wheel.line(skill);
+      };
+      const far = (x: number, y: number, [x0, y0, x1, y1]: number[]) => {
+        const [dx, dy] = [x1 - x0, y1 - y0];
+        const along = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(x - (x0 + along * dx), y - (y0 + along * dy));
+      };
+      const lines = theirs.map(lineOf).filter((line): line is number[] => line !== null);
+      return mine.filter((id) => {
+        const line = lineOf(id);
+        if (!line) return false;
+        const [x, y] = [line[0] + (line[2] - line[0]) * 0.55, line[1] + (line[3] - line[1]) * 0.55];
+        return lines.every((other) => far(x, y, other) >= room);
+      });
+    },
+    [ids, others, clear] as const
+  );
+}
+
+test('Your company: one company at a time, its jobs, roles and factories in the address, the roles beside its own atlas', async ({ page, request }) => {
+  // Nothing is written: the person, their two companies and what each holds are stood in for here. The roles'
+  // skills are the catalogue's own (two real careers'), so the wheel has a line for each.
+  const errors = pageErrors(page);
+  const machinist = await careerByTitle(request, 'CNC Machinist');
+  const welder = await careerByTitle(request, 'Welder');
+  const A = '00000000-0000-4000-8000-0000000000a1';
+  const B = '00000000-0000-4000-8000-0000000000b2';
+  const day = 86_400_000;
+  const at = (days: number) => new Date(Date.now() + days * day).toISOString();
+  // The first role is its standard career as it stands; the second leaves the standard's last two skills out.
+  const kept = welder.skills.slice(0, -2);
+  const roles = [
+    { occupation: { id: machinist.id, title: machinist.title }, standard: machinist.skills.length, used: machinist.skills.length, own: 0, skillIds: machinist.skills.map((skill) => skill.id) },
+    { occupation: { id: welder.id, title: welder.title }, standard: welder.skills.length, used: kept.length, own: 0, skillIds: kept.map((skill) => skill.id) },
+  ];
+  const lines = [`${machinist.skills.length} skills`, `${kept.length} skills · ${kept.length} of the standard's ${welder.skills.length}`];
+  const every = new Set(roles.flatMap((role) => role.skillIds)).size;
+  const job = (n: number, title: string, extra: Record<string, unknown>) => ({
+    id: `00000000-0000-4000-8000-00000000900${n}`,
+    serial: 9000 + n,
+    companyId: A,
+    title,
+    ownName: null,
+    status: 'open',
+    postedAt: at(-2),
+    expiresAt: at(40),
+    factoryName: 'Device Aerospace North Campus',
+    city: 'Dallas',
+    state: 'TX',
+    companyName: 'Device Aerospace',
+    companySlug: null,
+    occupationTitle: title,
+    applicants: 0,
+    newApplicants: 0,
+    ...extra,
+  });
+  const companies = [
+    {
+      companyId: A,
+      companyName: 'Device Aerospace',
+      slug: null,
+      domain: null,
+      role: 'member',
+      status: 'active',
+      decidedAt: null,
+      askAgainAt: null,
+      listedJobs: 0,
+      roles,
+      jobs: [job(1, 'Welder', { status: 'closed' }), job(2, 'CNC Machinist', { applicants: 3, newApplicants: 1 })],
+      factories: [
+        { id: '00000000-0000-4000-8000-00000000f002', companyId: A, name: 'Device Aerospace Waco', address: null, city: 'Waco', state: 'TX', workforceSize: null, openJobs: 0 },
+        { id: '00000000-0000-4000-8000-00000000f001', companyId: A, name: 'Device Aerospace North Campus', address: null, city: 'Dallas', state: 'TX', workforceSize: 480, openJobs: 1 },
+      ],
+    },
+    {
+      companyId: B,
+      companyName: 'Device Works',
+      slug: 'device-works',
+      domain: null,
+      role: 'member',
+      status: 'active',
+      decidedAt: null,
+      askAgainAt: null,
+      listedJobs: 0,
+      roles: [],
+      jobs: [],
+      factories: [{ id: '00000000-0000-4000-8000-00000000f003', companyId: B, name: 'Device Works Abilene', address: null, city: 'Abilene', state: 'TX', workforceSize: null, openJobs: 0 }],
+    },
+  ];
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        user: { id: '00000000-0000-4000-8000-000000000004', email: 'company@device.test', name: 'Device Employer', isAdmin: false, homeZip: null, about: null, emailNotices: true, purpose: 'hire' },
+        memberships: companies.map((company) => ({ companyId: company.companyId, companyName: company.companyName, role: 'member', status: 'active' })),
+        isEmployer: true,
+      },
+    })
+  );
+  await page.route('**/api/me/news', (route) => route.fulfill({ json: { applications: false, applicants: false, access: false } }));
+  await page.route('**/api/employer', (route) => route.fulfill({ json: { companies } }));
+  await page.route('**/api/employer/company-requests', (route) => route.fulfill({ json: { requests: [] } }));
+  const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+
+  // --- The page as it opens: the first company, its jobs -------------------------------------------------------------
+  await page.goto('/employer', { waitUntil: 'domcontentloaded' });
+  const heading = page.locator('[data-company-heading]');
+  await expect(heading).toHaveAttribute('data-company-heading', A);
+  // Headed as a record is: what the page is in label type over the company's own name.
+  await expect(heading.locator('[data-page-name]')).toHaveText('Your company');
+  await expect(heading.getByRole('heading', { level: 1 })).toHaveText('Device Aerospace');
+  await expect(page).toHaveTitle('Your company · Archangel');
+  // The header's third word is the page's name, whole at every width: no word of the three is cut by what stands beside them.
+  const main = page.getByRole('navigation', { name: 'Main' });
+  await expect(main.locator('a[href="/employer"]')).toHaveText('Your company');
+  await expect(main.locator('a[href="/employer"]')).toHaveAttribute('aria-current', 'page');
+  expect(await main.evaluate((nav) => nav.scrollWidth - nav.clientWidth), 'the header holds its three words').toBeLessThanOrEqual(0);
+  expect(await main.locator('a').evaluateAll((links) => links.every((link) => link.scrollWidth <= link.clientWidth)), 'no word is cut').toBe(true);
+  // One row of views, each a link to its address; Jobs is the page as it opens and writes nothing.
+  const tabs = page.getByRole('navigation', { name: 'Your company' }).getByRole('link');
+  // By their names: each label also holds an unseen copy of itself, which keeps its width when it turns bold.
+  await expect(tabs.first()).toBeVisible();
+  expect(await tabs.evaluateAll((links) => links.map((link) => (link as HTMLElement).innerText.trim()))).toEqual(['Jobs', 'Roles', 'Factories']);
+  expect(await tabs.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual(['/employer', '/employer?view=roles', '/employer?view=factories']);
+  await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'page');
+  for (const tab of await tabs.all()) expect((await tab.boundingBox())?.height ?? 0, 'a view is a full finger tall').toBeGreaterThanOrEqual(44);
+  const view = page.locator('[data-company-view]');
+  await expect(view).toHaveAttribute('data-company-view', 'jobs');
+  // Its jobs, the open one first; a row's first line is the job's name.
+  const jobRows = view.locator(`[data-company-jobs="${A}"] [data-job-row]`);
+  await expect(jobRows).toHaveCount(2);
+  expect(await jobRows.evaluateAll((rows) => rows.map((row) => row.querySelector('a p')?.textContent))).toEqual(['CNC Machinist', 'Welder']);
+  await expect(jobRows.nth(0)).toContainText('3 applicants, 1 new');
+  await expect(jobRows.nth(1).locator('[data-job-state]')).toHaveText('Closed');
+  await expect(view.getByRole('link', { name: 'Post a job' })).toHaveAttribute('href', '/employer?post=1');
+  // Who has access stands under the views, a quiet last card.
+  const access = page.locator('[data-company-access-cards]');
+  await expect(access.getByRole('heading', { name: 'Company access' })).toBeVisible();
+  await expect(access.getByRole('button', { name: /^Leave/ })).toHaveCount(2);
+  expect((await access.boundingBox())!.y, 'access is under the view').toBeGreaterThanOrEqual((await view.boundingBox())!.y + (await view.boundingBox())!.height);
+  await assertHealthyLayout(page, '/employer');
+
+  // --- Roles: the list, and the company's own atlas ------------------------------------------------------------------
+  await tabs.nth(1).click();
+  await expect(page).toHaveURL(/\/employer\?view=roles$/);
+  await expect(view).toHaveAttribute('data-company-view', 'roles');
+  await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page');
+  const list = view.locator(`[data-roles="${A}"]`);
+  const rows = list.locator('[data-role-row]');
+  await expect(rows).toHaveCount(2);
+  // A row is the role's name, one grey line, and the way to its editor: no word about what a tap would do.
+  for (const [n, role] of roles.entries()) {
+    const link = rows.nth(n).locator('a');
+    await expect(link).toHaveAttribute('href', `/employer?company=${A}&career=${role.occupation.id}`);
+    expect((await link.innerText()).split('\n').map((line) => line.trim()).filter(Boolean), `role ${n + 1}: its name and one line`).toEqual([role.occupation.title, lines[n]]);
+    expect((await link.boundingBox())?.height ?? 0, 'a role is a full finger tall').toBeGreaterThanOrEqual(44);
+  }
+  const add = view.locator('[data-add-role]');
+  await expect(add).toHaveText('Add a role');
+  if (touch) expect((await add.boundingBox())?.height ?? 0, 'the card\'s action is a full finger tall').toBeGreaterThanOrEqual(44);
+  // The wheel itself, every role's skills laid over it together, named for a screen reader; the list holds the same in words.
+  const atlas = view.locator('[data-roles-atlas]');
+  const stage = atlas.locator('[data-wheel-in-page]');
+  await expect(stage).toHaveAttribute('data-wheel-laid', String(every));
+  await expect(stage).not.toHaveAttribute('data-wheel-lit', /.*/);
+  await expect(stage.getByRole('img', { name: /Device Aerospace's roles/ })).toBeVisible();
+  const caption = atlas.locator('[data-roles-caption]');
+  await expect(caption).toHaveText(`2 roles · ${every} skills`);
+  // Beside the list from 1024px, above it under that; the list comes first for the keyboard either way.
+  const [listBox, atlasBox] = [(await list.boundingBox())!, (await atlas.boundingBox())!];
+  if (wide) {
+    expect(atlasBox.x, 'the atlas is beside the list').toBeGreaterThanOrEqual(listBox.x + listBox.width);
+    expect(atlasBox.width, 'and takes the wider side').toBeGreaterThan(listBox.width);
+  } else {
+    expect(atlasBox.y + atlasBox.height, 'the atlas is above the list').toBeLessThanOrEqual(listBox.y);
+    expect(Math.abs(atlasBox.x + atlasBox.width - (listBox.x + listBox.width)), 'and as wide as it').toBeLessThanOrEqual(1);
+  }
+  expect(await view.evaluate((node) => Boolean(node.querySelector('[data-roles]')!.compareDocumentPosition(node.querySelector('[data-roles-atlas]')!) & Node.DOCUMENT_POSITION_FOLLOWING)), 'the list is before the wheel in the page').toBe(true);
+  // A finger that starts on the wheel moves the page: the wheel is looked at here, and a press on it goes nowhere.
+  expect(await stage.evaluate((node) => getComputedStyle(node).touchAction)).toBe('auto');
+  // At rest every role is drawn at full strength. Lines are read where they are whole lines (a core group's skills are marks on the centre ring).
+  const only = (mine: { id: string }[], other: { id: string }[]) => mine.map((skill) => skill.id).filter((id) => !other.some((skill) => skill.id === id));
+  const [ofFirst, ofSecond] = [only(machinist.skills, kept), only(kept, machinist.skills)];
+  await expect.poll(async () => (await strengthOnLines(page, ofFirst)).filter((alpha) => alpha >= 200).length, { message: 'the first role is drawn' }).toBeGreaterThanOrEqual(2);
+  // Of each role, the lines that are whole and can be read alone: none of the other role's lines beside them.
+  const whole = async (ids: string[], others: string[]) => {
+    const alone = await linesReadAlone(page, ids, others);
+    const drawn = await strengthOnLines(page, alone);
+    return alone.filter((_, n) => drawn[n] >= 200);
+  };
+  const [firstLines, secondLines] = [await whole(ofFirst, roles[1].skillIds), await whole(ofSecond, roles[0].skillIds)];
+  expect(firstLines.length, 'the first role has lines of its own to read').toBeGreaterThanOrEqual(2);
+  expect(secondLines.length, 'the second role is drawn too').toBeGreaterThanOrEqual(2);
+
+  // The role whose row holds the keyboard's focus is lit: it keeps its strength and the rest step back.
+  await rows.nth(0).locator('a').focus();
+  await expect(stage).toHaveAttribute('data-wheel-lit', String(roles[0].skillIds.length));
+  await expect(stage).toHaveAttribute('data-wheel-laid', String(every));
+  await expect(rows.nth(0)).toHaveAttribute('data-lit', '');
+  await expect(caption).toHaveText(`${machinist.title} · ${roles[0].skillIds.length} skills`);
+  await expect.poll(async () => Math.max(...(await strengthOnLines(page, secondLines))), { message: 'the other role steps back' }).toBeLessThan(160);
+  expect(Math.min(...(await strengthOnLines(page, firstLines))), 'the lit role keeps its strength').toBeGreaterThanOrEqual(200);
+  if (!touch) {
+    // Under a mouse, the row under the pointer; when the pointer leaves, the focused row again.
+    await rows.nth(1).hover();
+    await expect(stage).toHaveAttribute('data-wheel-lit', String(roles[1].skillIds.length));
+    await expect(caption).toHaveText(`${welder.title} · ${roles[1].skillIds.length} skills`);
+    await expect.poll(async () => Math.max(...(await strengthOnLines(page, firstLines))), { message: 'now the first steps back' }).toBeLessThan(160);
+    await heading.hover();
+    await expect(stage).toHaveAttribute('data-wheel-lit', String(roles[0].skillIds.length));
+    // On the wheel, the caption's other end names what the pointer is on; a press there goes nowhere.
+    const readout = atlas.locator('[data-wheel-readout]');
+    const stageBox = (await stage.boundingBox())!;
+    const cam = await page.evaluate(() => (window as WheelInPageWindow).__wheel!.cam());
+    let said = '';
+    for (let turn = 0; turn < 12 && !said; turn++) {
+      const angle = (turn / 12) * Math.PI * 2;
+      await page.mouse.move(stageBox.x + cam.cx + Math.cos(angle) * cam.R * 0.7, stageBox.y + cam.cy + Math.sin(angle) * cam.R * 0.7);
+      said = await readout.innerText().catch(() => '');
+      if (said) await page.mouse.down().then(() => page.mouse.up());
+    }
+    expect(said, 'the wheel says what the mouse is on').not.toBe('');
+    await expect(page).toHaveURL(/\/employer\?view=roles$/);
+    await heading.hover();
+    await expect(readout).toHaveText('');
+  }
+  // Focus gone from the list, every role is drawn together again.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await expect(stage).not.toHaveAttribute('data-wheel-lit', /.*/);
+  await expect(caption).toHaveText(`2 roles · ${every} skills`);
+  await expect.poll(async () => Math.min(...(await strengthOnLines(page, [...firstLines, ...secondLines]))), { message: 'all at full strength again' }).toBeGreaterThanOrEqual(200);
+  await list.scrollIntoViewIfNeeded();
+  await assertHealthyLayout(page, '/employer?view=roles');
+
+  // --- Another company: one quiet control, and the view stays ---------------------------------------------------------
+  const change = heading.locator('[data-company-switch]');
+  await expect(change).toHaveText('Switch company');
+  if (touch) expect((await change.boundingBox())?.height ?? 0, 'the switch is a full finger tall').toBeGreaterThanOrEqual(44);
+  await change.click();
+  const options = page.locator('[data-company-option]');
+  await expect(options).toHaveText(['Device Aerospace', 'Device Works']);
+  await expect(options.nth(0)).toHaveAttribute('aria-current', 'true');
+  await options.nth(1).click();
+  await expect(page).toHaveURL(/\/employer\?company=device-works&view=roles$/);
+  await expect(heading).toHaveAttribute('data-company-heading', B);
+  await expect(heading.getByRole('heading', { level: 1 })).toHaveText('Device Works');
+  expect(await tabs.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual([
+    '/employer?company=device-works',
+    '/employer?company=device-works&view=roles',
+    '/employer?company=device-works&view=factories',
+  ]);
+  // A company with no role yet: "None yet.", the way to add one, and no wheel.
+  await expect(view.locator(`[data-roles-view="${B}"]`)).toContainText('None yet.');
+  await expect(view.locator('[data-add-role]')).toHaveText('Add a role');
+  await expect(view.locator('[data-roles-atlas], [data-wheel-in-page], canvas')).toHaveCount(0);
+  await assertHealthyLayout(page, '/employer?company=&view=roles, no role');
+
+  // --- Factories: rows that open the factory's page, and the way to ask for one ----------------------------------------
+  await tabs.nth(2).click();
+  await expect(page).toHaveURL(/\/employer\?company=device-works&view=factories$/);
+  const factories = view.locator(`[data-factories="${B}"] [data-factory-row]`);
+  await expect(factories).toHaveCount(1);
+  await expect(factories.locator('a')).toHaveAttribute('href', '/factories/00000000-0000-4000-8000-00000000f003');
+  await expect(factories.locator('a')).toHaveText('Abilene, TX');
+  // The first company's factories: most people first, a headcount not known last.
+  await page.goto('/employer?view=factories', { waitUntil: 'domcontentloaded' });
+  const mine = view.locator(`[data-factories="${A}"] [data-factory-row] a`);
+  await expect(mine).toHaveCount(2);
+  expect((await mine.allInnerTexts()).map((text) => text.split('\n').map((line) => line.trim()).filter(Boolean))).toEqual([['North Campus', 'Dallas, TX · 480 people · 1 open job'], ['Waco, TX']]);
+  // The card's last row asks for one that is not listed.
+  const ask = view.locator('[data-ask-for-factory]');
+  await expect(ask).toHaveText('Ask for a factory to be added');
+  expect((await ask.boundingBox())?.height ?? 0, 'the last row is a full finger tall').toBeGreaterThanOrEqual(44);
+  expect((await ask.boundingBox())!.y, 'it is under the rows').toBeGreaterThanOrEqual((await mine.nth(1).boundingBox())!.y);
+  await ask.click();
+  await expect(view.locator('[data-ask-for-factory-form]')).toBeVisible();
+  await assertHealthyLayout(page, '/employer?view=factories');
+
+  // --- What the address names that is not there is cleaned from it ----------------------------------------------------
+  await page.goto('/employer?company=not-mine&view=careers', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\/employer$/);
+  await expect(heading).toHaveAttribute('data-company-heading', A);
+  await expect(view).toHaveAttribute('data-company-view', 'jobs');
+  // Jobs is the page as it opens: said in an address, it is cleaned from it too.
+  await page.goto('/employer?view=jobs', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\/employer$/);
+
+  expect(errors, 'nothing was thrown and nothing written to the console as an error').toEqual([]);
+});
+
+test("an employer edits a role with a thumb: the wheel beside it, a tap takes a skill in or out, a chip says a tool, each saved as it is made", async ({ page, request }) => {
   // Nothing is written: the person, their company and the saves are stood in for here, over the sample's own version.
   const version = await sampleVersion(request);
   expect(version, "the sample has a made-up company's version of a career").toBeTruthy();
@@ -2386,9 +2741,19 @@ test("an employer edits the company's version of a career with a thumb: a tap le
     })
   );
   await page.route('**/api/me/news', (route) => route.fulfill({ json: { applications: false, applicants: false, access: false } }));
+  // The company as Your company reads it: the version is its one role, counted against the standard.
+  const role = {
+    occupation,
+    standard: version!.skills.filter((skill) => !skill.added).length + version!.leftOut.length,
+    used: version!.skills.filter((skill) => !skill.added).length,
+    own: version!.skills.filter((skill) => skill.added).length,
+    skillIds: version!.skills.map((skill) => skill.id),
+  };
   await page.route('**/api/employer', (route) =>
     route.fulfill({
-      json: { companies: [{ companyId: company.id, companyName: company.name, role: 'member', status: 'active', decidedAt: null, askAgainAt: null, factories: [], jobs: [] }] },
+      json: {
+        companies: [{ companyId: company.id, companyName: company.name, slug: company.slug, domain: null, role: 'member', status: 'active', decidedAt: null, askAgainAt: null, factories: [], jobs: [], roles: [role] }],
+      },
     })
   );
   await page.route('**/api/employer/company-requests', (route) => route.fulfill({ json: { requests: [] } }));
@@ -2408,29 +2773,35 @@ test("an employer edits the company's version of a career with a thumb: a tap le
     return route.fulfill({ json: current });
   });
 
-  // Your jobs: under the company, its careers, and the way to add one.
-  await page.goto('/employer', { waitUntil: 'domcontentloaded' });
-  const careers = page.locator(`[data-company-careers="${company.id}"]`);
-  const row = careers.locator(`[data-version-row="${occupation.id}"]`);
+  // Your company, Roles: the company's roles, each a row, and the way to add one.
+  await page.goto('/employer?view=roles', { waitUntil: 'domcontentloaded' });
+  const roles = page.locator(`[data-roles-view="${company.id}"]`);
+  const row = roles.locator(`[data-role-row="${occupation.id}"]`);
   await expect(row).toContainText(occupation.title);
-  await expect(careers.locator('[data-add-career]')).toHaveText('Add a career');
-  await careers.scrollIntoViewIfNeeded();
-  await assertHealthyLayout(page, '/employer careers');
-  // Adding one is choosing a career: the picker, and nothing else to fill in.
-  await careers.locator('[data-add-career]').click();
-  await expect(careers.getByRole('combobox')).toBeVisible();
-  await expect(careers.locator('input, textarea, select')).toHaveCount(1);
+  await expect(roles.locator('[data-add-role]')).toHaveText('Add a role');
+  await roles.locator('[data-roles]').scrollIntoViewIfNeeded();
+  await assertHealthyLayout(page, '/employer?view=roles');
+  // Adding one is choosing a career: the picker, which takes the keyboard, and nothing else to fill in.
+  await roles.locator('[data-add-role]').click();
+  const adding = roles.locator('[data-add-role-form]');
+  await expect(adding.getByRole('combobox')).toBeFocused();
+  await expect(adding.locator('input, textarea, select')).toHaveCount(1);
+  await adding.getByRole('button', { name: 'Cancel' }).click();
+  await expect(adding).toHaveCount(0);
 
-  // Editing one is the path itself.
+  // Editing one is the path itself: the role's row opens it.
   await row.locator('a').click();
   await expect(page).toHaveURL(new RegExp(`/employer\\?company=${company.id}&career=${occupation.id}$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(version!.title);
   const editor = page.locator('[data-version-editor]');
   const every = [...version!.skills, ...version!.leftOut];
   await expect(editor.locator('[data-edit-skill]')).toHaveCount(every.length);
-  // Drawn on the route: one column, sections that open and close, and each row the switch it was.
-  await expect(editor.locator('[data-route][data-route-plain]')).toHaveCount(1);
-  await expect(editor).not.toContainText(/Fundamentals|Intermediate|Specialization/);
+  // The real wheel beside it, the role laid over it; the list cut by the parts of the Atlas, one column of rows, each a
+  // mark and a name: no word on a row says what a tap does.
+  await expect(page.locator('[data-role-wheel] canvas')).toBeVisible();
+  expect(await page.locator('[data-role-wheel] [data-wheel-laid]').getAttribute('data-wheel-laid').then(Number)).toBeGreaterThan(0);
+  expect(await editor.locator('[data-role-part]').count()).toBeGreaterThan(0);
+  await expect(editor).not.toContainText(/leave out|left out|put back|not added|taken off/i);
   expect(await editor.locator('[data-edit-skill]').evaluateAll((items) => new Set(items.map((item) => Math.round(item.getBoundingClientRect().left))).size), 'the rows are one column').toBe(1);
   await expect(editor.locator('[data-edit-skill][data-on="false"]')).toHaveCount(version!.leftOut.length);
   await expect(page.locator('form')).toHaveCount(0);
@@ -2445,7 +2816,10 @@ test("an employer edits the company's version of a career with a thumb: a tap le
   // One tap leaves it out, and that is saved at once; one more puts it back.
   await box.click();
   await expect(box).toHaveAttribute('aria-checked', 'false');
-  await expect(tag).toContainText('Left out');
+  // Not as the standard has it: the bar in the row's margin says so, and no word.
+  await expect(tag).toHaveAttribute('data-differs', 'true');
+  await expect(tag.locator('[data-role-mark]')).toBeVisible();
+  await expect(tag).not.toContainText(/left out|leave out|put back/i);
   await expect.poll(() => saves.at(-1)?.leftOut?.includes(kept.id), { message: 'the tap was saved' }).toBe(true);
   await expect(page.locator('[data-version-saved]')).toHaveText('Saved');
   await box.click();
@@ -2796,6 +3170,19 @@ test("a seeker's career on the Atlas: filled in on /atlas, a small plate on Prof
       await expect(eyebrow).toHaveText(`${total} of ${total} held`);
       await expect(rows.locator('[data-skill-mark="held"]')).toHaveCount(inGroup.length);
       for (const skill of inGroup) await expectInk(page, skill.id, 'bright', `${skill.name} is held: bright`);
+      // With no career laid over, the person's own skills lie over the wheel: their lines bright, the block saying how
+      // many are held and leading to Profile. Nothing is marked here, and the bar still offers to lay a career over.
+      await page.goto(`/atlas?group=${ahead.group.slug}`, { waitUntil: 'domcontentloaded' });
+      await wheelStands(page, mode);
+      await expect(list.locator('[data-atlas-career="own"] [data-atlas-career-link]')).toHaveText('Your skills');
+      await expect(list.locator('[data-atlas-career-link]')).toHaveAttribute('href', '/me');
+      await expect(eyebrow).toHaveText(`${total} held`);
+      await expect(list.locator('[data-atlas-rating]')).toHaveCount(0);
+      await expect(list.locator('[data-skill-mark]')).toHaveCount(0);
+      await expect(rows.locator('li[data-atlas-need]')).toHaveCount(inGroup.length);
+      for (const skill of inGroup) await expectInk(page, skill.id, 'bright', `${skill.name} is the person's own: bright`);
+      await expect(page.locator('[data-atlas-lay]')).toHaveText('Lay a career over');
+      await assertHealthyLayout(page, '/atlas, the person\'s own skills');
       await page.goto('/me', { waitUntil: 'domcontentloaded' });
       const goal = page.locator(`[data-goal="${career.id}"]`);
       await expect(goal.locator('[data-goal-plate]')).toHaveAttribute('data-goal-plate', `${total}/${total}`);
@@ -2838,14 +3225,16 @@ test("a seeker's career on the Atlas: filled in on /atlas, a small plate on Prof
       const second = others.data.find((each) => each.id !== career.id)!;
       await page.locator('#add-goal').fill(second.title);
       await page.locator('[data-add-goal] [role="option"]').filter({ hasText: second.title }).first().click();
-      await expect(page.locator(`[data-goal="${second.id}"] [data-goal-link]`)).toBeFocused();
+      await expect(page.locator(`[data-goal="${second.id}"] [data-goal-open]`)).toBeFocused();
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(page.locator('[data-goal]')).toHaveCount(2);
       await expect(page.locator('a[href="/explore?tab=occupations"]')).toHaveCount(0);
       await page.request.delete(`${API}/me/goals/${second.id}`);
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await expect(goal.locator('[data-goal-plate-link]')).toHaveAttribute('href', `/occupations/${career.id}#skills`);
-      await goal.locator('[data-goal-plate-link]').click();
+      // A goal opens here into its directions; its "All N skills" row opens the career's page at its skills.
+      await goal.locator('[data-goal-open]').click();
+      await expect(goal.locator('[data-goal-all]')).toHaveAttribute('href', `/occupations/${career.id}#skills`);
+      await goal.locator('[data-goal-all]').click();
       await expect(page).toHaveURL(new RegExp(`/occupations/${career.id}#skills$`));
       await expect(page.locator('#skills [data-skill-tree]')).toHaveCount(1);
       await expect(page.locator('[data-atlas], #skills canvas')).toHaveCount(0);
@@ -3729,4 +4118,126 @@ test("a military career's civilian careers within reach are one tree at every wi
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(rows).toHaveCount(shown.length);
   await expect(reach.locator('[data-reach-panel]')).toHaveCount(0);
+});
+
+test('a new industry is said in place of a company\'s tags: on its page, its row and its search row; Explore\'s Industries lists them only while there is one', async ({ page, request }) => {
+  type Label = { slug: string; name: string };
+  type Listed = { id: string; slug: string | null; name: string; newIndustries: Label[] };
+  const labels = ((await (await request.get(`${API}/new-industries`)).json()) as { newIndustries: (Label & { companies: number })[] }).newIndustries;
+  const chips = page.locator('main [data-tags]');
+  const texts = async (links: Locator) => (await links.allInnerTexts()).map((text) => text.trim()).filter(Boolean);
+
+  // A label that is there. The sample has one from the migration (American Housing is Housing); a database with
+  // none still holds the rest.
+  const label = labels.find((each) => each.slug === 'housing') ?? labels[0];
+  const company = label ? ((await (await request.get(`${API}/companies?industry=${label.slug}&limit=1`)).json()) as { data: Listed[] }).data[0] : null;
+  if (label && company) {
+    const said = company.newIndustries.map((each) => each.name);
+    expect(said, 'the list narrowed to a label gives companies that carry it').toContain(label.name);
+    const address = `/companies/${company.slug ?? company.id}`;
+
+    // Its page: the label's chips where its tags' would stand, each opening the Companies list narrowed to it.
+    await page.goto(address, { waitUntil: 'domcontentloaded' });
+    await expect(chips.locator('[data-new-industry]')).toHaveCount(said.length);
+    await expect(chips.locator('[data-tag]')).toHaveCount(0);
+    expect(await texts(chips.locator('a'))).toEqual(said);
+    const chip = chips.locator(`[data-new-industry="${label.slug}"]`);
+    await expect(chip).toHaveAttribute('href', `/explore?tab=companies&industry=${label.slug}`);
+    await assertHealthyLayout(page, address);
+
+    // Its row in the Companies list, narrowed to the label: the filter says which, and offers the labels after the tags.
+    await chip.click();
+    await expect(page).toHaveURL(new RegExp(`/explore\\?tab=companies&industry=${label.slug}$`));
+    const row = page.locator(`main a[href="${address}"]`);
+    await expect(row).toContainText(said.join(' · '));
+    await expect(page.locator('main a[href^="/companies/"]')).toHaveCount(Math.min(label.companies, 60));
+    const filter = page.getByRole('button', { name: `Industry: ${label.name}` });
+    await expect(filter).toBeVisible();
+    await filter.click();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByText('New industries', { exact: true })).toBeVisible();
+    await expect(menu.locator('[data-new-industry]')).toHaveCount(labels.length);
+    const order = await menu.getByRole('menuitemradio').evaluateAll((items) => items.map((item) => item.hasAttribute('data-new-industry')));
+    expect(order.indexOf(true), 'the labels follow the tags').toBe(order.length - labels.length);
+    await page.keyboard.press('Escape');
+    await assertHealthyLayout(page, `/explore?tab=companies&industry=${label.slug}`);
+
+    // The header's search: the company's row says the label, and the label's own name is found among the industries.
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Search' });
+    const input = dialog.getByRole('combobox');
+    await input.fill(company.name);
+    await expect(dialog.getByRole('option').filter({ hasText: company.name }).first()).toContainText(said.join(' · '));
+    await input.fill(label.name);
+    const industries = dialog.locator('[role="group"]').filter({ has: page.locator('[role="presentation"]', { hasText: /^Industries$/i }) });
+    const named = industries.getByRole('option').filter({ hasText: 'New industry' }).first();
+    await expect(named).toContainText(label.name);
+    await expect(named).toContainText(label.companies === 1 ? '1 company' : `${label.companies} companies`);
+    await named.click();
+    await expect(page).toHaveURL(new RegExp(`/explore\\?tab=companies&industry=${label.slug}$`));
+    await expect(row).toBeVisible();
+  }
+
+  // In place of, never beside: a company that has tags, given a label in the answers alone (nothing is written),
+  // says the label where its tags stood, on its page and in its row.
+  const lead = ((await (await request.get(`${API}/companies?limit=1`)).json()) as { data: Listed[] }).data[0];
+  const leadAddress = `/companies/${lead.slug ?? lead.id}`;
+  await page.goto(leadAddress, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(lead.name);
+  if (lead.newIndustries.length === 0 && (await chips.locator('[data-tag]').count()) > 0) {
+    const tags = await texts(chips.locator('[data-tag]'));
+    const standIn: Label[] = [{ slug: 'stood-in', name: 'Stood in' }];
+    // A request the page lets go of while its stand-in is on its way (the list asks again as it settles) is answered
+    // already: that one alone is passed over, and anything else a stand-in throws still fails the test.
+    const answer = async (route: Route, json: object, response: APIResponse) => {
+      try {
+        await route.fulfill({ response, json });
+      } catch (error) {
+        if (!/already handled/i.test(String(error))) throw error;
+      }
+    };
+    await page.route(new RegExp(`/api/companies/(${lead.id}|${lead.slug ?? lead.id})$`), async (route) => {
+      const response = await route.fetch();
+      await answer(route, { ...((await response.json()) as object), newIndustries: standIn }, response);
+    });
+    await page.route(/\/api\/companies\?/, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { data: Listed[] };
+      await answer(route, { ...body, data: body.data.map((each) => (each.id === lead.id ? { ...each, newIndustries: standIn } : each)) }, response);
+    });
+    await page.goto(leadAddress, { waitUntil: 'domcontentloaded' });
+    await expect(chips.locator('[data-new-industry="stood-in"]')).toHaveText('Stood in');
+    await expect(chips.locator('[data-tag]')).toHaveCount(0);
+    expect(await texts(chips.locator('a')), `the label alone, where ${tags.join(', ')} stood`).toEqual(['Stood in']);
+    await page.goto('/explore?tab=companies', { waitUntil: 'domcontentloaded' });
+    const leadRow = page.locator(`main a[href="${leadAddress}"]`);
+    await expect(leadRow).toContainText('Stood in');
+    const line = (await leadRow.innerText()).replace(lead.name, '');
+    for (const tag of tags) expect(line, `the row says the tag ${tag} beside the label`).not.toContain(tag);
+    // The stand-ins are done with: one still fetching for a request the page dropped is not waited for.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+
+  // Explore's Industries: one more section after the tags, only while some company carries a label.
+  await page.goto('/industries', { waitUntil: 'domcontentloaded' });
+  const tagTiles = page.locator('main a[href^="/map?industry="]');
+  await expect(tagTiles.first()).toBeVisible();
+  const section = page.locator('main [data-new-industries]');
+  if (labels.length > 0) {
+    await expect(section.locator('[data-new-industry]')).toHaveCount(labels.length);
+    await expect(page.getByRole('heading', { name: 'New industries', exact: true })).toBeVisible();
+    const tile = section.locator(`[data-new-industry="${labels[0].slug}"]`);
+    await expect(tile).toContainText(labels[0].name);
+    await expect(tile).toContainText(labels[0].companies === 1 ? '1 company' : `${labels[0].companies} companies`);
+    await expect(tile).toHaveAttribute('href', `/explore?tab=companies&industry=${labels[0].slug}`);
+    const lastTag = await tagTiles.last().boundingBox();
+    expect((await section.boundingBox())?.y ?? 0, 'the section follows the tags').toBeGreaterThan(lastTag?.y ?? 0);
+    await assertHealthyLayout(page, '/industries with new industries');
+  }
+  await page.route('**/api/new-industries', (route) => route.fulfill({ json: { newIndustries: [] } }));
+  await page.goto('/industries', { waitUntil: 'domcontentloaded' });
+  await expect(tagTiles.first()).toBeVisible();
+  await expect(section).toHaveCount(0);
+  await expect(page.getByText('New industries', { exact: true })).toHaveCount(0);
+  await assertHealthyLayout(page, '/industries with no new industry');
 });

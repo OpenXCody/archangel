@@ -122,7 +122,7 @@ export default function CompanyDetailView({ data, head }: { data: CompanyDetail;
         qualifier={
           <>
             {only && cityState(only.city, only.state) && <p className="mt-1 text-[15px] text-text-2">{cityState(only.city, only.state)}</p>}
-            <TagChips tags={companyTagPool(plants.map((plant) => ({ naics: plant.naics, subsector: plant.industry, companyName: data.name })))} />
+            <TagChips tags={companyTagPool(plants.map((plant) => ({ naics: plant.naics, subsector: plant.industry, companyName: data.name })))} labels={data.newIndustries} />
           </>
         }
         description={data.description}

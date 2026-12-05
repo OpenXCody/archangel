@@ -11,7 +11,7 @@ import { panelClass, panelRowClass } from './Panel';
  *
  * Two families of page are built from them:
  *
- * - List and account pages (Explore, Jobs, Profile, Your jobs, Settings,
+ * - List and account pages (Explore, Jobs, Profile, Your company, Settings,
  *   Admin Tools, sign-in): `PageHeader`, then `PageSection`s with
  *   sentence-case headings. These are places a person works in.
  *
@@ -312,9 +312,9 @@ export function SectionHeading({
 }
 
 /** A titled part of a detail page: its heading at section size, the same on all six. */
-export function DetailSection({ id, title, note, column, action, description, className, children }: DetailSectionProps) {
+export function DetailSection({ id, title, note, column, action, description, className, children, ...rest }: DetailSectionProps & Record<`data-${string}`, string | undefined>) {
   return (
-    <section id={id} className={cn('mt-3 min-w-0 scroll-mt-20 overflow-clip rounded-2xl bg-surface shadow-raise', className)} data-detail-section>
+    <section id={id} className={cn('mt-3 min-w-0 scroll-mt-20 overflow-clip rounded-2xl bg-surface shadow-raise', className)} data-detail-section {...rest}>
       <div className="border-b border-line px-4 py-2.5" data-section-heading>
         <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">

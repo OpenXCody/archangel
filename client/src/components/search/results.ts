@@ -41,6 +41,8 @@ export type SearchRow = { key: string; title: string; subtitle?: string; score: 
   | { kind: 'area'; area: FocusArea }
   | { kind: 'state'; code: string }
   | { kind: 'industry'; slug: string }
+  /** A new industry: a label given to companies by hand. It stands among the industries and opens the Companies list narrowed to it. */
+  | { kind: 'newIndustry'; slug: string }
   | { kind: 'company'; id: string; domain: string | null }
   | { kind: 'factory' | 'occupation' | 'skill' | 'tool'; id: string }
   /** A job opens at its own address, which the search gives (`jobPath` in shared/jobs.ts). */
@@ -102,8 +104,8 @@ export function recordRows(results: SearchResults | undefined, query: string): P
   const scored = (title: string) => matchScore(title, q);
   return {
     industries: (found.industries?.items ?? []).map((item) => ({
-      kind: 'industry',
-      key: `industry-${item.id}`,
+      kind: item.newIndustry ? 'newIndustry' : 'industry',
+      key: `${item.newIndustry ? 'new-industry' : 'industry'}-${item.id}`,
       slug: item.id,
       title: item.name,
       subtitle: item.subtitle || undefined,

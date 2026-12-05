@@ -26,6 +26,14 @@ export interface MySkill {
   tools?: Tool[];
 }
 
+/** A skill of a goal's career, as its route lists it. */
+export interface GoalRouteSkill {
+  id: string;
+  name: string;
+  /** How the skill is learned, in the catalogue's sentence. */
+  howLearned: string | null;
+}
+
 export interface MyGoal {
   occupationId: string;
   title: string;
@@ -34,6 +42,12 @@ export interface MyGoal {
   heldSkills: number;
   /** Every skill of the career, by id: what its small plate on Profile is drawn from. */
   skillIds?: string[];
+  /** The career's whole route, in order: what a goal's directions on Profile are read from, against the person's marks. */
+  route?: GoalRouteSkill[];
+  /** How many jobs are open for the career. */
+  openJobs?: number;
+  /** Set a moment ago and not yet read back from the server: the row says the career's name and nothing else. */
+  provisional?: boolean;
 }
 
 /** One step in an application's history: the stage it reached, and when. */
@@ -156,6 +170,36 @@ export function useRemoveGoal() {
   });
 }
 
+/**
+ * Set a career as a goal from its own page or a job's, showing it at once: the
+ * person's goals hold the career before the server answers (first among them,
+ * as the newest goal is), so the page that set it and Profile both say so.
+ * Refused, it leaves the list again. Once it lands the goals are read back
+ * with their figures, and so is what follows from them (suggested skills, the
+ * careers within reach, which leave goals out).
+ */
+export function useSetGoal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ occupationId }: { occupationId: string; title: string }) => seekerApi.addGoal(occupationId),
+    onMutate: async ({ occupationId, title }) => {
+      // A read already on its way would put the old answer back.
+      await queryClient.cancelQueries({ queryKey: accountKeys.goals, exact: true });
+      const had = (queryClient.getQueryData<MyGoal[]>(accountKeys.goals) ?? []).some((goal) => goal.occupationId === occupationId);
+      if (!had) {
+        const goal: MyGoal = { occupationId, title, createdAt: new Date().toISOString(), totalSkills: 0, heldSkills: 0, provisional: true };
+        queryClient.setQueryData<MyGoal[]>(accountKeys.goals, (list) => [goal, ...(list ?? [])]);
+      }
+      return { had };
+    },
+    onError: (_error, { occupationId }, context) => {
+      if (context?.had) return;
+      queryClient.setQueryData<MyGoal[]>(accountKeys.goals, (list) => (list ?? []).filter((goal) => !(goal.occupationId === occupationId && goal.provisional)));
+    },
+    onSettled: () => invalidate(queryClient, accountKeys.goals, accountKeys.suggestedSkills, accountKeys.reach),
+  });
+}
+
 export function useMyApplications(enabled = true) {
   return useQuery({
     queryKey: accountKeys.applications,
@@ -192,12 +236,6 @@ export function useCareersInReach(enabled = true) {
     placeholderData: keepPreviousData,
     retry: retryUnlessClientError,
   });
-}
-
-/** The next skills of a chosen career, as `GET /api/me/goals` sends them. */
-export function goalNextSkills(goal: MyGoal): NextSkill[] {
-  const next: unknown = (goal as MyGoal & { next?: unknown }).next;
-  return Array.isArray(next) ? (next as NextSkill[]) : [];
 }
 
 // ---------------------------------------------------------------------------

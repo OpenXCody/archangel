@@ -58,6 +58,8 @@ export const accountKeys = {
   adminRecords: ['admin', 'records'] as const,
   adminRecordSearch: (kind: string, q: string, noServices = false) => ['admin', 'records', 'search', kind, q, noServices ? 'no services' : 'all'] as const,
   adminRecordSimilar: (kind: string, params: object) => ['admin', 'records', 'similar', kind, params] as const,
+  /** The new industries a typed name comes close to. Under `adminRecords`, so a saved company refreshes it. */
+  adminNewIndustriesSimilar: (name: string) => ['admin', 'records', 'new-industries', name] as const,
   /** `recordsChanged` in records.ts reads this key's shape: 'one' third, the id fifth. */
   adminRecord: (kind: string, id: string) => ['admin', 'records', 'one', kind, id] as const,
   adminQuality: ['admin', 'quality'] as const,
@@ -98,6 +100,8 @@ export const publicKeys = {
   exploreLists: (entity: EntityType) => [`explore-${entity}`] as const,
   exploreList: (entity: EntityType, params: object) => [`explore-${entity}`, params] as const,
   industries: (state: string | null, area: string | null) => ['industries', state, area] as const,
+  /** The new industries: the labels companies carry, each with how many. */
+  newIndustries: ['new-industries'] as const,
   industry: (slug: string | undefined, state: string | null, area: string | null) => ['industry', slug, state, area] as const,
 
   search: ['search'] as const,

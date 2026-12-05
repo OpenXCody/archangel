@@ -13,6 +13,8 @@ import { toolSkills, tools as toolsTable } from '../db/index.js';
 import { TOOLS_MAX, TOOL_NAME_MAX, findTool, toolKind, toolName, toolSlug, toolsForEditor, toolsOf, type ToolRow } from './tools.js';
 import { findService, isService, militaryFacts, notAnEmployerHere, NOT_MILITARY, type MilitaryFacts } from './military.js';
 import { CODE_SYSTEMS, careerKind, codeSystemOf, isCodeSystem, isServiceKey, serviceShortName } from '../../shared/military.js';
+import { newIndustriesOf, readNewIndustries, setCompanyNewIndustries } from './newIndustries.js';
+import type { NewIndustry } from '../../shared/newIndustries.js';
 
 /**
  * Correcting the four kinds of record an admin keeps: companies, factories,
@@ -147,7 +149,8 @@ export async function attachedTo(executor: Executor, kind: RecordKind, id: strin
       (SELECT COUNT(*)::int FROM company_members WHERE company_id = ${id} AND status <> 'active') AS requests,
       (SELECT COUNT(*)::int FROM invites WHERE company_id = ${id} AND accepted_at IS NULL AND expires_at > now()) AS invites,
       (SELECT COUNT(*)::int FROM company_careers WHERE company_id = ${id}) AS versions,
-      (SELECT COUNT(*)::int FROM occupations WHERE service_company_id = ${id}) AS careers`,
+      (SELECT COUNT(*)::int FROM occupations WHERE service_company_id = ${id}) AS careers,
+      (SELECT COUNT(*)::int FROM company_new_industries WHERE company_id = ${id}) AS "newIndustries"`,
     factory: sql`SELECT
       (SELECT COUNT(*)::int FROM jobs WHERE factory_id = ${id}) AS jobs,
       (SELECT COUNT(*)::int FROM applications a INNER JOIN jobs j ON j.id = a.job_id WHERE j.factory_id = ${id}) AS applications,
@@ -199,6 +202,8 @@ export interface RecordView {
   tools?: string[];
   /** Skills: its tools in the order they are shown, each with how many people marked it. */
   toolsRun?: (ToolRow & { people: number })[];
+  /** Companies: its new industries, in order (two at most). The form sends their names back as a whole list. */
+  newIndustries?: NewIndustry[];
 }
 
 async function aliasesOf(executor: Executor, kind: 'career' | 'skill', id: string): Promise<string[]> {
@@ -252,6 +257,7 @@ export async function readRecord(kind: RecordKind, id: string, executor: Executo
       },
       aliases: row.aliases ?? [],
       attached,
+      newIndustries: await newIndustriesOf(executor, id),
     };
   }
   if (kind === 'factory') {
@@ -375,6 +381,11 @@ async function changeCompany(id: string, body: Body, actor: Actor, outer?: Trans
   }
   if (body.parentCompanyId !== undefined && body.parentCompanyId !== null && !isUuid(body.parentCompanyId)) refuse('parent', 'Choose the company it is part of.');
   const parentCompanyId = body.parentCompanyId as string | null | undefined;
+  // Its new industries, as a whole list of up to two names ([] clears): lib/newIndustries.ts.
+  const wantedLabels = readNewIndustries(body.newIndustries);
+  if (wantedLabels !== undefined && !Array.isArray(wantedLabels)) {
+    throw new RecordRefusal(wantedLabels.status, wantedLabels.message, { field: 'newIndustries', ...wantedLabels.extra });
+  }
 
   return inTransaction(outer, async (tx) => {
     const [before] = await tx.select().from(companies).where(eq(companies.id, id)).limit(1).for('update');
@@ -425,12 +436,26 @@ async function changeCompany(id: string, body: Body, actor: Actor, outer?: Trans
       if (taken) throw new RecordRefusal(409, 'A company with that name already exists.', { field: 'name', existing: taken });
     }
 
+    // Its new industries: set as a whole, in the same transaction, and said in the same line of the audit log.
+    let labels: [string[], string[]] | null = null;
+    let labelsNow: { slug: string; name: string }[] | undefined;
+    if (wantedLabels !== undefined) {
+      // A military service is no manufacturer: it is listed under no industry, new or not.
+      if (before.service && wantedLabels.length > 0) refuse('newIndustries', `${before.name} is a military service. It is listed under no industry.`);
+      const set = await setCompanyNewIndustries(tx, id, wantedLabels, actor.id);
+      if ('refusal' in set) throw new RecordRefusal(set.refusal.status, set.refusal.message, { field: 'newIndustries', ...set.refusal.extra });
+      labelsNow = set.after;
+      const was = set.before.map((label) => label.name);
+      const now = set.after.map((label) => label.name);
+      if (JSON.stringify(was) !== JSON.stringify(now)) labels = [was, now];
+    }
+
     const changes = changedFields(
       { ...before, aliases: before.aliases ?? [] },
       { ...after, aliases: after.aliases ?? [] },
       ['name', 'industry', 'description', 'domain', 'featured', 'aliases', 'headquartersLat', 'headquartersLng', 'headquartersCity', 'headquartersState', 'headquartersCountry']
     );
-    if (!changes && !parent) return before;
+    if (!changes && !parent && !labels) return labelsNow ? { ...before, newIndustries: labelsNow } : before;
     const [saved] = await tx.update(companies).set({ ...after, updatedAt: new Date() }).where(eq(companies.id, id)).returning();
     await recordAudit(tx, {
       actor,
@@ -438,9 +463,9 @@ async function changeCompany(id: string, body: Body, actor: Actor, outer?: Trans
       recordId: id,
       recordName: saved.name,
       action: 'edited',
-      detail: { changes: { ...(parent ? { parent } : {}), ...(changes ?? {}) } },
+      detail: { changes: { ...(parent ? { parent } : {}), ...(changes ?? {}), ...(labels ? { newIndustries: labels } : {}) } },
     });
-    return saved;
+    return labelsNow ? { ...saved, newIndustries: labelsNow } : saved;
   });
 }
 

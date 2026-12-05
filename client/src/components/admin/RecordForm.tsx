@@ -36,6 +36,7 @@ import CompanyPicker from './CompanyPicker';
 import PlaceFields, { placeProblems, type PlaceField, type PlaceValue } from './PlaceFields';
 import { bareDomain } from './domain';
 import LeadsToField, { type LadderCareer } from './LeadsToField';
+import NewIndustriesField, { newIndustriesBody, type ChosenNewIndustry } from './NewIndustriesField';
 import { useTaxonomy } from '../../lib/queries';
 import { LEVELS } from '../../lib/stages';
 
@@ -71,6 +72,7 @@ type FieldName =
   | 'products'
   | 'openedYear'
   | 'parent'
+  | 'newIndustries'
   | 'headquartersCity'
   | 'headquartersState'
   | 'headquartersCountry';
@@ -105,6 +107,7 @@ const FIELD_FOCUS: [FieldName, string][] = [
   ['leadsTo', 'record-leads-to'],
   ['domain', 'record-domain'],
   ['aliases', 'record-aliases'],
+  ['newIndustries', 'record-new-industries'],
   ['parent', 'record-parent'],
   ['headquartersCity', 'record-hq-city'],
   ['headquartersState', 'record-hq-state'],
@@ -201,6 +204,8 @@ export default function RecordForm({ kind, record, onStart, onSaved }: RecordFor
   const [domain, setDomain] = useState(text(fields.domain));
   const [featured, setFeatured] = useState(fields.featured === true);
   const [aliases, setAliases] = useState((record?.aliases ?? []).join('\n'));
+  // A company's new industries, given by hand: up to two, in the order they are said.
+  const [newIndustries, setNewIndustries] = useState<ChosenNewIndustry[]>(() => (record?.newIndustries ?? []).map((label) => ({ name: label.name })));
   const [howLearned, setHowLearned] = useState(text(fields.howLearned));
   const [tools, setTools] = useState((record?.tools ?? []).join('\n'));
   const [onetCode, setOnetCode] = useState(text(fields.onetCode));
@@ -312,6 +317,8 @@ export default function RecordForm({ kind, record, onStart, onSaved }: RecordFor
         domain: cleanedDomain,
         featured,
         aliases: aliasList,
+        // A military service is listed under no industry: its form has no such field, and its save says nothing of it.
+        ...(fields.service ? {} : { newIndustries: newIndustriesBody(newIndustries) }),
         headquartersLat: hqLat,
         headquartersLng: hqLng,
         parentCompanyId: parent?.id ?? null,
@@ -708,6 +715,23 @@ export default function RecordForm({ kind, record, onStart, onSaved }: RecordFor
             </div>
           </div>
           {otherNames}
+          {!fields.service && (
+            <Field
+              label="New industries"
+              htmlFor="record-new-industries"
+              optional
+              hint={shown('newIndustries') ? undefined : 'Up to two, one or two words each. Where a company has any, they are said in place of its tags.'}
+            >
+              <NewIndustriesField
+                id="record-new-industries"
+                value={newIndustries}
+                onChange={setNewIndustries}
+                invalid={Boolean(shown('newIndustries'))}
+                describedBy={shown('newIndustries') ? 'record-new-industries-error' : undefined}
+              />
+              <FieldError id="record-new-industries-error" message={shown('newIndustries')} />
+            </Field>
+          )}
           <Field label="Part of" htmlFor="record-parent" optional hint={shown('parent') ? undefined : 'The company that owns it.'}>
             <CompanyPicker
               id="record-parent"

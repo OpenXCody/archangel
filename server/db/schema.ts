@@ -507,6 +507,43 @@ export const companyMarks = pgTable('company_marks', {
   setAt: timestamp('set_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
+// New industries (migration 0120): a short label an admin gives a company by hand, shared by every company it is
+// given to. `name` is unique in any letter case (new_industries_name_key, on lower(name)); a label is deleted with
+// its last link (the trigger company_new_industries_last). Rules of a name: shared/newIndustries.ts.
+export const newIndustries = pgTable(
+  'new_industries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull(),
+    name: text('name').notNull(),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    slugKey: uniqueIndex('new_industries_slug_key').on(table.slug),
+  })
+);
+
+// Which company carries which label, in order: position 0 or 1 (one label at each, checked at the end of the
+// transaction), so two at most a company, each once.
+export const companyNewIndustries = pgTable(
+  'company_new_industries',
+  {
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
+    newIndustryId: uuid('new_industry_id')
+      .notNull()
+      .references(() => newIndustries.id, { onDelete: 'cascade' }),
+    position: smallint('position').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.companyId, table.newIndustryId] }),
+    labelIdx: index('company_new_industries_label_idx').on(table.newIndustryId),
+  })
+);
+
 // ============================================
 // INTAKE (migration 0043; scripts/ingest/README.md)
 // Sources that come in outside the deploy: a source, its runs, what it said

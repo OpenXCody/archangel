@@ -11,6 +11,8 @@ interface PickerSearch<T> {
   isPending: boolean;
   isError: boolean;
   error: unknown;
+  /** One quiet line said above the matches, or in place of "No match." (why what was typed cannot be added). */
+  note?: string;
 }
 
 interface PickerProps<T extends { id: string; name: string }> {
@@ -160,8 +162,10 @@ export default function Picker<T extends { id: string; name: string }>({
             <p role="alert" className="px-2.5 py-2.5 text-sm text-danger">
               {errorMessage(results.error)}
             </p>
-          ) : options.length === 0 ? (
-            <p className="px-2.5 py-2.5 text-sm text-text-2">No match.</p>
+          ) : results.note || options.length === 0 ? (
+            <p className="px-2.5 py-2.5 text-sm text-text-2" data-picker-note>
+              {results.note ?? 'No match.'}
+            </p>
           ) : null}
           <ul id={listId} role="listbox" aria-label={listLabel}>
             {options.map((option, index) => {
