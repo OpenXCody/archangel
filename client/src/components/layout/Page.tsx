@@ -11,7 +11,7 @@ import { panelClass, panelRowClass } from './Panel';
  *
  * Two families of page are built from them:
  *
- * - List and account pages (Explore, Jobs, Profile, Your jobs, Settings,
+ * - List and account pages (Explore, Jobs, Profile, Your company, Settings,
  *   Admin Tools, sign-in): `PageHeader`, then `PageSection`s with
  *   sentence-case headings. These are places a person works in.
  *

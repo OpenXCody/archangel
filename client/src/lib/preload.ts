@@ -142,6 +142,8 @@ export function preloadRoute(queryClient: QueryClient, pathname: string, search 
     admin: pageLoaders.admin,
   };
   if (first in signedInPages) code(signedInPages[first]);
+  // Your company's Roles view draws the wheel, which waits for the taxonomy.
+  if (first === 'employer' && params.get('view') === 'roles') read(taxonomyQuery);
 }
 
 /**

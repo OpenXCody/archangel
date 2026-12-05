@@ -150,7 +150,8 @@ function versionsChanged(queryClient: QueryClient, occupationId: string, keepVer
     predicate: (query) => !keepVersion || JSON.stringify(query.queryKey) !== JSON.stringify(keepVersion),
   });
   // The job form's starting skills are read through a picker's key.
-  return invalidate(queryClient, publicKeys.records('companies'), publicKeys.record('occupations', occupationId), accountKeys.jobDetails, publicKeys.pickers);
+  // Your company lists the roles with their counts, in the read the whole page makes.
+  return invalidate(queryClient, publicKeys.records('companies'), publicKeys.record('occupations', occupationId), accountKeys.jobDetails, publicKeys.pickers, accountKeys.employer);
 }
 
 /** Add a company's version of a career, with no changes yet. A 409 means it already has one. */

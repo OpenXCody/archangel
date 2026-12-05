@@ -333,6 +333,19 @@ export function buildAtlas(taxonomy: Taxonomy, structure: AtlasStructure): Atlas
 
 // ---- what a career laid over the wheel lights ----------------------------------------------------------------------
 
+/**
+ * Skills by id as places on the wheel (indexes into `S`), each once, in the order given. A skill the wheel does not
+ * hold has no line to light, and is left out.
+ */
+export function placesOf(model: AtlasModel, ids: Iterable<string>): number[] {
+  const seen = new Set<number>();
+  for (const id of ids) {
+    const s = model.skillById.get(id);
+    if (s !== undefined) seen.add(s);
+  }
+  return [...seen];
+}
+
 /** A career's skills in one group: all of them, and how many the rating laid under it already has (all, with no rating). */
 export interface NeedOfGroup {
   all: number[];

@@ -193,7 +193,7 @@ export function accessApprovedEmail(input: { to: string; companyName: string; re
         ? `Your request for access to ${company} was approved. You can post its jobs and read its applicants.`
         : `An admin gave you access to ${company}. You can post its jobs and read its applicants.`,
     ],
-    action: { label: 'Open your jobs', url: appUrl('/employer') },
+    action: { label: 'Open your company', url: appUrl('/employer') },
     why: input.requested ? `you asked for access to ${company} on Archangel` : `an Archangel admin added you to ${company}`,
     notice: true,
   });
@@ -209,7 +209,7 @@ export function accessDeclinedEmail(input: { to: string; companyName: string; as
       `An admin declined your request for access to ${company}. Nothing else about your account has changed.`,
       `You can ask again from ${input.askAgainOn}.`,
     ],
-    action: { label: 'Open your jobs', url: appUrl('/employer') },
+    action: { label: 'Open your company', url: appUrl('/employer') },
     why: `you asked for access to ${company} on Archangel`,
     notice: true,
   });
@@ -278,7 +278,7 @@ export function companyRequestAnsweredEmail(input: {
           ? `An admin declined your request to add a factory of ${name} (${place}). Nothing else about your account has changed.`
           : `An admin declined your request to add ${name}. Nothing else about your account has changed.`,
     ],
-    action: { label: 'Open your jobs', url: appUrl('/employer') },
+    action: { label: 'Open your company', url: appUrl('/employer') },
     why: input.plant ? `you asked for a factory of ${name} to be added on Archangel` : `you asked for ${name} to be added on Archangel`,
     notice: true,
   });

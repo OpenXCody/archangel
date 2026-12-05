@@ -1167,6 +1167,10 @@ input {
   max-width: none;
   height: 100%;
 }
+/* The wheel standing inside a page that scrolls (a company's roles): a finger that starts on it moves the page. */
+.atlas-stage[data-wheel-in-page] {
+  touch-action: auto;
+}
 .atlas-panel {
   min-height: 0;
   overflow-y: auto;

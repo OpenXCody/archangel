@@ -448,7 +448,7 @@ check "nor delete it"                       409 "$(req m DELETE /jobs/$J101)" "c
 expect "it is as it was"                    'Welder|open|Welder II' "$(job 101 "j.title || '|' || j.status || '|' || j.posted_as")"
 check "a stranger cannot either"            403 "$(req s PATCH /jobs/$J101 '{"title":"x"}')"
 OUT=$(req m GET /employer)
-expect "Your jobs lists what members posted, and counts the rest" '0 6' "$(printf '%s' "$OUT" | j "companies.filter((c) => c.companyId === '$ACME').map((c) => c.jobs.length + ' ' + c.listedJobs)[0]")"
+expect "Your company lists what members posted, and counts the rest" '0 6' "$(printf '%s' "$OUT" | j "companies.filter((c) => c.companyId === '$ACME').map((c) => c.jobs.length + ' ' + c.listedJobs)[0]")"
 check "nobody applied, so there is nothing to read" 200 "$(req m GET /jobs/$J101/applications)" '"applications":\[\]'
 
 # --- Admin Tools: each employer's latest run, and the places that wait --------------
