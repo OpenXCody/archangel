@@ -118,7 +118,13 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   '0116_american_housing.sql',
   // American Housing's new factory at Southeast Crossing, 7400 Burleson Rd, under construction
   // (data/employers/american-housing-2.json).
-  '0117_american_housing_2.sql'];
+  '0117_american_housing_2.sql',
+  // Builders FirstSource's truss plants in El Paso and Fort Worth and Celestica's new Fort Worth factory, named by
+  // their postings and not listed (data/employers/texas-hubs-5.json).
+  '0118_texas_hubs_5.sql',
+  // data/employers/places.json again, with the 29 Texas places employers' postings waited at on 2026-12-05: 14 pointed at
+  // their factory (most of them 0118's), 15 offices, warehouses and customers' sites left.
+  '0119_posting_places_4.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

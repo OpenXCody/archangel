@@ -49,8 +49,8 @@ const ROOT = path.join(HERE, '..');
 export const FILE = path.join(ROOT, 'data', 'employers', 'places.json');
 export const REGISTRY = path.join(ROOT, 'data', 'employers', 'boards.json');
 export const RESEARCH = path.join(ROOT, 'data', 'employers');
-/** The latest migration the file built (0067 first). A change to the file is a new one, never an edit to an applied one. */
-export const MIGRATION = path.join(ROOT, 'migrations', '0081_posting_places_2.sql');
+/** The latest migration the file built (0067 first, then 0081, 0107, 0119). A change to the file is a new one, never an edit to an applied one. */
+export const MIGRATION = path.join(ROOT, 'migrations', '0119_posting_places_4.sql');
 export const LOAD = 'posting-places';
 /** posting_decide as 0067 leaves it: 0054's, with the near rule kept off places set aside and off postings placed otherwise. */
 export const DECIDE = path.join(HERE, 'posting-decide.sql');
