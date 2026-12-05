@@ -353,7 +353,9 @@ export function readPay(lines, level) {
     if (!found.length) while ((m = BARE_RANGE.exec(text))) found.push({ min: money(m[1]), max: money(m[2]), at: m.index, end: m.index + m[0].length });
     // One figure is a band of one where the line is about pay, or gives a level its rate ("Level II: $27/hr").
     const rated = LEVEL_IN_LABEL.test(text) && /\/\s?(hr|hour)\b|per hour|an hour|hourly/i.test(text);
-    if (!found.length && (rated || /\b(pay|wage|rate|salary|compensation|starting)\b/i.test(text)) && !/tax credit|bonus|stipend|reimburse|relocation|401|tuition|referral/i.test(text)) {
+    // A health plan's premium is not a wage, though it is paid "per pay period".
+    const aboutPay = /\b(pay|wage|rate|salary|compensation|starting)\b/i.test(text.replace(/\bpay period\b/gi, ''));
+    if (!found.length && (rated || aboutPay) && !/tax credit|bonus|stipend|reimburse|relocation|401|tuition|referral|premium|\b(medical|dental|vision|health|insurance)\b/i.test(text)) {
       SINGLE.lastIndex = 0;
       const singles = [];
       while ((m = SINGLE.exec(text))) singles.push({ v: money(m[1], m[2]), at: m.index, end: m.index + m[0].length });

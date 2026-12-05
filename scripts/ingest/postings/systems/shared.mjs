@@ -92,11 +92,22 @@ export function distinct(values) {
   return [...new Set(values.map(words).filter(Boolean))];
 }
 
-/** Pay a feed states as a field of its own: dollars a year or an hour, or null when it is not that. */
+/**
+ * Pay a feed states as a field of its own: dollars a year or an hour, or null when it is not that. The feed's
+ * word for the period is an employer's choice from a menu, and is sometimes the wrong one: figures that can only
+ * be an hourly wage ($39.55 to $46.74 "per-year-salary") are read as one, and the reader's own floors
+ * (`readPay`) leave out a wage under the federal minimum and a salary no one is paid ($12,100 to $143,000).
+ */
 export function statedPay(min, max, interval, currency = 'USD') {
   const low = Number(min);
   const high = Number(max);
-  const per = /year|annual|salary/i.test(interval ?? '') ? 'year' : /hour/i.test(interval ?? '') ? 'hour' : null;
+  const said = String(interval ?? '');
+  // A month's, a week's or a day's pay, or a sum paid once, is not a band this product states.
+  if (/month|week|day|one[- ]?time/i.test(said)) return null;
+  let per = /year|annual|salary/i.test(said) ? 'year' : /hour/i.test(said) ? 'hour' : null;
   if (!per || (currency && currency !== 'USD') || !(low > 0) || !(high >= low)) return null;
+  if (per === 'year' && high < 500) per = 'hour';
+  else if (per === 'hour' && low >= 15000) per = 'year';
+  if (per === 'hour' ? low < 7.25 || high > 500 : low < 15000 || high > 2000000) return null;
   return { min: low, max: high, period: per };
 }
