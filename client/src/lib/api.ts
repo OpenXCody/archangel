@@ -70,6 +70,8 @@ export interface RelatedOccupationWithImportance {
   title: string;
   onetCode: string | null;
   importance: 'required' | 'preferred' | 'nice_to_have';
+  /** On a skill's page: the career's open jobs, which put it first in the list. */
+  openJobs?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -506,9 +508,11 @@ export interface SkillDetail extends Skill {
   doneWith?: string[] | null;
   /** The other skills of its group, by level and then in the curated order. */
   groupSkills: GroupSkill[];
+  /** Its group's one sentence: what the group's skills have in common. */
+  groupAbout?: string | null;
   /** Its tools, in the order they are shown. Empty for a skill that depends on no named product. */
   tools?: ToolRow[];
-  /** The careers that use it, by title. The skill sits at its own level in each. */
+  /** The careers that use it, the most open jobs first, then by title. The skill sits at its own level in each. */
   occupations: RelatedOccupationWithImportance[];
   /** The military careers whose path has it, by title. */
   militaryOccupations?: MilitaryCareerRow[];

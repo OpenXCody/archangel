@@ -17,19 +17,18 @@ import type { SkillMarks } from '../path/model';
 import { useSkillMarks } from '../path/useSkillMarks';
 import { CAREERS_SHOWN, type Head, factLinkClass, IndustryRows, MilitaryCareerRows, OpenJobsSection } from './parts';
 import SkillTools from './SkillTools';
+import { Figures } from '../layout/Facts';
 
 /** The careers that use a skill: the first few, and the rest on request. A skill sits at its own level in each. */
 function SkillCareers({ careers }: { careers: SkillDetail['occupations'] }) {
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? careers : careers.slice(0, CAREERS_SHOWN);
   return (
-    <div className="min-w-0" data-skill-careers>
-      <RecordList footer={careers.length > CAREERS_SHOWN && <ShowAll open={showAll} total={careers.length} onToggle={() => setShowAll((value) => !value)} />}>
-        {shown.map((career) => (
-          <RecordRow key={career.id} to={`/occupations/${career.id}`} title={career.title} />
-        ))}
-      </RecordList>
-    </div>
+    <RecordList data-skill-careers="" footer={careers.length > CAREERS_SHOWN && <ShowAll open={showAll} total={careers.length} onToggle={() => setShowAll((value) => !value)} />}>
+      {shown.map((career) => (
+        <RecordRow key={career.id} to={`/occupations/${career.id}`} title={career.title} subtitle={career.openJobs ? `${career.openJobs.toLocaleString('en-US')} open ${career.openJobs === 1 ? 'job' : 'jobs'}` : null} />
+      ))}
+    </RecordList>
   );
 }
 
@@ -52,6 +51,11 @@ function SkillGroup({ data, marks }: { data: SkillDetail; marks: SkillMarks | nu
   return (
     <Panel data-group-box="">
       <PanelHead title={data.group.name} meta={held > 0 ? `${held} of ${skills.length} held` : size} />
+      {data.groupAbout && (
+        <p className="border-b border-line px-4 py-3 text-sm leading-relaxed text-text-2" data-group-about>
+          {data.groupAbout}
+        </p>
+      )}
       <ul className="-mt-px gap-0 [column-rule:1px_solid_var(--line)] md:columns-2">
         {skills.map((skill) => {
           const status = marks?.statusOf(skill.id);
@@ -121,6 +125,15 @@ export default function SkillDetailView({ data, head }: { data: SkillDetail; hea
             )}
           </DetailFacts>
         )}
+        {/* What a skill leads to, said at once and each opening its part of the page: the careers that use it, the open
+            jobs that ask for it, the tools it is run on. A figure of nought is left out. */}
+        <Figures
+          figures={[
+            careers.length > 0 ? { value: careers.length.toLocaleString('en-US'), label: careers.length === 1 ? 'Career' : 'Careers', to: '#occupations' } : null,
+            (data.openJobCount ?? jobs.length) > 0 ? { value: (data.openJobCount ?? jobs.length).toLocaleString('en-US'), label: 'Open jobs', to: '#jobs' } : null,
+            (data.tools?.length ?? 0) > 0 ? { value: (data.tools?.length ?? 0).toLocaleString('en-US'), label: 'Tools', to: '#tools' } : null,
+          ]}
+        />
       </DetailHeader>
 
       {/* What it is, first of all: one of a group. Alone in its group there is nothing to show. */}

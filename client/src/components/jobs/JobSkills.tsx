@@ -80,8 +80,16 @@ export default function JobSkills({ job, path, forApplicant }: JobSkillsProps) {
   if (path.skills.length === 0 && path.alsoNamed.length === 0) return card;
 
   const part = { job, path, marks, counted: card ? route.length : null };
-  // The tools the posting names: each on its own row, beside the skill it was named for.
-  const named = path.skills.concat(path.alsoNamed).flatMap((skill) => skill.tools.map((tool) => ({ tool, skill })));
+  // The tools the posting names: each once, on its own row, beside the skills it was named for, in the order first named.
+  const named: { tool: (typeof path.skills)[number]['tools'][number]; skills: string[] }[] = [];
+  for (const skill of path.skills.concat(path.alsoNamed)) {
+    for (const tool of skill.tools) {
+      const seen = named.find((each) => each.tool.id === tool.id);
+      if (seen) {
+        if (!seen.skills.includes(skill.name)) seen.skills.push(skill.name);
+      } else named.push({ tool, skills: [skill.name] });
+    }
+  }
 
   return (
     <>
@@ -91,16 +99,16 @@ export default function JobSkills({ job, path, forApplicant }: JobSkillsProps) {
       {named.length > 0 && (
         <DetailSection id="tools" title="Tools" className={jobSectionClass} description="The tools the posting names.">
           <RecordList data-job-tools="">
-            {named.map(({ tool, skill }) => {
+            {named.map(({ tool, skills }) => {
               // For a seeker, a tool they have run stands in full ink among the rest.
               const lit = Boolean(marks) && found.ranTools.has(tool.id);
               return (
                 <RecordRow
-                  key={`${skill.id}:${tool.id}`}
+                  key={tool.id}
                   to={toolPath(tool)}
                   title={tool.name}
                   quiet={Boolean(marks) && !lit}
-                  subtitle={skill.name}
+                  subtitle={skills.join(' · ')}
                   data-tool={lit ? 'lit' : ''}
                 />
               );
