@@ -158,6 +158,28 @@ export interface JobPath {
   of: 'version' | 'career' | 'job';
   skills: JobPathSkill[];
   alsoNamed: JobPathSkill[];
+  /** What a seeker's route to the job counts. Absent from an answer made before it existed. */
+  route?: JobRoute;
+}
+
+/** A skill of a job's route: what the route card needs of it. */
+export interface JobRouteSkill {
+  id: string;
+  name: string;
+  howLearned: string | null;
+  /** The signed-in reader holds it. */
+  held: boolean;
+}
+
+/**
+ * What a seeker's route to a job counts, in the route's order (`readJobPath` in
+ * server/routes/jobs.ts): the skills the job names (`of: 'job'`: a posting's, or
+ * the ones a company chose here); where it names none, its career's path, the
+ * company's version of it where there is one (`'version'`, `'career'`).
+ */
+export interface JobRoute {
+  of: 'job' | 'version' | 'career';
+  skills: JobRouteSkill[];
 }
 
 export interface JobDetailResponse {

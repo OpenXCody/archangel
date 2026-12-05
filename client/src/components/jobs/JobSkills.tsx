@@ -4,6 +4,7 @@ import { jobSkillParts } from '../../lib/jobSkills';
 import { DetailSection, RecordList, RecordRow } from '../layout/Page';
 import type { SkillMarks } from '../path/model';
 import { useSkillMarks } from '../path/useSkillMarks';
+import { RouteCard } from '../route/RouteCard';
 import { SkillGroups } from '../route/SkillGroups';
 
 /*
@@ -25,10 +26,21 @@ import { SkillGroups } from '../route/SkillGroups';
  * The tools a posting names follow in their own section, each a row that
  * opens the tool's page, with the skill it was named for.
  *
+ * A seeker's route stands first (`RouteCard`; `path.route`): how many of the
+ * skills the job names they hold, the first three they do not, and "Set as
+ * goal" for the job's career. A job that names no skill counts its career's
+ * path (the company's version of it where there is one), and is the one job
+ * whose page has the card and no skills under it. Only a seeker has it: a
+ * visitor, someone here to hire and the people who manage the job read the
+ * page without.
+ *
  * The page is read, not worked on: a seeker's held skills carry the product's
- * tick and the heading says how many they hold, and nothing here is a control. Skills are marked on Profile. A visitor reads the
- * same skills with no line above them: nothing here asks anyone to sign in
- * (the owner's decision; the page's one action is Apply).
+ * tick, and no skill is marked here. Skills are marked on Profile. How many
+ * are held is said once: by the route card where it counts the list under it
+ * (a job posted here; a posting that names no skill), by the heading of the
+ * career's whole path where the card counts only what the posting names. A visitor reads the same skills
+ * with no line above them: nothing here asks anyone to sign in (the owner's
+ * decision).
  */
 
 /** A section of the job's page: set apart by a hairline over its heading, so no block floats between two others. */
@@ -39,8 +51,8 @@ interface JobSkillsProps {
   path: JobPath;
   /**
    * The reader is here as someone who might apply: a seeker is told how many
-   * of the skills they hold. Off for the people who manage the job, who read
-   * the listing as the company wrote it.
+   * of the skills they hold and given their route. Off for the people who
+   * manage the job, who read the listing as the company wrote it.
    */
   forApplicant: boolean;
 }
@@ -48,7 +60,8 @@ interface JobSkillsProps {
 export default function JobSkills({ job, path, forApplicant }: JobSkillsProps) {
   const found = useSkillMarks();
   // The person's own list is the live answer; the job's copy stands in until it has loaded.
-  const held = new Set(path.skills.concat(path.alsoNamed).filter((skill) => skill.held).map((skill) => skill.id));
+  const route = path.route?.skills ?? [];
+  const held = new Set([...path.skills, ...path.alsoNamed, ...route].filter((skill) => skill.held).map((skill) => skill.id));
   const marks: SkillMarks | null =
     forApplicant && found.marks
       ? {
@@ -59,14 +72,20 @@ export default function JobSkills({ job, path, forApplicant }: JobSkillsProps) {
         }
       : null;
 
-  if (path.skills.length === 0 && path.alsoNamed.length === 0) return null;
+  // A seeker's route to the job's career: what the job names, or its career's path where it names none.
+  const card = marks && route.length > 0 ? (
+    <RouteCard career={{ id: job.occupationId, title: job.occupationTitle }} skills={route} marks={marks} className="mt-10" data-route-of={path.route?.of} />
+  ) : null;
 
-  const part = { job, path, marks };
+  if (path.skills.length === 0 && path.alsoNamed.length === 0) return card;
+
+  const part = { job, path, marks, counted: card ? route.length : null };
   // The tools the posting names: each on its own row, beside the skill it was named for.
   const named = path.skills.concat(path.alsoNamed).flatMap((skill) => skill.tools.map((tool) => ({ tool, skill })));
 
   return (
     <>
+      {card}
       {path.of === 'job' ? <ChosenSkills {...part} /> : <PostingSkills {...part} />}
 
       {named.length > 0 && (
@@ -101,7 +120,15 @@ interface PartProps {
   path: JobPath;
   /** A seeker's marks, read and never changed here. */
   marks: SkillMarks | null;
+  /**
+   * How many skills the seeker's route card, straight above, counts; null when there is no card. Where it counts
+   * every skill listed here, the card has said how many are held and the heading does not say it again.
+   */
+  counted: number | null;
 }
+
+/** The skills stand apart from the job's facts; under a seeker's route card it is the card that stands apart. */
+const apart = (counted: number | null) => (counted === null ? '[&>section]:mt-10' : undefined);
 
 /**
  * A job from a company's careers site: the skills its posting names, as the
@@ -109,7 +136,7 @@ interface PartProps {
  * it one link to the rest of its career's range. Nothing here says the
  * career's whole path is what the job takes.
  */
-function PostingSkills({ job, path, marks }: PartProps) {
+function PostingSkills({ job, path, marks, counted }: PartProps) {
   // The job's own skills (`jobSkillParts` in lib/jobSkills.ts is the rule): the ones its posting names.
   const { own } = jobSkillParts(path);
   const named = new Set(own.map((skill) => skill.id));
@@ -118,8 +145,9 @@ function PostingSkills({ job, path, marks }: PartProps) {
   const all = path.skills.concat(path.alsoNamed).map((skill) => ({ ...skill, added: undefined, tools: undefined, note: named.has(skill.id) ? IN_POSTING : null }));
   if (all.length === 0) return null;
   return (
-    <div className="[&>section]:mt-10" data-job-path={path.of} data-job-own="">
-      <SkillGroups skills={all} marks={marks} keepAs={`job ${job.id}`} named={named} namedBy={job.companyName} />
+    <div className={apart(counted)} data-job-path={path.of} data-job-own="">
+      {/* A posting that names no skill: the route card counts the career's path, which is this list. */}
+      <SkillGroups skills={all} marks={marks} keepAs={`job ${job.id}`} named={named} namedBy={job.companyName} heldSaid={counted === all.length} />
     </div>
   );
 }
@@ -135,12 +163,13 @@ function secondLine(skill: JobPathSkill): string | null {
  * (skill groups, then their skills, in the route's order), an optional one
  * saying so under its name.
  */
-function ChosenSkills({ job, path, marks }: PartProps) {
+function ChosenSkills({ job, path, marks, counted }: PartProps) {
   // "Added" is said in the second line with "Optional", so the tree is not asked to say it again.
   const chosen = path.skills.map((skill) => ({ ...skill, added: undefined, tools: undefined, note: secondLine(skill) }));
   return (
-    <div className="[&>section]:mt-10" data-job-path={path.of}>
-      <SkillGroups skills={chosen} marks={marks} keepAs={`job ${job.id}`} />
+    <div className={apart(counted)} data-job-path={path.of}>
+      {/* The route card above counts these same skills: how many are held is said there. */}
+      <SkillGroups skills={chosen} marks={marks} keepAs={`job ${job.id}`} heldSaid={counted === chosen.length} />
     </div>
   );
 }

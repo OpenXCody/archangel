@@ -26,6 +26,7 @@ import { jobAsGiven } from '../lib/jobRows.js';
 import { factoryInScope } from '../lib/scope.js';
 import { isUuid } from '../lib/writes.js';
 import { REACH_MIN_PATH } from '../../shared/reach.js';
+import { ROUTE_AHEAD } from '../../shared/route.js';
 
 /** A signed-in person's own data: profile, skills, goals, applications. */
 const router = Router();
@@ -43,16 +44,24 @@ interface NextSkill {
   level: number | null;
 }
 
+/** A skill of a goal's career, as its route lists it. */
+interface GoalRouteSkill {
+  id: string;
+  name: string;
+  /** How the skill is learned, in the catalogue's sentence. */
+  howLearned: string | null;
+}
+
 /** How many careers "within reach" returns, and how many next skills each carries. */
 const REACH_LIMIT = 8;
-const NEXT_SKILLS = 3;
+const NEXT_SKILLS = ROUTE_AHEAD;
 
 /**
  * The first skills of a career the person does not hold yet, as a JSON array
  * of { id, name, level }: the first three not held in the route's own order
- * (`routeOrder`), which is what the career's page marks Next and Then. A skill
- * being learned is not held, so it can be one of them. (A path row's stage is
- * the skill's level.)
+ * (`routeOrder`; the same rule as `routeAhead` in shared/route.ts, which a
+ * route card and a goal on Profile draw by). A skill being learned is not
+ * held, so it can be one of them. (A path row's stage is the skill's level.)
  */
 function nextSkillsSql(occupationId: SQL, userId: string): SQL<NextSkill[]> {
   return sql<NextSkill[]>`COALESCE((
@@ -334,9 +343,13 @@ router.delete(
   })
 );
 
-// GET /api/me/goals - careers the person is aiming at, with how many of each
-// career's skills they already hold, the next ones to pick up, and the ids of
-// all of them (`skillIds`).
+// GET /api/me/goals - careers the person is aiming at, the newest goal first
+// (one set a moment ago, on a job's page or a career's, leads the list), with
+// how many of each career's skills they already hold, the next ones to pick up,
+// the ids of all of them (`skillIds`), the career's whole route (`route`: every
+// skill in the route's order with how it is learned, which Profile draws a
+// goal's directions from, so a mark made there moves them at once) and how many
+// jobs are open for the career (`openJobs`).
 router.get(
   '/goals',
   handle(async (req, res) => {
@@ -359,11 +372,24 @@ router.get(
         skillIds: sql<string[]>`COALESCE((
           SELECT array_agg(os.skill_id ORDER BY os.skill_id) FROM occupation_skills os WHERE os.occupation_id = ${occupations.id}
         ), '{}')`,
+        // The career's route, whole and in order: a goal's directions are read from it against the person's marks.
+        route: sql<GoalRouteSkill[]>`COALESCE((
+          SELECT json_agg(json_build_object('id', s.id, 'name', s.name, 'howLearned', s.how_learned) ORDER BY ${routeOrder()})
+          FROM occupation_skills os
+          JOIN skills s ON s.id = os.skill_id
+          ${routeJoins()}
+          WHERE os.occupation_id = ${occupations.id}
+        ), '[]'::json)`,
+        // Where the work is: the jobs open for the career now.
+        openJobs: sql<number>`(
+          SELECT COUNT(*)::int FROM jobs j INNER JOIN factories f ON f.id = j.factory_id
+          WHERE j.occupation_id = ${occupations.id} AND ${jobIsOpen('j')} AND ${factoryInScope('f')}
+        )`,
       })
       .from(userGoals)
       .innerJoin(occupations, eq(occupations.id, userGoals.occupationId))
       .where(eq(userGoals.userId, userId))
-      .orderBy(userGoals.createdAt);
+      .orderBy(sql`${userGoals.createdAt} DESC`, occupations.title);
     res.json({ goals: rows });
   })
 );

@@ -12,6 +12,7 @@ import {
   factories,
   occupations,
   skills,
+  userSkills,
 } from '../db/index.js';
 import { canManageCompany, cleanText, getSessionUser, handle, requireUser } from '../lib/auth.js';
 import { isUuid } from '../lib/writes.js';
@@ -221,6 +222,45 @@ interface JobPath {
   of: 'version' | 'career' | 'job';
   skills: JobPathSkill[];
   alsoNamed: JobPathSkill[];
+  route: JobRoute;
+}
+
+/** A skill of a job's route: what a seeker's route card needs of it, and no more. */
+interface JobRouteSkill {
+  id: string;
+  name: string;
+  howLearned: string | null;
+  /** The signed-in reader holds it; false when signed out. */
+  held: boolean;
+}
+
+/**
+ * What a seeker's route to a job counts, in the route's order (level, then the taxonomy), whichever
+ * list each skill came from:
+ * - `job`: the skills the job names. On a job from a careers site, what its posting names (on the
+ *   career's path and beside it); on a job posted here, the skills the company chose.
+ * - `version` / `career`: the job names none, so the route is its career's: the company's version of
+ *   the career where it has one, else the standard path. (A job posted here with no skills has an
+ *   empty `skills` above: this is the one place its career's path is given.)
+ */
+interface JobRoute {
+  of: 'job' | 'version' | 'career';
+  skills: JobRouteSkill[];
+}
+
+const asRouteSkill = ({ id, name, howLearned, held }: JobRouteSkill): JobRouteSkill => ({ id, name, howLearned, held });
+
+/** The route of a job that names no skill and has none of its career's in `path`: the version's path, else the career's. */
+async function careerRoute(job: { companyId: string; occupationId: string }, userId: string | null): Promise<JobRoute> {
+  const version = await readVersion(db, job.companyId, job.occupationId);
+  const skills = version ? version.skills : await routeOf(db, job.occupationId);
+  const ids = skills.map((skill) => skill.id);
+  const held = new Set(
+    userId && ids.length > 0
+      ? (await db.select({ skillId: userSkills.skillId }).from(userSkills).where(and(eq(userSkills.userId, userId), eq(userSkills.status, 'held'), inArray(userSkills.skillId, ids)))).map((row) => row.skillId)
+      : []
+  );
+  return { of: version ? 'version' : 'career', skills: skills.map((skill) => ({ id: skill.id, name: skill.name, howLearned: skill.howLearned, held: held.has(skill.id) })) };
 }
 
 async function readJobPath(
@@ -249,7 +289,7 @@ async function readJobPath(
   // What the job's own words name: its skills, and the skill of every tool it names.
   const namedIds = job.fromSource ? new Set([...ownIds, ...toolSkillIds]) : new Set<string>();
   const all = [...new Set([...onPath, ...namedIds])];
-  if (all.length === 0) return { of, skills: [], alsoNamed: [] };
+  if (all.length === 0) return { of, skills: [], alsoNamed: [], route: await careerRoute(job, userId) };
 
   const place = placeSql('s');
   const rows = rowsOf<{ id: string; name: string; description: string | null; how_learned: string | null; held: boolean; level: unknown; group_slug: unknown; group_name: unknown; domain_slug: unknown; domain_name: unknown }>(
@@ -281,7 +321,15 @@ async function readJobPath(
     };
     (onPath.has(id) ? skills : alsoNamed).push(skill);
   }
-  return { of, skills, alsoNamed };
+  // What a seeker's route counts: the skills the job names, in one order; with none named, the path above.
+  const named = job.fromSource ? rows.map((row) => String(row.id)).filter((id) => namedIds.has(id)) : skills.map((skill) => skill.id);
+  const byId = new Map(skills.concat(alsoNamed).map((skill) => [skill.id, skill]));
+  const route: JobRoute =
+    named.length > 0
+      ? { of: 'job', skills: named.map((id) => asRouteSkill(byId.get(id)!)) }
+      : // Only a job from a careers site reaches here with skills and none named: `of` is then its version or its career.
+        { of: of === 'job' ? 'career' : of, skills: skills.map(asRouteSkill) };
+  return { of, skills, alsoNamed, route };
 }
 
 /** How many other open jobs a job's page lists under each heading. */

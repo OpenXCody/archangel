@@ -1584,11 +1584,20 @@ test("a seeker's skills say what is held and mark nothing; an employer sees no m
       await page.goto(`/occupations/${career.id}`, { waitUntil: 'domcontentloaded' });
       const { section: skills, menu, parts: branches, part, skill, toggleAll, held: whole } = skillsMenu(page);
       await expect(branches.first()).toBeVisible();
-      // Nobody marks a skill or sets a goal on a career's page: a row only opens the skill's page, and the heading has no action.
+      // Nobody marks a skill on a career's page: a row only opens the skill's page, and the heading has no action. A
+      // seeker's one action is "Set as goal" at the foot of the route card, above the skills; someone here to hire has none.
       const noControls = async () => {
         await expect(menu.locator('[aria-pressed], [role="checkbox"], [role="switch"], input')).toHaveCount(0);
         await expect(page.locator('[data-detail-action] button, [data-detail-action] a')).toHaveCount(0);
-        await expect(page.getByText(/Set as goal|I have done this/)).toHaveCount(0);
+        await expect(page.getByText(/I have done this/)).toHaveCount(0);
+        if (purpose === 'hire') {
+          await expect(page.getByText(/Set as goal/)).toHaveCount(0);
+          await expect(page.locator('[data-route-card]')).toHaveCount(0);
+        } else {
+          await expect(page.locator('[data-route-card]')).toHaveCount(1);
+          await expect(page.getByRole('button', { name: 'Set as goal' })).toHaveCount(1);
+          await expect(page.locator('[data-route-card] [data-route-set-goal]')).toHaveCount(1);
+        }
       };
       await noControls();
       if (purpose === 'hire') {
@@ -1604,17 +1613,21 @@ test("a seeker's skills say what is held and mark nothing; an employer sees no m
         expect((await page.request.put(`${API}/me/skills/${each.id}`, { data: { status } })).ok(), 'the skill was marked through the API').toBe(true);
 
       // A seeker with nothing held: no "0 of" anywhere. The page names no skill next: no NEXT or THEN, nothing
-      // beside the skills and no line above them, and every part arrives open.
+      // beside the skills and no line above them, and every part arrives open. How much is held is said once, by the
+      // route card above the skills ("2 of 25 held"; its count alone while none is), never again on the Skills heading.
+      const route = page.locator('[data-route-card] [data-route-figure]');
       await expect(whole).toHaveCount(0);
+      await expect(route).toHaveText(`${path.length} skills`);
       let held = new Set<string>();
       const check = async (label: string) => {
         await expect(menu.locator('[data-next]'), `${label}: no skill is called next`).toHaveCount(0);
         await expect(skills.getByText(/^(Next|Then)$/i), `${label}: no skill is called next`).toHaveCount(0);
         await expect(page.locator('[data-next-up], [data-route-aside]'), `${label}: nothing beside or above the skills`).toHaveCount(0);
         await expect(skills.locator('p'), `${label}: no sentence under the heading`).toHaveCount(0);
-        // The heading's line says how many are held, once one is; never "0 of".
-        if (held.size > 0) await expect(whole, `${label}: the figure`).toHaveText(`${held.size} of ${path.length} held`);
-        else await expect(whole).toHaveCount(0);
+        // The route card says how many are held, once one is; never "0 of"; the Skills heading says it nowhere else.
+        await expect(whole, `${label}: said once, by the route card`).toHaveCount(0);
+        if (held.size > 0) await expect(route, `${label}: the figure`).toContainText(`${held.size} of ${path.length} held`);
+        else await expect(route).toHaveText(`${path.length} skills`);
         await expect(skills, `${label}: never "0 of"`).not.toContainText(/\b0 of \d/);
         // A part says how much of it is held once some is, and its size until then.
         expect(await menu.locator('[data-group-figure]').allInnerTexts(), `${label}: each part's figure`).toEqual(
@@ -1641,10 +1654,10 @@ test("a seeker's skills say what is held and mark nothing; an employer sees no m
       await hold(first.skills[0]);
       held = new Set([path[0].id, first.skills[0].id]);
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await expect(whole).toHaveText(`${held.size} of ${path.length} held`);
+      await expect(route).toContainText(`${held.size} of ${path.length} held`);
       await check('one held');
-      // The figure stands on the heading's own line, quietly, beside the word.
-      const [word, figure] = [await skills.locator('h2').boundingBox(), await whole.boundingBox()];
+      // The figure stands on the route card's heading line, quietly, beside the words.
+      const [word, figure] = [await page.locator('[data-route-card] h2').first().boundingBox(), await route.boundingBox()];
       expect(figure && word && figure.y < word.y + word.height && figure.y + figure.height > word.y, 'the figure is on the heading\'s line').toBe(true);
       // A held skill carries the product's mark after its name, and the rest none.
       await expect(skill(first.skills[0])).toHaveAttribute('data-status', 'held');
@@ -1657,7 +1670,7 @@ test("a seeker's skills say what is held and mark nothing; an employer sees no m
       await hold(learning, 'learning');
       held = new Set([path[0].id, ...first.skills.map((each) => each.id)]);
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await expect(whole).toHaveText(`${held.size} of ${path.length} held`);
+      await expect(route).toContainText(`${held.size} of ${path.length} held`);
       await check('a part whole');
       // A skill being learned is not held: it carries the half mark and is not in any figure.
       await expect(skill(learning)).toHaveAttribute('data-status', 'learning');
@@ -3195,14 +3208,16 @@ test("a seeker's career on the Atlas: filled in on /atlas, a small plate on Prof
       const second = others.data.find((each) => each.id !== career.id)!;
       await page.locator('#add-goal').fill(second.title);
       await page.locator('[data-add-goal] [role="option"]').filter({ hasText: second.title }).first().click();
-      await expect(page.locator(`[data-goal="${second.id}"] [data-goal-link]`)).toBeFocused();
+      await expect(page.locator(`[data-goal="${second.id}"] [data-goal-open]`)).toBeFocused();
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(page.locator('[data-goal]')).toHaveCount(2);
       await expect(page.locator('a[href="/explore?tab=occupations"]')).toHaveCount(0);
       await page.request.delete(`${API}/me/goals/${second.id}`);
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await expect(goal.locator('[data-goal-plate-link]')).toHaveAttribute('href', `/occupations/${career.id}#skills`);
-      await goal.locator('[data-goal-plate-link]').click();
+      // A goal opens here into its directions; its "All N skills" row opens the career's page at its skills.
+      await goal.locator('[data-goal-open]').click();
+      await expect(goal.locator('[data-goal-all]')).toHaveAttribute('href', `/occupations/${career.id}#skills`);
+      await goal.locator('[data-goal-all]').click();
       await expect(page).toHaveURL(new RegExp(`/occupations/${career.id}#skills$`));
       await expect(page.locator('#skills [data-skill-tree]')).toHaveCount(1);
       await expect(page.locator('[data-atlas], #skills canvas')).toHaveCount(0);

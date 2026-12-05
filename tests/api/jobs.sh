@@ -24,6 +24,8 @@ RUN=$(date +%s)
 
 # Jobs first: a job outlives the person who posted it.
 cleanup() {
+  # A version this run made for the first company and did not get to remove.
+  [ -n "${MADE_VERSION:-}" ] && psql "$DB" -qtAc "DELETE FROM company_careers WHERE company_id='$CA' AND occupation_id='$OCC'" >/dev/null
   # The audit lines this run's admin caused, while the account still names them.
   psql "$DB" -qtAc "DELETE FROM audit_log WHERE actor_id IN (SELECT id FROM users WHERE email LIKE '%@jobs.test')" >/dev/null
   psql "$DB" -qtAc "DELETE FROM jobs WHERE created_by IN (SELECT id FROM users WHERE email LIKE '%@jobs.test'); DELETE FROM users WHERE email LIKE '%@jobs.test';
@@ -127,6 +129,12 @@ expect "nothing is named in a posting, and an optional skill says so" "false tru
 expect "each skill carries its place" true "$(printf '%s' "$OUT" | j "path.skills.every(s => 'level' in s && 'group' in s && 'domain' in s && Array.isArray(s.tools))")"
 expect "in path order: lowest level first" true "$(printf '%s' "$OUT" | j "path.skills.every((s, i, all) => i === 0 || (all[i - 1].level ?? 9) <= (s.level ?? 9))")"
 expect "signed out, nothing is held" false "$(printf '%s' "$OUT" | j "path.skills.some(s => s.held)")"
+# A seeker's route (`path.route`): what the route card on the job's page counts. For a job that names skills, those
+# skills in the path's own order, each with how it is learned and whether the reader holds it.
+expect "the route is the skills the job names, in the path's order" "job $(printf '%s' "$OUT" | j "path.skills.map(s => s.id).join(',')")" "$(printf '%s' "$OUT" | j "path.route.of + ' ' + o.path.route.skills.map(s => s.id).join(',')")"
+expect "a route's skill says how it is learned and whether it is held" "held,howLearned,id,name" "$(printf '%s' "$OUT" | j "path.route.skills.map(s => Object.keys(s).sort().join(','))[0]")"
+expect "how it is learned is the catalogue's sentence" "$(sql "SELECT COALESCE(how_learned, 'null') FROM skills WHERE id='$R1'")" "$(printf '%s' "$OUT" | j "path.route.skills.filter(s => s.id === '$R1').map(s => String(s.howLearned))[0]")"
+expect "signed out, nothing on the route is held" false "$(printf '%s' "$OUT" | j "path.route.skills.some(s => s.held)")"
 expect "other open jobs are listed apart" "0 0" "$(printf '%s' "$OUT" | j "others.career.jobs.filter(x => x.id === '$JOB').length + ' ' + o.others.factory.jobs.filter(x => x.id === '$JOB').length")"
 # The address: /jobs/<company>/<career>/<number>. Only the number is read.
 HREF=$(printf '%s' "$OUT" | j job.href)
@@ -159,6 +167,7 @@ expect "a job posted by hand keeps the title its company typed" "Line Lead II|" 
 sql "UPDATE occupations SET title = regexp_replace(title, ' Renamed$', '') WHERE id='$OCC'" >/dev/null
 check "a signed-in holder is told"    200 "$(req s1 PUT /me/skills/$X1 '{"status":"held"}')"
 expect "the path says which skills the reader holds" "$X1" "$(req s1 GET /jobs/by-number/$SERIAL | j "path.skills.filter(s => s.held).map(s => s.id).join(',')")"
+expect "and so does the route" "$X1" "$(req s1 GET /jobs/by-number/$SERIAL | j "path.route.skills.filter(s => s.held).map(s => s.id).join(',')")"
 check "and the mark is taken back"    200 "$(req s1 DELETE /me/skills/$X1)"
 check "skill that does not exist"     400 "$(req emp PATCH /jobs/$JOB "{\"title\":\"Not saved\",\"skills\":[{\"skillId\":\"$NOBODY\"}]}")" 'does not exist'
 check "skills must be a list"         400 "$(req emp PATCH /jobs/$JOB '{"skills":"all"}')"
@@ -315,6 +324,35 @@ check "a 31st job in an hour is refused" 429 "$(req emp POST /jobs "{$POST_A,\"t
 expect "and is not posted"            0 "$(sql "SELECT COUNT(*) FROM jobs WHERE title='One too many'")"
 check "another person still posts"    201 "$(req admin POST /jobs "{$POST_A,\"title\":\"Admin post\",\"payMin\":2400,\"payMax\":2900}")"
 sql "DELETE FROM jobs WHERE title LIKE 'Limit filler %' AND created_by='$(uid emp)'" >/dev/null
+
+# --- A job that names no skill: its route is its career's ---------------------
+# The job's page then has no skills of its own to list, and a seeker's route card counts the career's path: the
+# company's version of the career where it has one, else the standard path.
+OUT=$(req admin POST /jobs "{$POST_A,\"title\":\"Names nothing\",\"payMin\":2400,\"payMax\":2900,\"skills\":[]}")
+check "post a job that names no skill" 201 "$OUT"
+BARE=$(printf '%s' "$OUT" | j id)
+HAD_VERSION=$(sql "SELECT COUNT(*) FROM company_careers WHERE company_id='$CA' AND occupation_id='$OCC'")
+OUT=$(req anon GET /jobs/$BARE)
+expect "it has no skills of its own"  "job 0 0" "$(printf '%s' "$OUT" | j "path.of + ' ' + o.path.skills.length + ' ' + o.path.alsoNamed.length")"
+if [ "$HAD_VERSION" = 0 ]; then
+  expect "its route is its career's path, in the route's order" "career $(req anon GET /occupations/$OCC | j "skills.map(s => s.id).join(',')")" "$(printf '%s' "$OUT" | j "path.route.of + ' ' + o.path.route.skills.map(s => s.id).join(',')")"
+  expect "every skill of it with how it is learned and whether it is held" true "$(printf '%s' "$OUT" | j "path.route.skills.every(s => Object.keys(s).sort().join(',') === 'held,howLearned,id,name' && s.held === false)")"
+  FIRST=$(printf '%s' "$OUT" | j "path.route.skills[0].id")
+  check "a seeker holds its first skill" 200 "$(req s1 PUT /me/skills/$FIRST '{"status":"held"}')"
+  expect "the route says so to them, and to nobody else" "$FIRST|" "$(req s1 GET /jobs/$BARE | j "path.route.skills.filter(s => s.held).map(s => s.id).join(',')")|$(req s2 GET /jobs/$BARE | j "path.route.skills.filter(s => s.held).map(s => s.id).join(',')")"
+  check "and the mark is taken back"  200 "$(req s1 DELETE /me/skills/$FIRST)"
+  # The company says how the career is done there, leaving the first skill out: the route follows its version.
+  MADE_VERSION=1
+  check "the company gets its own version of the career" 201 "$(req admin POST /companies/$CA/careers "{\"occupationId\":\"$OCC\"}")"
+  check "which leaves a skill out"    200 "$(req admin PUT /companies/$CA/careers/$OCC "{\"leftOut\":[\"$FIRST\"]}")"
+  OUT=$(req anon GET /jobs/$BARE)
+  expect "the route is then the company's version" "version $(req anon GET /companies/$CA/careers/$OCC | j "skills.map(s => s.id).join(',')")" "$(printf '%s' "$OUT" | j "path.route.of + ' ' + o.path.route.skills.map(s => s.id).join(',')")"
+  expect "without the skill the company leaves out" "false $((OCC_SKILLS - 1))" "$(printf '%s' "$OUT" | j "path.route.skills.some(s => s.id === '$FIRST') + ' ' + o.path.route.skills.length")"
+  check "the version is removed again" 200 "$(req admin DELETE /companies/$CA/careers/$OCC)"
+  MADE_VERSION=
+else
+  expect "its route is the company's version of its career" "version $(req anon GET /companies/$CA/careers/$OCC | j "skills.map(s => s.id).join(',')")" "$(printf '%s' "$OUT" | j "path.route.of + ' ' + o.path.route.skills.map(s => s.id).join(',')")"
+fi
 check "the plants an employer picks from carry their street" 200 "$(req emp GET /employer)" '"address":'
 
 # --- Career search: the words a plant uses ------------------------------------
