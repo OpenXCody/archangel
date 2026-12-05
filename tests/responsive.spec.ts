@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test, expect, type Locator, type Page, type APIRequestContext } from '@playwright/test';
+import { test, expect, type Locator, type Page, type APIRequestContext, type APIResponse, type Route } from '@playwright/test';
 
 // Through the app's own address (the dev server proxies /api), so the suite
 // tests whichever copy of the app BASE_URL points at.
@@ -4170,14 +4170,23 @@ test('a new industry is said in place of a company\'s tags: on its page, its row
   if (lead.newIndustries.length === 0 && (await chips.locator('[data-tag]').count()) > 0) {
     const tags = await texts(chips.locator('[data-tag]'));
     const standIn: Label[] = [{ slug: 'stood-in', name: 'Stood in' }];
+    // A request the page lets go of while its stand-in is on its way (the list asks again as it settles) is answered
+    // already: that one alone is passed over, and anything else a stand-in throws still fails the test.
+    const answer = async (route: Route, json: object, response: APIResponse) => {
+      try {
+        await route.fulfill({ response, json });
+      } catch (error) {
+        if (!/already handled/i.test(String(error))) throw error;
+      }
+    };
     await page.route(new RegExp(`/api/companies/(${lead.id}|${lead.slug ?? lead.id})$`), async (route) => {
       const response = await route.fetch();
-      await route.fulfill({ response, json: { ...((await response.json()) as object), newIndustries: standIn } });
+      await answer(route, { ...((await response.json()) as object), newIndustries: standIn }, response);
     });
     await page.route(/\/api\/companies\?/, async (route) => {
       const response = await route.fetch();
       const body = (await response.json()) as { data: Listed[] };
-      await route.fulfill({ response, json: { ...body, data: body.data.map((each) => (each.id === lead.id ? { ...each, newIndustries: standIn } : each)) } });
+      await answer(route, { ...body, data: body.data.map((each) => (each.id === lead.id ? { ...each, newIndustries: standIn } : each)) }, response);
     });
     await page.goto(leadAddress, { waitUntil: 'domcontentloaded' });
     await expect(chips.locator('[data-new-industry="stood-in"]')).toHaveText('Stood in');
@@ -4188,7 +4197,8 @@ test('a new industry is said in place of a company\'s tags: on its page, its row
     await expect(leadRow).toContainText('Stood in');
     const line = (await leadRow.innerText()).replace(lead.name, '');
     for (const tag of tags) expect(line, `the row says the tag ${tag} beside the label`).not.toContain(tag);
-    await page.unrouteAll({ behavior: 'wait' });
+    // The stand-ins are done with: one still fetching for a request the page dropped is not waited for.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   }
 
   // Explore's Industries: one more section after the tags, only while some company carries a label.
