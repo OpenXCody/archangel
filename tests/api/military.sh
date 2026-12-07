@@ -55,7 +55,7 @@ expect "the military files pass their check" 0 "$?"
 expect "the employers' migration in the repository is what the file generates" 0 "$(cmp -s "$D/employers.sql" "$ROOT/migrations/0077_military_employers_2.sql"; echo $?)"
 (cd "$ROOT" && node scripts/build-military-sql.mjs careers "$D/careers.sql" && node scripts/build-military-sql.mjs paths "$D/paths.sql") > /dev/null 2>&1
 expect "so is the careers'"                        0 "$(cmp -s "$D/careers.sql" "$ROOT/migrations/0063_military_careers.sql"; echo $?)"
-expect "and the paths'"                            0 "$(cmp -s "$D/paths.sql" "$ROOT/migrations/0078_military_paths_2.sql"; echo $?)"
+expect "and the paths'"                            0 "$(cmp -s "$D/paths.sql" "$ROOT/migrations/0128_military_paths_3.sql"; echo $?)"
 
 # --- The four services are stored ----------------------------------------------------
 expect "one company for each service"              "$(emp 'companies.map((c)=>c.service+"="+c.name).sort().join("|")')" "$(sql "SELECT string_agg(service || '=' || name, '|' ORDER BY service) FROM companies WHERE service IS NOT NULL")"
@@ -160,7 +160,7 @@ OUT=$(req anon GET /explore/overview)
 expect "the overview shows no military career"     0 "$(printf '%s' "$OUT" | j 'careers.filter((c) => /^(Navy|Army|Air Force) /.test(c.title)).length')"
 OUT=$(req anon GET /explore/facets)
 expect "the homes offered are civilian careers'"   "$(sql "SELECT string_agg(d.slug, '|' ORDER BY d.position) FROM skill_domains d WHERE EXISTS (SELECT 1 FROM occupations o WHERE o.home_domain = d.slug AND o.service_company_id IS NULL)")" "$(printf '%s' "$OUT" | j 'careerDomains.map((d) => d.slug).join("|")')"
-expect "a group only military careers use is not a filter" false "$(printf '%s' "$OUT" | j 'skillDomains.some((d) => d.groups.some((g) => g.slug === "weapons-and-munitions"))')"
+expect "a group only military careers use is not a filter" false "$(printf '%s' "$OUT" | j 'skillDomains.some((d) => d.groups.some((g) => g.slug === "nuclear-plant-operations"))')"
 
 # --- How many careers use a skill: civilian careers ----------------------------------------
 TORPEDO=$(sql "SELECT id FROM skills WHERE name = 'Torpedo Maintenance'")
@@ -176,11 +176,13 @@ expect "the Skills list is of skills a civilian career uses" "$(sql "SELECT COUN
 ONLY_MILITARY="EXISTS (SELECT 1 FROM occupation_skills os WHERE os.skill_id = s.id) AND NOT EXISTS (SELECT 1 FROM occupation_skills os INNER JOIN occupations o ON o.id = os.occupation_id WHERE os.skill_id = s.id AND o.service_company_id IS NULL)"
 expect "some skills are used by military careers alone" true "$(sql "SELECT COUNT(*) > 0 FROM skills s WHERE $ONLY_MILITARY" | sed 's/^t$/true/')"
 expect "its domain's list leaves them out"         "$(sql "SELECT COUNT(*) FROM skills s INNER JOIN skill_groups g ON g.slug = s.group_slug WHERE g.domain_slug = 'assembly' AND EXISTS (SELECT 1 FROM occupation_skills os INNER JOIN occupations o ON o.id = os.occupation_id WHERE os.skill_id = s.id AND o.service_company_id IS NULL)")" "$(req anon GET '/skills?domain=assembly&limit=1' | j total)"
-GROUP_SIZE=$(sql "SELECT COUNT(*) FROM skills s WHERE s.group_slug = 'weapons-and-munitions' AND EXISTS (SELECT 1 FROM occupation_skills os WHERE os.skill_id = s.id)")
-expect "narrowed to a group only military careers use, the list is that group's skills" "$GROUP_SIZE" "$(req anon GET '/skills?group=weapons-and-munitions' | j total)"
-expect "in name order too"                         "$GROUP_SIZE" "$(req anon GET '/skills?domain=assembly&group=weapons-and-munitions&sort=name' | j total)"
-expect "each with no civilian career to count"     0 "$(req anon GET '/skills?group=weapons-and-munitions&limit=100' | j 'data.filter((s) => s.occupationCount !== 0).length')"
-expect "the group filter still does not offer it"  0 "$(req anon GET /explore/facets | j 'skillDomains.flatMap((d) => d.groups).filter((g) => g.slug === "weapons-and-munitions").length')"
+# Nuclear power: its four skills are the Navy's nuclear ratings' alone. (Ordnance stood here until the review of every
+# draft (0127) put Munitions Assembly on the civilian Missile and Ordnance Technician's path.)
+GROUP_SIZE=$(sql "SELECT COUNT(*) FROM skills s WHERE s.group_slug = 'nuclear-plant-operations' AND EXISTS (SELECT 1 FROM occupation_skills os WHERE os.skill_id = s.id)")
+expect "narrowed to a group only military careers use, the list is that group's skills" "$GROUP_SIZE" "$(req anon GET '/skills?group=nuclear-plant-operations' | j total)"
+expect "in name order too"                         "$GROUP_SIZE" "$(req anon GET '/skills?domain=process&group=nuclear-plant-operations&sort=name' | j total)"
+expect "each with no civilian career to count"     0 "$(req anon GET '/skills?group=nuclear-plant-operations&limit=100' | j 'data.filter((s) => s.occupationCount !== 0).length')"
+expect "the group filter still does not offer it"  0 "$(req anon GET /explore/facets | j 'skillDomains.flatMap((d) => d.groups).filter((g) => g.slug === "nuclear-plant-operations").length')"
 expect "Explore's count of skills leaves them out" "$(sql "SELECT COUNT(*) FROM skills s WHERE NOT ($ONLY_MILITARY)")" "$(req anon GET /stats/counts | j skills)"
 OUT=$(req anon GET '/skills?search=torpedo')
 expect "a search still finds the skill, used by no civilian career" "Torpedo Maintenance 0" "$(printf '%s' "$OUT" | j 'data[0].name + " " + o.data[0].occupationCount')"
@@ -360,10 +362,10 @@ expect "the homes the military list is narrowed by" "$(sql "SELECT string_agg(d.
 # A hand count: the skills of a civilian career's path that are on a military career's, of how many the path has.
 shared() { sql "SELECT COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM occupation_skills m WHERE m.occupation_id = (SELECT id FROM occupations WHERE title = '$1') AND m.skill_id = c.skill_id)) || ' of ' || COUNT(*) FROM occupation_skills c WHERE c.occupation_id = (SELECT id FROM occupations WHERE title = '$2')"; }
 expect "the hand count for Production Welder"       "7 of 19" "$(shared 'Navy Hull Maintenance Technician' 'Production Welder')"
-expect "for Metal Fabricator"                       "13 of 19" "$(shared 'Navy Hull Maintenance Technician' 'Metal Fabricator')"
+expect "for Metal Fabricator"                       "13 of 21" "$(shared 'Navy Hull Maintenance Technician' 'Metal Fabricator')"
 expect "for Welder"                                 "13 of 34" "$(shared 'Navy Hull Maintenance Technician' 'Welder')"
 OUT=$(req anon GET /occupations/$HT)
-expect "a military career's civilian careers within reach, the most covered first" "Shipfitter 13 of 18|Metal Fabricator 13 of 19|Pipefitter 12 of 18" "$(printf '%s' "$OUT" | j 'withinReach.slice(0, 3).map((c) => c.title + " " + c.held + " of " + c.total).join("|")')"
+expect "a military career's civilian careers within reach, the most covered first" "Shipfitter 13 of 18|Pipefitter 12 of 18|Metal Fabricator 13 of 21" "$(printf '%s' "$OUT" | j 'withinReach.slice(0, 3).map((c) => c.title + " " + c.held + " of " + c.total).join("|")')"
 # The floor: a third of the civilian career's path, which is written and has five skills or more.
 FLOOR="WITH pairs AS (SELECT c.id, (SELECT COUNT(*) FROM occupation_skills x WHERE x.occupation_id = c.id) AS total, (SELECT COUNT(*) FROM occupation_skills x INNER JOIN occupation_skills y ON y.skill_id = x.skill_id AND y.occupation_id = '$HT' WHERE x.occupation_id = c.id) AS held FROM occupations c WHERE c.service_company_id IS NULL AND c.path_status IS NOT NULL) SELECT COUNT(*) FROM pairs WHERE total >= 5 AND held * 3 >= total"
 expect "every career of the floor, and no other"    "$(sql "$FLOOR")" "$(printf '%s' "$OUT" | j withinReach.length)"

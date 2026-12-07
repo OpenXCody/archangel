@@ -600,7 +600,7 @@ const json = async (file) => JSON.parse(await readFile(path.join(ROOT, file), 'u
 const DEFAULT_OUTPUT = {
   employers: 'migrations/0077_military_employers_2.sql',
   careers: 'migrations/0063_military_careers.sql',
-  paths: 'migrations/0078_military_paths_2.sql',
+  paths: 'migrations/0128_military_paths_3.sql',
 };
 
 async function main() {

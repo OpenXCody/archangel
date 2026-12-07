@@ -42,6 +42,7 @@
   { "from": "Body Fit Technician", "to": "Metrology Technician", "why": "From building or inspecting the product to testing or measuring it: knowledge of the product carries, the test and measurement methods are new." },
   { "from": "Powertrain Assembler", "to": "Vehicle Test Technician", "why": "From building or inspecting the product to testing or measuring it: knowledge of the product carries, the test and measurement methods are new." },
   { "from": "Aircraft Structures Mechanic", "to": "Aircraft Assembly Inspector", "why": "The inspector judges the work the mechanic did. The catalogue's skills are for doing it, so few are on both paths." },
+  { "from": "Aircraft Mechanic", "to": "Aircraft Assembly Inspector", "why": "The inspector judges the work the mechanic did: the manuals' discipline (tool control, torque, safety wire, the records) carries, and the inspection methods are new." },
   { "from": "Rocket Engine Technician", "to": "Propulsion Test Technician", "why": "From building or inspecting the product to testing or measuring it: knowledge of the product carries, the test and measurement methods are new." },
   { "from": "Propulsion Technician", "to": "Propulsion Test Technician", "why": "From building or inspecting the product to testing or measuring it: knowledge of the product carries, the test and measurement methods are new." },
   { "from": "Spacecraft Integration Technician", "to": "Test Technician", "why": "From building or inspecting the product to testing or measuring it: knowledge of the product carries, the test and measurement methods are new." },
@@ -739,6 +740,7 @@
     { "skill": "Filler Metal Selection", "column": "Intermediate" },
     { "skill": "Fabrication Layout", "column": "Intermediate" },
     { "skill": "Weld Repair", "column": "Intermediate" },
+    { "skill": "Weld Symbol Interpretation", "column": "Intermediate" },
     { "skill": "Weld Distortion Control", "column": "Specialization", "why": "Added on judgement: named by 8% of the postings read for it, and the work this career does cannot be done without it." },
     { "skill": "Welder Performance Qualification", "column": "Specialization" },
     { "skill": "Destructive Weld Testing", "column": "Specialization" }
@@ -917,7 +919,9 @@
     "Press Brake Operation",
     "Structural Steel Fabrication",
     "Welder Performance Qualification",
-    { "skill": "Pressure Vessel Fabrication", "why": "Where plate fabrication specialises: vessels and tanks built to a code." }
+    { "skill": "Pressure Vessel Fabrication", "why": "Where plate fabrication specialises: vessels and tanks built to a code." },
+    "Tape and Square Measurement",
+    "Fabrication Layout"
    ]
   },
   {
@@ -2004,6 +2008,7 @@
     { "skill": "Charpy Impact Testing", "column": "Intermediate" },
     { "skill": "Test Fixture Setup", "column": "Intermediate" },
     { "skill": "Nonconformance Reporting", "column": "Intermediate" },
+    { "skill": "Positive Material Identification", "column": "Intermediate" },
     { "skill": "Metallographic Examination", "column": "Specialization" },
     { "skill": "Destructive Weld Testing", "column": "Specialization" },
     { "skill": "Failure Analysis of Materials", "column": "Specialization" }
@@ -2180,7 +2185,8 @@
     { "skill": "Shipping and Receiving", "column": "Intermediate" },
     { "skill": "Order Picking and Kitting", "column": "Intermediate" },
     { "skill": "Line-Side Replenishment", "column": "Intermediate" },
-    { "skill": "Hazardous Materials Handling", "column": "Intermediate" }
+    { "skill": "Hazardous Materials Handling", "column": "Intermediate" },
+    { "skill": "Inventory Control", "column": "Intermediate" }
    ]
   },
   {
@@ -2451,7 +2457,8 @@
     "Connector Assembly",
     "Electrical Bonding and Grounding",
     "Continuity and Wiring Verification",
-    "Functional Testing"
+    "Functional Testing",
+    "Munitions Assembly"
    ],
    "lacks": ["explosive safety beyond handling (site quantity-distance, grounding systems)", "energetics processing and propellant casting", "seeker and guidance section alignment", "all-up-round acceptance test"]
   },
@@ -2908,10 +2915,10 @@
     { "skill": "Power Electronics Assembly", "column": "Intermediate", "why": "On the path the catalogue had and kept on judgement: named by 0% of the postings read for it, too few for this career to show it." },
     { "skill": "Thermal Interface Material Application", "column": "Intermediate", "why": "On the path the catalogue had and kept on judgement: named by 0% of the postings read for it, too few for this career to show it." },
     { "skill": "Environmental Chamber Testing", "column": "Specialization" },
-    { "skill": "Thermocouple Placement", "column": "Specialization" },
     { "skill": "Vibration and Shock Testing", "column": "Specialization" },
     { "skill": "CAN Bus Diagnostics", "column": "Specialization" },
-    { "skill": "Potting and Encapsulation", "column": "Specialization", "why": "On the path the catalogue had and kept on judgement: named by 0% of the postings read for it, too few for this career to show it." }
+    { "skill": "Potting and Encapsulation", "column": "Specialization", "why": "On the path the catalogue had and kept on judgement: named by 0% of the postings read for it, too few for this career to show it." },
+    { "skill": "Test Article Instrumentation", "column": "Specialization" }
    ]
   },
   {
@@ -3382,6 +3389,8 @@
     { "skill": "Electrical Schematic Reading", "column": "Fundamentals", "why": "Added on judgement: named by 6% of the postings read for it, and the work this career does cannot be done without it." },
     { "skill": "P&ID Reading", "column": "Fundamentals", "why": "Added on judgement: named by 4% of the postings read for it, and the work this career does cannot be done without it." },
     { "skill": "Multimeter Testing", "column": "Fundamentals" },
+    { "skill": "Electrical Safety", "column": "Fundamentals" },
+    { "skill": "Lockout Tagout", "column": "Fundamentals" },
     { "skill": "Process Equipment Troubleshooting", "column": "Intermediate" },
     { "skill": "Instrumentation Calibration", "column": "Intermediate" },
     { "skill": "PLC Troubleshooting", "column": "Intermediate" },
@@ -4203,8 +4212,8 @@
     "Food Product Formulation",
     "Shelf-Life Testing",
     "Design of Experiments",
-    { "skill": "Process Validation", "why": "Scale-up trials are run as a written validation." },
-    { "skill": "Food Safety Plan Development", "why": "A new product is not launched until its hazards are in the plan." }
+    { "skill": "Food Safety Plan Development", "why": "A new product is not launched until its hazards are in the plan." },
+    "Process Scale-Up"
    ]
   },
   {
@@ -4671,7 +4680,8 @@
     { "skill": "UT of Composites", "column": "Specialization" },
     { "skill": "NDT Procedure Writing", "column": "Specialization" },
     { "skill": "NDT Reference Standard Design", "column": "Specialization" },
-    { "skill": "NDT Personnel Qualification", "column": "Specialization" }
+    { "skill": "NDT Personnel Qualification", "column": "Specialization" },
+    { "skill": "Helium Leak Detection", "column": "Specialization" }
    ],
    "lacks": ["acoustic emission testing", "guided wave testing"]
   },
@@ -4741,6 +4751,7 @@
     { "skill": "Multimeter Testing", "column": "Fundamentals" },
     { "skill": "Through-Hole Soldering", "column": "Fundamentals" },
     { "skill": "Work Instruction Reading", "column": "Fundamentals" },
+    { "skill": "ESD Control", "column": "Fundamentals" },
     { "skill": "Oscilloscope Measurement", "column": "Intermediate" },
     { "skill": "Component-Level Troubleshooting", "column": "Intermediate" },
     { "skill": "Test Fixture Setup", "column": "Intermediate" },
@@ -4763,6 +4774,7 @@
     { "skill": "Blueprint Reading", "column": "Fundamentals" },
     { "skill": "Electrical Schematic Reading", "column": "Fundamentals" },
     { "skill": "Assembly Hand Tool Use", "column": "Fundamentals" },
+    { "skill": "Multimeter Testing", "column": "Fundamentals" },
     { "skill": "Test Article Instrumentation", "column": "Intermediate" },
     { "skill": "Data Acquisition Setup", "column": "Intermediate" },
     { "skill": "CAN Bus Diagnostics", "column": "Intermediate" },
@@ -5147,7 +5159,9 @@
     "Landing Gear Servicing and Rigging",
     "Aircraft Engine Ground Run",
     "Aircraft Maintenance Record Entries",
-    "Aircraft Sheet Metal Repair"
+    "Aircraft Sheet Metal Repair",
+    "Aircraft Phase Inspection",
+    "Aircraft Turbine Engine Maintenance"
    ]
   },
   {
@@ -5169,7 +5183,8 @@
     "Aircraft Bleed Air System Service",
     "Gearbox Repair",
     "Aircraft Engine Ground Run",
-    "Aircraft Maintenance Record Entries"
+    "Aircraft Maintenance Record Entries",
+    "Aircraft Turbine Engine Maintenance"
    ],
    "lacks": ["blade blending", "engine module build and stacking", "fuel nozzle and accessory bench test"]
   },
@@ -6054,6 +6069,7 @@
     { "skill": "GD&T Interpretation", "column": "Fundamentals" },
     { "skill": "PDM and PLM Use", "column": "Fundamentals" },
     { "skill": "Current Good Manufacturing Practice", "column": "Fundamentals" },
+    { "skill": "Engineering Drawing Creation", "column": "Fundamentals" },
     { "skill": "Design Controls", "column": "Intermediate" },
     { "skill": "Requirements Management", "column": "Intermediate" },
     { "skill": "Verification Planning", "column": "Intermediate" },

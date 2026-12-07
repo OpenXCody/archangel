@@ -64,7 +64,7 @@ const [
   careersFile = 'data/careers/catalogue.json',
   skillsFile = 'data/skills/catalogue.json',
   taxonomyFile = 'data/skills/taxonomy.json',
-  output = 'migrations/0100_career_paths_5.sql',
+  output = 'migrations/0127_career_paths_6.sql',
 ] = args.filter((arg) => !arg.startsWith('--'));
 
 /** The fewest and the most skills a path may have. The guide is 12 to 22; the floor is for careers the catalogue cannot yet describe. */

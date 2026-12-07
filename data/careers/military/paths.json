@@ -71,7 +71,6 @@
         "Aircraft Sheet Metal Repair",
         "Aerospace Sealant Application",
         "Coating Removal and Surface Preparation",
-        "Chemical Conversion Coating",
         "Spray Gun Painting",
         "Paint Masking",
         "Composite Damage Assessment",
@@ -197,7 +196,8 @@
         "Inspection Record Keeping",
         "Tool Control",
         "Oxygen Equipment Servicing",
-        "FOD Prevention"
+        "FOD Prevention",
+        "Aircraft Maintenance Manual Use"
       ]
     },
     {
@@ -710,7 +710,6 @@
         "Functional Testing",
         "Weapon Control System Maintenance",
         "Gun System Maintenance",
-        "Missile System Maintenance",
         "Preventive Maintenance"
       ]
     },
@@ -735,7 +734,6 @@
         "High Voltage Safety",
         "Functional Testing",
         "Weapon Control System Maintenance",
-        "Missile System Maintenance",
         "Preventive Maintenance"
       ]
     },
@@ -1019,7 +1017,8 @@
         "Hydraulic Pressure and Flow Testing",
         "Pneumatic System Repair",
         "Servo Valve Service",
-        "Proof Pressure and Leak Testing"
+        "Proof Pressure and Leak Testing",
+        "Hydraulic Hose Assembly"
       ]
     },
     {
@@ -1581,7 +1580,9 @@
         "Chemical Safety",
         "Hazardous Materials Handling",
         "Inspection Record Keeping",
-        "Wet Chemical Analysis"
+        "Wet Chemical Analysis",
+        "Karl Fischer Titration",
+        "UV-Visible and Infrared Spectroscopy"
       ]
     },
     {
@@ -1592,7 +1593,10 @@
         "Industrial Sewing",
         "Inspection Record Keeping",
         "Tool Control",
-        "Rigging and Slinging"
+        "Rigging and Slinging",
+        "Work Instruction Reading",
+        "Assembly Visual Inspection",
+        "Forklift Operation"
       ]
     },
     {
@@ -1791,7 +1795,8 @@
         "Functional Testing",
         "Weapon Control System Maintenance",
         "Missile System Maintenance",
-        "Automatic Test Equipment Operation"
+        "Automatic Test Equipment Operation",
+        "Launcher System Maintenance"
       ]
     },
     {
@@ -1845,7 +1850,9 @@
         "Inspection Record Keeping",
         "Tool Control",
         "Oxygen Equipment Servicing",
-        "FOD Prevention"
+        "FOD Prevention",
+        "Aircraft Maintenance Manual Use",
+        "Optics Cleaning and Handling"
       ]
     },
     {
@@ -2089,7 +2096,6 @@
         "Aircraft Turbine Engine Maintenance",
         "Aircraft Engine Removal and Installation",
         "Borescope Inspection",
-        "Engine Assembly",
         "Bearing Installation",
         "Dynamic Balancing",
         "Aircraft Fuel System Maintenance",
@@ -2183,7 +2189,8 @@
         "Hydraulic Pressure and Flow Testing",
         "Pneumatic System Repair",
         "Servo Valve Service",
-        "Proof Pressure and Leak Testing"
+        "Proof Pressure and Leak Testing",
+        "Hydraulic System Troubleshooting"
       ]
     },
     {
@@ -2436,7 +2443,8 @@
         "Spectrum Analyzer Measurement",
         "Inspection Record Keeping",
         "ESD Control",
-        "Electrical Schematic Reading"
+        "Electrical Schematic Reading",
+        "Component-Level Troubleshooting"
       ]
     },
     {
@@ -2484,13 +2492,15 @@
         "Ordnance Handling",
         "Hazardous Materials Handling",
         "Aircraft Weapons Loading",
-        "Munitions Assembly",
         "Munitions Serviceability Inspection",
         "Weapons Release System Testing",
         "Gun System Maintenance",
         "Launcher System Maintenance",
-        "Missile Assembly",
-        "Electrical Safety"
+        "Electrical Safety",
+        "Aircraft Maintenance Manual Use",
+        "Electrical Schematic Reading",
+        "Multimeter Testing",
+        "Torque Wrench Use"
       ]
     },
     {
@@ -2588,7 +2598,8 @@
         "Bulk Chemical Transfer",
         "Valve Maintenance and Repair",
         "Potable Water and Drain Plumbing",
-        "Bolted Flange Joint Assembly"
+        "Bolted Flange Joint Assembly",
+        "Confined Space Entry"
       ]
     },
     {
