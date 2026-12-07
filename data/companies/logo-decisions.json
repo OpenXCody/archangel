@@ -445,6 +445,10 @@
    "ext": "png",
    "from": "the icon of coats.com as Google's favicon service holds it: the Coats roundel; the site refuses automated requests"
   },
+  "coca-cola.com": {
+   "ext": "svg",
+   "from": "Coca-Cola's red script wordmark, the company's own trademark, from Wikimedia Commons (File:Coca-Cola_logo.svg), at the owner's ask for the standard red mark in place of the ribbon icon"
+  },
   "cocacolaswb.com": {
    "ext": "png",
    "from": "the icon of cocacolaswb.com in colour: the mark of Arca Continental, whose company it is and whose mark its own site carries"
@@ -744,6 +748,10 @@
   "pentair.com": {
    "ext": "svg",
    "from": "the symbol from the header logo on pentair.com; the wordmark is left out"
+  },
+  "pepsico.com": {
+   "ext": "svg",
+   "from": "the Pepsi globe of 2023 from Wikimedia Commons (File:Pepsi_2023.svg), at the owner's ask for the blue and red Pepsi mark in place of PepsiCo's corporate leaf"
   },
   "perrigo.com": {
    "ext": "svg",
