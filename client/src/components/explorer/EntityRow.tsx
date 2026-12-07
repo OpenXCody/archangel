@@ -2,7 +2,7 @@ import { memo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Company, Factory, Occupation, Skill } from '../../lib/api';
 import { formatFactoryName, formatCompanyName } from '@shared/displayName';
-import { factoryTags } from '@shared/tags';
+import { companyTagsFrom, factoryTags } from '@shared/tags';
 import { makesLine } from '@shared/newIndustries';
 import { kindLine } from '@shared/military';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -79,8 +79,8 @@ function CompanyRow({ data }: Props<Company>) {
       to={`/companies/${data.slug ?? data.id}`}
       name={name}
       leading={<CompanyLogo name={name} domain={data.domain} size={32} />}
-      // What it makes: its new industries where it has any, else its tags (its own, checked by hand, else its leading industry's).
-      facts={[companyFigure({ people: data.people, counted: data.counted, openJobs: data.openJobCount, factories: data.factoryCount }), makesLine(data.newIndustries, factoryTags({ subsector: data.industry, companyName: data.name }))]}
+      // What it makes: its new industries where it has any, else its tags as its page says them.
+      facts={[companyFigure({ people: data.people, counted: data.counted, openJobs: data.openJobCount, factories: data.factoryCount }), makesLine(data.newIndustries, companyTagsFrom({ name: data.name, industry: data.industry, codes: data.codes, uncoded: data.uncoded }))]}
     />
   );
 }

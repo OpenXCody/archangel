@@ -250,6 +250,9 @@ export interface Company {
   /** Other names it is known by: a legal name, a former name. */
   aliases?: string[] | null;
   industry: string | null;
+  /** Its factories' own six-digit codes, each with how many carry it, and how many carry none: what its tags are read from. */
+  codes?: { naics: string; n: number }[];
+  uncoded?: number;
   description: string | null;
   headquartersLat: string | null;
   headquartersLng: string | null;
@@ -827,6 +830,9 @@ export interface ExploreEmployer {
   slug: string | null;
   domain: string | null;
   industry: string | null;
+  /** Its factories' own codes and how many carry none: what its tags are read from. */
+  codes?: { naics: string; n: number }[];
+  uncoded?: number;
   siteCount: number;
   stateCount: number;
   /** People at its factories whose headcount is recorded (null when none is), and its open jobs. */

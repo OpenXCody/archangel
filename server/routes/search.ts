@@ -14,7 +14,8 @@ import { pageLimit } from '../lib/paging.js';
 import { likeLiteral } from '../lib/like.js';
 import { searchTools } from '../lib/tools.js';
 import { byCompanyStanding, companyIndustry, companyStandings, searchIndustries } from '../lib/industries.js';
-import { factoryTags } from '../../shared/tags.js';
+import { companyTagsFrom } from '../../shared/tags.js';
+import { companyCodesSql, companyUncodedSql } from '../lib/tags.js';
 import { makesLine } from '../../shared/newIndustries.js';
 import { newIndustriesJson, searchNewIndustries } from '../lib/newIndustries.js';
 import { formatCompanyName, formatFactoryName } from '../../shared/displayName.js';
@@ -170,6 +171,8 @@ router.get('/', handle(async (req: Request, res: Response) => {
           name: companies.name,
           // The industry most of its plants are in; the free text on the row is not shown.
           industry: companyIndustry(sql`${companies.id}`),
+          codes: sql<{ naics: string; n: number }[]>`${companyCodesSql(sql`${companies.id}`)}`,
+          uncoded: sql<number>`${companyUncodedSql(sql`${companies.id}`)}`,
           domain: companies.domain,
           newIndustries: newIndustriesJson(),
         })
@@ -205,9 +208,9 @@ router.get('/', handle(async (req: Request, res: Response) => {
       id: c.id,
       name: c.name,
       type: 'companies' as const,
-      // What it makes: its new industries where it has any, else its tags (its own, checked by hand, else its
-      // leading industry's), two at most, or no line.
-      subtitle: makesLine(c.newIndustries, factoryTags({ subsector: c.industry, companyName: c.name })) ?? undefined,
+      // What it makes: its new industries where it has any, else its tags as its page says them (pooled from its
+      // factories' own codes, else checked by hand, else its leading industry's), two at most, or no line.
+      subtitle: makesLine(c.newIndustries, companyTagsFrom({ name: c.name, industry: c.industry, codes: c.codes, uncoded: c.uncoded })) ?? undefined,
       domain: c.domain,
     }));
 
