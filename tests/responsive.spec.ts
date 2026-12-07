@@ -2554,8 +2554,8 @@ test('Your company: one company at a time, its jobs, roles and factories in the 
   const tabs = page.getByRole('navigation', { name: 'Your company' }).getByRole('link');
   // By their names: each label also holds an unseen copy of itself, which keeps its width when it turns bold.
   await expect(tabs.first()).toBeVisible();
-  expect(await tabs.evaluateAll((links) => links.map((link) => (link as HTMLElement).innerText.trim()))).toEqual(['Jobs', 'Roles', 'Factories']);
-  expect(await tabs.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual(['/employer', '/employer?view=roles', '/employer?view=factories']);
+  expect(await tabs.evaluateAll((links) => links.map((link) => (link as HTMLElement).innerText.trim()))).toEqual(['Jobs', 'Roles', 'Factories', 'Talent', 'Supply']);
+  expect(await tabs.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual(['/employer', '/employer?view=roles', '/employer?view=factories', '/employer?view=talent', '/employer?view=supply']);
   await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'page');
   for (const tab of await tabs.all()) expect((await tab.boundingBox())?.height ?? 0, 'a view is a full finger tall').toBeGreaterThanOrEqual(44);
   const view = page.locator('[data-company-view]');
@@ -2682,6 +2682,8 @@ test('Your company: one company at a time, its jobs, roles and factories in the 
     '/employer?company=device-works',
     '/employer?company=device-works&view=roles',
     '/employer?company=device-works&view=factories',
+    '/employer?company=device-works&view=talent',
+    '/employer?company=device-works&view=supply',
   ]);
   // A company with no role yet: "None yet.", the way to add one, and no wheel.
   await expect(view.locator(`[data-roles-view="${B}"]`)).toContainText('None yet.');
@@ -4588,4 +4590,102 @@ test('Skill Profile: a role held is added with its career, employer, years and s
   } finally {
     expect((await page.request.delete(`${API}/me`, { data: { password } })).ok(), 'seeker: account removed').toBe(true);
   }
+});
+
+test("Your company's Talent and Supply: what stands around its factories, the distance and industries in the address", async ({ page }) => {
+  // Nothing is written: the person, the company and what stands around it are stood in for here.
+  const A = '00000000-0000-4000-8000-0000000000a1';
+  const company = {
+    companyId: A,
+    companyName: 'Device Housing',
+    slug: null,
+    domain: null,
+    role: 'member',
+    status: 'active',
+    decidedAt: null,
+    askAgainAt: null,
+    listedJobs: 0,
+    roles: [],
+    jobs: [],
+    factories: [{ id: '00000000-0000-4000-8000-00000000f001', companyId: A, name: 'Device Housing Austin', address: null, city: 'Austin', state: 'TX', workforceSize: null, openJobs: 0 }],
+  };
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        user: { id: '00000000-0000-4000-8000-000000000004', email: 'company@device.test', name: 'Device Employer', isAdmin: false, homeZip: null, about: null, emailNotices: true, purpose: 'hire' },
+        memberships: [{ companyId: A, companyName: company.companyName, role: 'member', status: 'active' }],
+        isEmployer: true,
+      },
+    })
+  );
+  await page.route('**/api/me/news', (route) => route.fulfill({ json: { applications: false, applicants: false, access: false } }));
+  await page.route('**/api/employer', (route) => route.fulfill({ json: { companies: [company] } }));
+  await page.route('**/api/employer/company-requests', (route) => route.fulfill({ json: { requests: [] } }));
+  const asked: string[] = [];
+  await page.route('**/api/employer/talent?*', (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({
+      json: {
+        within: 50,
+        placed: true,
+        roles: [
+          {
+            occupation: { id: '00000000-0000-4000-8000-0000000000e1', title: 'Truss Builder' },
+            industries: ['Wood Product Manufacturing'],
+            everywhere: false,
+            factories: 6,
+            people: 410,
+            counted: 4,
+            employers: [{ id: '00000000-0000-4000-8000-0000000000e2', name: 'Lone Star Trusses', slug: null, domain: null, people: 220, factories: 2 }],
+            openJobs: 3,
+            military: 2,
+          },
+        ],
+      },
+    });
+  });
+  await page.route('**/api/employer/supply?*', (route) => {
+    const url = new URL(route.request().url());
+    asked.push(url.toString());
+    const wood = url.searchParams.get('industries') === 'wood';
+    return route.fulfill({
+      json: {
+        within: Number(url.searchParams.get('within')),
+        placed: true,
+        industries: [
+          { slug: 'wood', name: 'Wood Product Manufacturing', factories: 6, people: 410, counted: 4 },
+          { slug: 'fabricated-metals', name: 'Fabricated Metal Product Manufacturing', factories: 3, people: null, counted: 0 },
+        ],
+        factories: wood
+          ? [{ id: '00000000-0000-4000-8000-00000000f009', name: 'Lone Star Trusses Buda', city: 'Buda', state: 'TX', industry: 'Wood Product Manufacturing', people: 120, miles: 14.2, company: { id: '00000000-0000-4000-8000-0000000000e2', name: 'Lone Star Trusses', slug: null, domain: null } }]
+          : [],
+        total: wood ? 1 : 0,
+      },
+    });
+  });
+
+  await page.goto('/employer?view=talent', { waitUntil: 'domcontentloaded' });
+  const talent = page.locator(`[data-talent="${A}"]`);
+  const role = talent.locator('[data-talent-role]');
+  await expect(role).toContainText('Truss Builder');
+  await expect(role).toContainText('6 factories · 410 people at 4 of 6 · 3 open jobs at others · 2 military careers reach it');
+  await expect(role).toContainText('Lone Star Trusses');
+  await assertHealthyLayout(page, '/employer?view=talent');
+  // The distance is in the address, and asked for.
+  await talent.getByRole('radio', { name: '100 mi' }).click();
+  await expect(page).toHaveURL(/within=100/);
+  await expect.poll(() => asked.some((url) => url.includes('within=100'))).toBe(true);
+
+  // Supply: each industry nearby with its figure; one chosen lists its factories, nearest first.
+  await page.getByRole('link', { name: 'Supply' }).click();
+  await expect(page).toHaveURL(/view=supply/);
+  const wood = page.locator('[data-supply-industry="wood"]');
+  await expect(wood).toContainText('410 people at 4 of 6 factories');
+  await wood.click();
+  await expect(wood).toHaveAttribute('aria-checked', 'true');
+  await expect(page).toHaveURL(/industries=wood/);
+  const row = page.locator('[data-supply-factory]');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Lone Star Trusses · Buda, TX · 14 mi · 120 people');
+  await assertHealthyLayout(page, '/employer?view=supply');
 });

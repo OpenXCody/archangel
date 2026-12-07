@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db, companies, companyMembers, factories, jobs } from '../db/index.js';
 import { isService, notAnEmployerHere } from '../lib/military.js';
-import { handle, requireUser } from '../lib/auth.js';
+import { canManageCompany, handle, requireUser } from '../lib/auth.js';
+import { readWithin, supplyAround, talentAround } from '../lib/around.js';
 import { uuidParam } from '../middleware/validateUuid.js';
 import { isUuid } from '../lib/writes.js';
 import { factoryInScope } from '../lib/scope.js';
@@ -135,6 +136,32 @@ router.get(
     const term = readCompanyTerm(req.query.q);
     if (!term) return res.json({ companies: [], total: 0, close: false });
     res.json(await searchCompanies(term, pageLimit(req.query.limit, 8, 20)));
+  })
+);
+
+// What stands around a company's factories (lib/around.ts), for its own people and admins: `company` is its id,
+// `within` 25, 50, 100 or 200 miles (50 otherwise).
+// GET /api/employer/talent?company=&within= - for each of its roles that is a career, where people do that work nearby.
+router.get(
+  '/talent',
+  handle(async (req, res) => {
+    const companyId = req.query.company;
+    if (!isUuid(companyId)) return res.status(400).json({ error: 'Name the company.', field: 'company' });
+    if (!(await canManageCompany(req.user!, companyId))) return res.status(403).json({ error: 'This is for the company’s own people.' });
+    res.json(await talentAround(companyId, readWithin(req.query.within)));
+  })
+);
+
+// GET /api/employer/supply?company=&within=&industries=<slug,slug> - the factories nearby by industry, and those of
+// the industries named, nearest first.
+router.get(
+  '/supply',
+  handle(async (req, res) => {
+    const companyId = req.query.company;
+    if (!isUuid(companyId)) return res.status(400).json({ error: 'Name the company.', field: 'company' });
+    if (!(await canManageCompany(req.user!, companyId))) return res.status(403).json({ error: 'This is for the company’s own people.' });
+    const slugs = typeof req.query.industries === 'string' ? req.query.industries.split(',').filter(Boolean).slice(0, 21) : [];
+    res.json(await supplyAround(companyId, readWithin(req.query.within), slugs));
   })
 );
 

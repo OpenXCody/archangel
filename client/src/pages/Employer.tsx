@@ -19,6 +19,7 @@ import { DetailSection, EmptyState, PageContainer, PageHeader } from '../compone
 import { CompanyAccess, CompanySearch, DeclinedRequests, HiringSwitch, PendingRequests } from '../components/workspace/Access';
 import CompanyHeading, { companyInAddress } from '../components/workspace/CompanyHeading';
 import FactoriesView from '../components/workspace/FactoriesView';
+import { SupplyView, TalentView } from '../components/workspace/AroundViews';
 import JobsView, { PostJob } from '../components/workspace/JobsView';
 import RolesView from '../components/workspace/RolesView';
 import { jobPath } from '@shared/jobs';
@@ -143,6 +144,10 @@ function EmployerHome({ user, posting }: { user: AccountUser; posting: boolean }
             <RolesView key={company.companyId} company={company} />
           ) : view === 'factories' ? (
             <FactoriesView key={company.companyId} company={company} />
+          ) : view === 'talent' ? (
+            <TalentView key={company.companyId} company={company} />
+          ) : view === 'supply' ? (
+            <SupplyView key={company.companyId} company={company} />
           ) : (
             <JobsView key={company.companyId} user={user} company={company} postHref={yourCompanyHref({ company: companyInAddress(company, active), post: true })} />
           )}

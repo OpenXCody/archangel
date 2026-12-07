@@ -384,6 +384,23 @@ check "the own role goes"                           200 "$(req m DELETE $R/$PRID
 check "and the version"                             200 "$(req m DELETE $V/$O3)"
 expect "no line is left"                            0 "$(sql "SELECT COUNT(*) FROM company_role_factories WHERE factory_id IN ('$FA', '$FX')")"
 
+# --- Talent and Supply: what stands around the company's factories, its own people's alone --------------
+# Delta's factory in Houston is about 146 miles from Alpha's in Austin.
+sql "UPDATE factories SET primary_naics_description = 'Wood Product Manufacturing', workforce_size = 40 WHERE id = '$FX'" >/dev/null
+check "supply needs sign-in"                        401 "$(req anon GET "/employer/supply?company=$CA")"
+check "and the company's own people"                403 "$(req p GET "/employer/supply?company=$CA")"
+check "and names the company"                       400 "$(req m GET "/employer/supply?company=nobody")" '"field":"company"'
+OUT=$(req m GET "/employer/supply?company=$CA&within=200&industries=wood")
+check "within 200 miles, the wood factories"        200 "$OUT" '"placed":true'
+expect "Delta's is there, with its distance and people" "1 40 true" "$(printf '%s' "$OUT" | j "factories.filter((f) => f.id === '$FX').length + ' ' + o.factories.find((f) => f.id === '$FX').people + ' ' + (o.factories.find((f) => f.id === '$FX').miles > 140 && o.factories.find((f) => f.id === '$FX').miles < 152)")"
+expect "and wood is counted among the industries"   true "$(printf '%s' "$OUT" | j "industries.some((i) => i.slug === 'wood' && i.factories >= 1)")"
+expect "within 50 miles it is not"                  0 "$(req m GET "/employer/supply?company=$CA&within=50&industries=wood" | j "factories.filter((f) => f.id === '$FX').length")"
+expect "a distance that is not offered is 50"       50 "$(req m GET "/employer/supply?company=$CA&within=7" | j within)"
+expect "the company's own factories are never listed" 0 "$(req m GET "/employer/supply?company=$CA&within=200&industries=wood" | j "factories.filter((f) => f.company.id === '$CA').length")"
+check "talent, for its own people"                  200 "$(req m GET "/employer/talent?company=$CA&within=200")" '"placed":true'
+check "and nobody else"                             403 "$(req p GET "/employer/talent?company=$CA")"
+check "an admin reads it"                           200 "$(req a GET "/employer/talent?company=$CA")" '"roles":\['
+
 expect "no other company's version was touched"     "$OTHERS" "$(sql "SELECT COUNT(*) FROM company_careers")"
 cleanup
 expect "nothing of this run is left behind"        '0 0 0 0 0' "$(sql "SELECT (SELECT COUNT(*) FROM users WHERE email LIKE '%@versions.test') || ' ' || (SELECT COUNT(*) FROM companies WHERE name LIKE 'E2E Versions %') || ' ' || (SELECT COUNT(*) FROM occupations WHERE title LIKE 'E2E Versions %') || ' ' || (SELECT COUNT(*) FROM skills WHERE name LIKE 'E2E Versions %') || ' ' || (SELECT COUNT(*) FROM audit_log WHERE record_name LIKE 'E2E Versions %')")"
