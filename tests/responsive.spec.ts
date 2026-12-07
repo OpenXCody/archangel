@@ -1558,7 +1558,7 @@ test('a seeker and an employer are given different tools', async ({ page, baseUR
     }
   }
 
-  expect(tools.work.menu, 'a seeker is led to their own page').toEqual(['Profile', 'Settings', 'Sign out']);
+  expect(tools.work.menu, 'a seeker is led to their own page').toEqual(['Skill Profile', 'Settings', 'Sign out']);
   // An employer's company is in the header, by name; the menu does not say it again.
   expect(tools.hire.menu, 'an employer is led to their company by the header').toEqual(['Settings', 'Sign out']);
   expect(tools.work.jobs).toBe('/jobs');
@@ -4540,4 +4540,52 @@ test("an admin decides an agent's proposals and makes it a token, shown once", a
   await expect(agent.locator('[data-token-made] input')).toHaveValue('agt_device_check_token');
   expect(token).toEqual({ label: 'Claude, cloud sessions', lanes: ['records', 'careers', 'factories'], days: 90 });
   await assertHealthyLayout(page, '/admin/proposals:token');
+});
+
+test('Skill Profile: a role held is added with its career, employer, years and skills, and its skills count as held', async ({ page, baseURL, request }) => {
+  // Writes: it makes an account, adds a role and deletes the account. Never against a deployed copy.
+  test.skip(!/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(baseURL ?? ''), 'creates accounts: local only');
+  const password = 'correct horse battery';
+  const stamp = `${test.info().project.name}-${Date.now().toString(36)}`;
+  const career = ((await (await request.get(`${API}/occupations?limit=1`)).json()) as { data: { id: string; title: string }[] }).data[0];
+  const made = await page.request.post(`${API}/auth/sign-up`, { data: { email: `background-${stamp}@device.test`, name: 'Bea Background', password, purpose: 'work' } });
+  expect(made.status(), 'seeker: account made').toBe(201);
+  try {
+    await page.goto('/me', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Skill Profile', { exact: true }).first()).toBeVisible();
+    const background = page.locator('[data-background]');
+    await background.locator('[data-add-role-held]').click();
+    const form = page.locator('[data-role-form]');
+    // A career from the catalogue: its skills come with it, each kept until taken off.
+    await form.getByLabel('Career').fill(career.title);
+    await page.getByRole('option', { name: new RegExp(career.title) }).first().click();
+    await expect(form.locator('[data-role-skill]').first()).toBeVisible();
+    const offered = await form.locator('[data-role-skill][aria-checked="true"]').count();
+    expect(offered, 'its skills arrive kept').toBeGreaterThan(0);
+    await form.locator('[data-role-skill]').first().click();
+    await expect(form.locator('[data-role-skill]').first()).toHaveAttribute('aria-checked', 'false');
+    // An employer we do not list is kept as written.
+    await form.locator('[data-role-employer]').fill(`Nowhere Works ${stamp}`);
+    await form.getByLabel('Started').fill('2017');
+    await form.getByLabel('Ended').fill('2021');
+    await assertHealthyLayout(page, '/me role form');
+    await form.locator('[data-save-role-held]').click();
+    const row = background.locator('[data-role-held]');
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(career.title);
+    await expect(row).toContainText(`Nowhere Works ${stamp} · 2017–2021`);
+    await expect(row.locator('[data-role-held-skills]')).toContainText(`${offered - 1} skill`);
+    // The role is the proof: its skills are held, and the page heads with the person's own atlas and figures.
+    await expect(page.locator('[data-profile-atlas]')).toBeVisible();
+    await expect(page.locator('[data-profile-figures]')).toContainText(String(offered - 1));
+    const skills = (await (await page.request.get(`${API}/me/skills`)).json()) as { skills: { status: string }[] };
+    expect(skills.skills.filter((skill) => skill.status === 'held').length).toBe(offered - 1);
+    await assertHealthyLayout(page, '/me with a role');
+    // Taken off, after asking; its skills stay on the list.
+    await row.getByRole('button', { name: 'Remove' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+    await expect(row).toHaveCount(0);
+  } finally {
+    expect((await page.request.delete(`${API}/me`, { data: { password } })).ok(), 'seeker: account removed').toBe(true);
+  }
 });

@@ -112,6 +112,8 @@ export async function mergeRecords(kind: RecordKind, fromId: string, intoId: str
         DELETE FROM external_references x WHERE x.entity_type = 'companies' AND x.entity_id = ${fromId} AND x.source = 'CURATED'
           AND EXISTS (SELECT 1 FROM external_references y WHERE y.entity_type = 'companies' AND y.entity_id = ${intoId} AND y.source = 'CURATED' AND y.url = x.url)`);
       await tx.execute(sql`UPDATE external_references SET entity_id = ${intoId} WHERE entity_type = 'companies' AND entity_id = ${fromId}`);
+      // People's backgrounds: a role held there was held at the kept company.
+      await tx.execute(sql`UPDATE user_experiences SET company_id = ${intoId} WHERE company_id = ${fromId}`);
       // Its versions of careers go to the kept company.
       await moveVersions(tx, 'company', fromId, intoId);
       // Its new industries go to the kept company where it has room (two at most), after its own, in their order.
@@ -157,6 +159,8 @@ export async function mergeRecords(kind: RecordKind, fromId: string, intoId: str
       await tx.execute(sql`UPDATE factory_occupations x SET occupation_id = ${k} WHERE occupation_id = ${m}
         AND NOT EXISTS (SELECT 1 FROM factory_occupations y WHERE y.occupation_id = ${k} AND y.factory_id = x.factory_id)`);
       await tx.execute(sql`UPDATE jobs SET occupation_id = ${k} WHERE occupation_id = ${m}`);
+      // A role in someone's background that was the merged career is the kept one (its title stays as they wrote it).
+      await tx.execute(sql`UPDATE user_experiences SET occupation_id = ${k} WHERE occupation_id = ${m}`);
       // Companies' versions of the merged career become versions of the kept one.
       await moveVersions(tx, 'career', m, k);
       // The ladder: the kept career leads where the merged one led, and is led to by what led to it.
@@ -200,6 +204,9 @@ export async function mergeRecords(kind: RecordKind, fromId: string, intoId: str
       const m = fromId;
       // Companies' versions: what they say of the merged skill, read against the paths as they still are.
       await mergeVersionSkills(tx, m, k);
+      // A role in someone's background that took the merged skill took the kept one.
+      await tx.execute(sql`INSERT INTO user_experience_skills (experience_id, skill_id) SELECT experience_id, ${k} FROM user_experience_skills WHERE skill_id = ${m} ON CONFLICT DO NOTHING`);
+      await tx.execute(sql`DELETE FROM user_experience_skills WHERE skill_id = ${m}`);
       await tx.execute(sql`UPDATE occupation_skills x SET skill_id = ${k} WHERE skill_id = ${m}
         AND NOT EXISTS (SELECT 1 FROM occupation_skills y WHERE y.skill_id = ${k} AND y.occupation_id = x.occupation_id)`);
       await tx.execute(sql`UPDATE job_skills x SET skill_id = ${k} WHERE skill_id = ${m}

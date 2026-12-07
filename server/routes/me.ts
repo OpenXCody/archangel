@@ -21,6 +21,8 @@ import { hasCompanyTie, isPurpose, purposeFrom, type Purpose } from '../lib/purp
 import { rowsOf } from '../lib/rows.js';
 import { pageLimit } from '../lib/paging.js';
 import { markedTools, setMarkedTools } from '../lib/tools.js';
+import { listExperiences, removeExperience, saveExperience } from '../lib/experience.js';
+import { RecordRefusal } from '../lib/records.js';
 import { jobIsOpen } from '../lib/openJobs.js';
 import { jobAsGiven } from '../lib/jobRows.js';
 import { factoryInScope } from '../lib/scope.js';
@@ -339,6 +341,59 @@ router.delete(
     await db
       .delete(userSkills)
       .where(and(eq(userSkills.userId, req.user!.id), eq(userSkills.skillId, req.params.skillId)));
+    res.json({ ok: true });
+  })
+);
+
+// The person's background on their Skill Profile (lib/experience.ts): the roles they have held.
+// GET /api/me/experiences - every role, the one held now first.
+router.get(
+  '/experiences',
+  handle(async (req, res) => {
+    res.json({ experiences: await listExperiences(req.user!.id) });
+  })
+);
+
+/** A refusal from lib/experience.ts as its answer; anything else to the app's error handler. */
+function refused(res: import('express').Response, error: unknown): void {
+  if (error instanceof RecordRefusal) {
+    res.status(error.status).json({ error: error.message, ...error.extra });
+    return;
+  }
+  throw error;
+}
+
+// POST /api/me/experiences { title?, occupationId?, companyId?, employer?, factoryId?, startedYear?, endedYear?, skills?, tools? }
+// - a role held (201). Its skills are marked held, its tools run. 400 with `field`.
+router.post(
+  '/experiences',
+  handle(async (req, res) => {
+    try {
+      res.status(201).json(await saveExperience(req.user!.id, req.body, null));
+    } catch (error) {
+      refused(res, error);
+    }
+  })
+);
+
+// PUT /api/me/experiences/:id - change a role, as a whole (its skills and tools are the lists sent).
+router.put(
+  '/experiences/:id',
+  handle(async (req, res) => {
+    if (!isUuid(req.params.id)) return res.status(404).json({ error: 'That role is not on your profile.' });
+    try {
+      res.json(await saveExperience(req.user!.id, req.body, req.params.id));
+    } catch (error) {
+      refused(res, error);
+    }
+  })
+);
+
+// DELETE /api/me/experiences/:id - take a role off. Its skills stay on the person's list.
+router.delete(
+  '/experiences/:id',
+  handle(async (req, res) => {
+    if (!isUuid(req.params.id) || !(await removeExperience(req.user!.id, req.params.id))) return res.status(404).json({ error: 'That role is not on your profile.' });
     res.json({ ok: true });
   })
 );

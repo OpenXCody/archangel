@@ -413,6 +413,41 @@ expect "and by a tool"                "$P S06" "$(req anon GET "/search?q=wrench
 expect "a skill found by its name says its group" "$P S01|$P Group One" "$(req anon GET "/search?q=$ENC%20S01&types=skills&limit=1" | j "results.skills.items.map(x=>x.name+'|'+x.subtitle).join()")"
 expect "a group's name finds its skills" "Lone S01 S02" "$(req anon GET "/search?q=$ENC%20Group%20One&types=skills" | j "results.skills.items.map(x=>x.name.replace('$P ','')).sort().join(' ')")"
 
+# --- Skill Profile: the roles a person has held ------------------------------
+# A role is what they were called, the career it is, who they worked for, the factory, the years, and the
+# skills and tools it took. Its skills are marked held, its tools run for the skills they serve.
+WORKS=$(sql "SELECT id FROM companies WHERE name='$P Works'")
+HOME=$(sql "SELECT id FROM factories WHERE name='$P Home'")
+sql "INSERT INTO tools (slug, name, kind) VALUES ('${SLUG}mazak', '$P Mazak', 'machine');
+     INSERT INTO tool_skills (tool_id, skill_id, position) SELECT id, '$S03', 1 FROM tools WHERE name = '$P Mazak'" >/dev/null
+HAAS=$(tool_id Mazak)
+check "roles need sign-in"            401 "$(req anon GET /me/experiences)"
+check "sign-up a seeker for roles"    201 "$(req x POST /auth/sign-up '{"email":"roles-'"$RUN"'@seeker.test","name":"Rho Roles","password":"correct horse"}')"
+check "none yet"                      200 "$(req x GET /me/experiences)" '"experiences":\[\]'
+OUT=$(req x POST /me/experiences "{\"occupationId\":\"$A\",\"companyId\":\"$WORKS\",\"factoryId\":\"$HOME\",\"startedYear\":2016,\"endedYear\":2020,\"skills\":[\"$S03\",\"$S04\"],\"tools\":[\"$HAAS\"]}")
+check "a role held at a factory we list" 201 "$OUT" '"startedYear":2016'
+expect "named for its career, at its company and factory" "$P A|$P Works|$P Home|S03,S04|Mazak" "$(printf '%s' "$OUT" | j "title+'|'+o.company.name+'|'+o.factory.name+'|'+o.skills.map(s=>s.name.replace('$P ','')).sort().join()+'|'+o.tools.map(t=>t.name.replace('$P ','')).join()")"
+ROLE1=$(printf '%s' "$OUT" | j "id")
+expect "its skills are held, and its tool run for the skill it serves" "held:Mazak held:" "$(mine x $S03) $(mine x $S04)"
+check "a factory of another company"  400 "$(req x POST /me/experiences "{\"title\":\"Fitter\",\"factoryId\":\"$HOME\"}")" '"field":"factoryId"'
+check "ended before it started"       400 "$(req x POST /me/experiences '{"title":"Fitter","startedYear":2020,"endedYear":2019}')" '"field":"endedYear"'
+check "a name too short"              400 "$(req x POST /me/experiences '{"title":"F"}')" '"field":"title"'
+check "a role of no career, at an employer we do not list" 201 "$(req x POST /me/experiences '{"title":"Line Lead","employer":"Smallville Trusses","startedYear":2021}')" '"employer":"Smallville Trusses"'
+expect "the role held now comes first" "Line Lead|$P A" "$(req x GET /me/experiences | j "experiences.map(e=>e.title).join('|')")"
+check "changed as a whole"            200 "$(req x PUT /me/experiences/$ROLE1 "{\"occupationId\":\"$A\",\"companyId\":\"$WORKS\",\"startedYear\":2016,\"endedYear\":2020,\"skills\":[\"$S04\"]}")" '"factory":null'
+expect "a skill taken off the role stays on the list" "held:Mazak" "$(mine x $S03)"
+check "nobody else's role"            404 "$(req o PUT /me/experiences/$ROLE1 '{"title":"Fitter"}')"
+check "nor taken off by anybody else" 404 "$(req o DELETE /me/experiences/$ROLE1)"
+# A company that goes leaves its name on the role.
+sql "INSERT INTO companies (name) VALUES ('$P Gone Co')" >/dev/null
+GONE=$(sql "SELECT id FROM companies WHERE name='$P Gone Co'")
+check "a role at a company"           201 "$(req x POST /me/experiences "{\"title\":\"Welder\",\"companyId\":\"$GONE\",\"startedYear\":2010,\"endedYear\":2012}")"
+sql "DELETE FROM companies WHERE id='$GONE'" >/dev/null
+expect "the company removed, its name stays" "null|$P Gone Co" "$(req x GET /me/experiences | j "experiences.filter(e=>e.title==='Welder').map(e=>String(e.company)+'|'+e.employer).join()")"
+check "taken off"                     200 "$(req x DELETE /me/experiences/$ROLE1)"
+expect "two roles left, and the skills it took still held" "2 held:" "$(req x GET /me/experiences | j "experiences.length") $(mine x $S04)"
+sql "DELETE FROM tools WHERE name = '$P Mazak'" >/dev/null
+
 # --- Changing my email --------------------------------------------------------
 E1="mail-$RUN@seeker.test"; E2="moved-$RUN@seeker.test"
 check "email change requires sign-in" 401 "$(req anon POST /auth/email '{"email":"'"$E2"'","password":"correct horse"}')"
