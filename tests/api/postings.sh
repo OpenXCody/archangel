@@ -369,7 +369,7 @@ check "and the number finds it"             200 "$(req anon GET /jobs/by-number/
 expect "other open jobs for the career at the company, this one left out" 'true' "$(printf '%s' "$OUT" | j "others.career.total >= 1 && o.others.career.jobs.every((x) => x.id !== '$J101' && x.occupationTitle === 'Welder')")"
 # Where the company has its own version of the career, the path is the version's.
 LEFT=$(sql "SELECT skill_id FROM occupation_skills WHERE occupation_id = '$WELDER' AND skill_id <> '$MIG' ORDER BY skill_id LIMIT 1")
-sql "INSERT INTO company_careers (company_id, occupation_id, origin) VALUES ('$ACME', '$WELDER', 'admin')" >/dev/null
+sql "INSERT INTO company_careers (company_id, occupation_id, origin, published_at) VALUES ('$ACME', '$WELDER', 'admin', now())" >/dev/null
 sql "INSERT INTO company_career_skills (company_career_id, skill_id, change) SELECT id, '$LEFT', 'left_out' FROM company_careers WHERE company_id = '$ACME' AND occupation_id = '$WELDER'" >/dev/null
 expect "the company's version of the career is the path" "version $((WELDER_PATH - 1)) false" "$(req anon GET /jobs/$J101 | j "path.of + ' ' + o.path.skills.length + ' ' + o.path.skills.some((x) => x.id === '$LEFT')")"
 sql "DELETE FROM company_careers WHERE company_id = '$ACME' AND occupation_id = '$WELDER'" >/dev/null
