@@ -2,7 +2,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import { db } from '../db/index.js';
 import { canManageCompany, getSessionUser, handle } from '../lib/auth.js';
 import { answerRefusal } from '../lib/records.js';
-import { addVersion, changeVersion, findVersionCompany, readVersion, removeVersion, versionJobs, versionsOfCompany } from '../lib/versions.js';
+import { addVersion, changeVersion, findVersionCompany, readVersion, removeVersion, roleFactoriesOf, versionJobs, versionRoleId, versionsOfCompany } from '../lib/versions.js';
 import { isUuid } from '../lib/writes.js';
 import { uuidParam } from '../middleware/validateUuid.js';
 
@@ -74,7 +74,11 @@ router.get(
     const occupationId = req.params.occupationId;
     const version = await readVersion(db, companyOf(res), occupationId);
     if (!version) return res.status(404).json({ error: 'This company has no version of that career.' });
-    res.json({ ...version, jobs: await versionJobs(companyOf(res), occupationId) });
+    // Which of the company's factories have the role, and how many people each needs, is for its own people alone.
+    const user = await getSessionUser(req);
+    const own = user && (await canManageCompany(user, companyOf(res)));
+    const roleId = own ? await versionRoleId(db, companyOf(res), occupationId) : null;
+    res.json({ ...version, jobs: await versionJobs(companyOf(res), occupationId), ...(roleId ? { factories: await roleFactoriesOf(db, roleId) } : {}) });
   })
 );
 

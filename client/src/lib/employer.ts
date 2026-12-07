@@ -47,6 +47,8 @@ export interface EmployerRole {
   /** How many skills it has beyond the standard. */
   own: number;
   skillIds: string[];
+  /** The company's factories that have the role, each with how many people it needs there (null where not said). */
+  factories: { factoryId: string; people: number | null }[];
 }
 
 export interface EmployerJob {

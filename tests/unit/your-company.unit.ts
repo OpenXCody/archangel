@@ -15,6 +15,7 @@ import {
   COMPANY_VIEW_LABEL,
   companyAt,
   factoriesInOrder,
+  factoryRoles,
   factoryRow,
   readCompanyView,
   ownRoleEditorHref,
@@ -216,4 +217,15 @@ test('migration 0123 lets a role have no career and a name of its own, one or th
   assert.match(sql, /\(occupation_id IS NULL AND title IS NOT NULL AND title = btrim\(title\) AND char_length\(title\) BETWEEN 2 AND 80\)/);
   assert.match(sql, /ON company_careers \(company_id, lower\(title\)\) WHERE occupation_id IS NULL/);
   assert.ok((MIGRATIONS as string[]).includes('0123_own_roles.sql'));
+});
+
+test("a factory's roles, under its row: each role with how many people the factory needs in it, where said", () => {
+  const roles = [
+    { title: 'Welder', factories: [{ factoryId: 'a', people: 12 }, { factoryId: 'b', people: null }] },
+    { title: 'Design Architect', factories: [{ factoryId: 'a', people: 1200 }] },
+    { title: 'Millwright', factories: [] },
+  ];
+  assert.equal(factoryRoles('a', roles), 'Welder 12 · Design Architect 1,200');
+  assert.equal(factoryRoles('b', roles), 'Welder');
+  assert.equal(factoryRoles('c', roles), '');
 });

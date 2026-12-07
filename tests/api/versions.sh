@@ -343,6 +343,31 @@ check "a member deletes an own role"               200 "$(req m DELETE $R/$RID)"
 check "it is gone"                                 404 "$(req m GET $R/$RID)"
 check "and the other"                              200 "$(req m DELETE $R/$(sql "SELECT id FROM company_careers WHERE company_id = '$CA' AND title = 'Software Engineer'"))"
 
+# --- Which of its factories have a role, and how many people each needs: the company's alone -----
+FB=$(req a POST /factories "{\"companyId\":\"$CA\",\"name\":\"$REC Plant Two\",\"state\":\"TX\",\"latitude\":30.31,\"longitude\":-97.70,\"city\":\"Austin\"}" | j id)
+CX=$(company "Delta")
+FX=$(req a POST /factories "{\"companyId\":\"$CX\",\"name\":\"$REC Delta Plant\",\"state\":\"TX\",\"latitude\":29.76,\"longitude\":-95.37,\"city\":\"Houston\"}" | j id)
+check "a version again, to place at factories"      201 "$(req m POST $V "{\"occupationId\":\"$O3\"}")"
+check "its factories, one with how many people"     200 "$(req m PUT $V/$O3 "{\"factories\":[{\"factoryId\":\"$FA\",\"people\":12},{\"factoryId\":\"$FB\",\"people\":null}]}")" '"people":12'
+check "another company's factory"                   400 "$(req m PUT $V/$O3 "{\"factories\":[{\"factoryId\":\"$FX\",\"people\":1}]}")" '"field":"factories"'
+check "nobody is no number"                         400 "$(req m PUT $V/$O3 "{\"factories\":[{\"factoryId\":\"$FA\",\"people\":0}]}")" '"field":"factories"'
+expect "the company's people read them"             "12 null" "$(req m GET $V/$O3 | j "factories.map((f) => String(f.people)).join(' ')")"
+expect "nobody else does"                           "undefined undefined" "$(req anon GET $V/$O3 | j factories) $(req p GET $V/$O3 | j factories)"
+expect "Your company lists them with the role"      2 "$(req m GET /employer | j "$MINE.roles.find((r) => r.occupation).factories.length")"
+OUT=$(req m POST $R '{"title":"Plant Planner"}')
+PRID=$(printf '%s' "$OUT" | j role.id)
+check "an own role at a factory"                    200 "$(req m PUT $R/$PRID "{\"factories\":[{\"factoryId\":\"$FB\",\"people\":7}]}")" '"people":7'
+check "an admin places a role"                      200 "$(req a PUT $R/$PRID "{\"factories\":[{\"factoryId\":\"$FB\",\"people\":8}]}")" '"people":8'
+expect "and the change is in the audit log"         1 "$(sql "SELECT COUNT(*) FROM audit_log WHERE record_id = '$CA' AND action = 'own role changed' AND detail::text LIKE '%Plant Two: 8%'")"
+# A factory merged into another: a role there is at the one kept, unless it is there already.
+check "merge the second factory into the first"     200 "$(req a POST /admin/records/factory/$FB/merge "{\"into\":\"$FA\"}")"
+expect "the own role is at the kept factory"        "$FA 8" "$(req m GET $R/$PRID | j "factories.map((f) => f.factoryId + ' ' + f.people).join('|')")"
+expect "the version stays as it was at the kept one" "$FA 12" "$(req m GET $V/$O3 | j "factories.map((f) => f.factoryId + ' ' + f.people).join('|')")"
+check "the version leaves every factory"            200 "$(req m PUT $V/$O3 '{"factories":[]}')" '"factories":\[\]'
+check "the own role goes"                           200 "$(req m DELETE $R/$PRID)"
+check "and the version"                             200 "$(req m DELETE $V/$O3)"
+expect "no line is left"                            0 "$(sql "SELECT COUNT(*) FROM company_role_factories WHERE factory_id IN ('$FA', '$FX')")"
+
 expect "no other company's version was touched"     "$OTHERS" "$(sql "SELECT COUNT(*) FROM company_careers")"
 cleanup
 expect "nothing of this run is left behind"        '0 0 0 0 0' "$(sql "SELECT (SELECT COUNT(*) FROM users WHERE email LIKE '%@versions.test') || ' ' || (SELECT COUNT(*) FROM companies WHERE name LIKE 'E2E Versions %') || ' ' || (SELECT COUNT(*) FROM occupations WHERE title LIKE 'E2E Versions %') || ' ' || (SELECT COUNT(*) FROM skills WHERE name LIKE 'E2E Versions %') || ' ' || (SELECT COUNT(*) FROM audit_log WHERE record_name LIKE 'E2E Versions %')")"

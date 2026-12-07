@@ -127,7 +127,7 @@ export function mergeSaved(draft: VersionDraft, saved: Pick<Version, 'skills' | 
 }
 
 /** What a save sends: each list whole. Tools are sent only for skills on the path. */
-export function changesOf(draft: VersionDraft): Required<VersionChanges> {
+export function changesOf(draft: VersionDraft): Required<Pick<VersionChanges, 'added' | 'leftOut' | 'tools'>> {
   const on = draft.skills.filter((skill) => isOn(draft, skill));
   const pairs = new Map(on.flatMap((skill) => skill.tools.map((tool) => [runKey(skill.id, tool.id), { skillId: skill.id, toolId: tool.id }] as const)));
   return {

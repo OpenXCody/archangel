@@ -8,7 +8,8 @@ import { groupRoute } from '@shared/route';
 import { versionPath } from '@shared/versions';
 import type { Skill } from '../../lib/api';
 import { onGroupArrowKeys } from '../../lib/roving';
-import { isNoVersion, useDeleteOwnRole, useDeleteVersion, useOwnRole, useSaveOwnRole, useSaveVersion, useVersion, type OwnRole, type Version, type VersionChanges } from '../../lib/versions';
+import { isNoVersion, useDeleteOwnRole, useDeleteVersion, useOwnRole, useSaveOwnRole, useSaveVersion, useVersion, type OwnRole, type RoleFactory, type Version, type VersionChanges } from '../../lib/versions';
+import { factoryRow } from '../../lib/yourCompany';
 import { rolesHref } from '../../lib/yourCompany';
 import { addSkill, changesOf, draftFromVersion, isOn, mergeSaved, runKey, sameChanges, toggleSkill, toggleTool, type DraftSkill, type VersionDraft } from '../../lib/versionDraft';
 import { ErrorNote, LoadError, PageLoading, busyButtonClass, fieldClass, textButtonClass } from '../account/parts';
@@ -45,7 +46,15 @@ export type RoleSubject = { career: string } | { role: string };
  * Each tap is saved as it is made, one save at a time, whole lists
  * (lib/versionDraft.ts), so there is nothing to send at the end.
  */
-export default function VersionEditor({ companyId, subject }: { companyId: string; subject: RoleSubject }) {
+/** One of the company's factories, as the editor offers it for a role. */
+export interface CompanyFactory {
+  id: string;
+  name: string;
+  city: string | null;
+  state: string | null;
+}
+
+export default function VersionEditor({ companyId, subject, factories = [] }: { companyId: string; subject: RoleSubject; factories?: CompanyFactory[] }) {
   const career = 'career' in subject ? subject.career : null;
   const roleId = 'role' in subject ? subject.role : null;
   const versionRead = useVersion(companyId, career, Boolean(career));
@@ -79,7 +88,7 @@ export default function VersionEditor({ companyId, subject }: { companyId: strin
     );
   }
   if (!source) return <PageLoading label="Loading role" />;
-  return <Editor key={source.updatedAt} companyId={companyId} source={source} onReload={() => void version.refetch().then((next) => next.data && setSource(next.data))} />;
+  return <Editor key={source.updatedAt} companyId={companyId} source={source} factories={factories} onReload={() => void version.refetch().then((next) => next.data && setSource(next.data))} />;
 }
 
 /** A skill as a row of the list holds it. */
@@ -101,7 +110,7 @@ type Showing = (typeof SHOWING)[number];
 
 const footRowClass = 'flex min-h-12 w-full items-center border-t border-line px-4 text-left text-sm text-text-2 transition-colors hover:bg-surface-hover hover:text-text-1 sm:px-5';
 
-function Editor({ companyId, source, onReload }: { companyId: string; source: Version | OwnRole; onReload: () => void }) {
+function Editor({ companyId, source, factories, onReload }: { companyId: string; source: Version | OwnRole; factories: CompanyFactory[]; onReload: () => void }) {
   const navigate = useNavigate();
   // A version of a career, or the company's own role: no standard behind it, every skill on it the company's own.
   const standardOf = source.occupation;
@@ -415,6 +424,10 @@ function Editor({ companyId, source, onReload }: { companyId: string; source: Ve
             </button>
           </section>
 
+          {factories.length > 0 && (
+            <RoleFactories companyId={companyId} companyName={source.company.name} roleId={roleId} occupationId={occupationId} title={title} factories={factories} initial={source.factories ?? []} />
+          )}
+
           {/* A save that was refused stays in view until it is put right. */}
           {save.isError && (
             <div className="sticky bottom-3 z-20 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line-strong bg-surface p-3" data-version-error>
@@ -538,8 +551,14 @@ function RenameRole({ companyId, roleId, title, onRenamed }: { companyId: string
   const [problem, setProblem] = useState<string | null>(null);
   const field = useId();
   const opener = useRef<HTMLButtonElement>(null);
+  // Closing hands the keyboard back to "Rename" once the button is drawn again: after the commit, never before it.
+  const giveBack = useRef(false);
   useEffect(() => {
     if (open) document.getElementById(field)?.focus();
+    else if (giveBack.current) {
+      giveBack.current = false;
+      opener.current?.focus();
+    }
   }, [open, field]);
 
   if (!open) {
@@ -561,8 +580,8 @@ function RenameRole({ companyId, roleId, title, onRenamed }: { companyId: string
     );
   }
   const close = () => {
+    giveBack.current = true;
     setOpen(false);
-    requestAnimationFrame(() => opener.current?.focus());
   };
   const submit = () => {
     if (rename.isPending) return;
@@ -625,5 +644,121 @@ function RenameRole({ companyId, roleId, title, onRenamed }: { companyId: string
         </p>
       )}
     </form>
+  );
+}
+
+/**
+ * Which of the company's factories have the role, and how many people each needs in it: the company's own model of
+ * its workforce, seen by its people alone. A factory is one row, the whole row the switch, as a skill's is; while it
+ * has the role, a field for how many people stands at its right. Each change is saved as it is made (a number when
+ * the field is left or Enter is pressed), the whole list at once.
+ */
+function RoleFactories({
+  companyId,
+  companyName,
+  roleId,
+  occupationId,
+  title,
+  factories,
+  initial,
+}: {
+  companyId: string;
+  companyName: string;
+  roleId: string | null;
+  occupationId: string;
+  title: string;
+  factories: CompanyFactory[];
+  initial: RoleFactory[];
+}) {
+  const placeVersion = useSaveVersion(companyId, occupationId);
+  const placeOwn = useSaveOwnRole(companyId, roleId ?? '');
+  const place = roleId ? placeOwn : placeVersion;
+  const [lines, setLines] = useState<RoleFactory[]>(initial);
+  const [typed, setTyped] = useState<Record<string, string>>(() => Object.fromEntries(initial.map((line) => [line.factoryId, line.people === null ? '' : String(line.people)])));
+  const [announcement, setAnnouncement] = useState('');
+  const base = useId();
+  const send = (next: RoleFactory[]) => {
+    setLines(next);
+    if (roleId) placeOwn.mutate({ factories: next });
+    else placeVersion.mutate({ factories: next });
+  };
+  const has = (id: string) => lines.some((line) => line.factoryId === id);
+  const toggle = (factory: CompanyFactory) => {
+    const on = has(factory.id);
+    setAnnouncement(`${factoryRow({ ...factory, companyId }, companyName).name} ${on ? 'does not have' : 'has'} the role.`);
+    send(on ? lines.filter((line) => line.factoryId !== factory.id) : [...lines, { factoryId: factory.id, people: null }]);
+  };
+  const setPeople = (factory: CompanyFactory) => {
+    const raw = (typed[factory.id] ?? '').trim();
+    const people = raw === '' ? null : Math.round(Number(raw));
+    if (people !== null && !(Number.isFinite(people) && people >= 1 && people <= 100000)) {
+      setTyped((current) => ({ ...current, [factory.id]: '' }));
+      return;
+    }
+    const now = lines.find((line) => line.factoryId === factory.id);
+    if (!now || now.people === people) return;
+    send(lines.map((line) => (line.factoryId === factory.id ? { ...line, people } : line)));
+  };
+  const total = lines.reduce((sum, line) => sum + (line.people ?? 0), 0);
+
+  return (
+    <section className={cn(panelClass, 'mt-4 min-w-0 overflow-clip')} aria-labelledby={`${base}-head`} data-role-factories="">
+      <div className="px-4 pb-2.5 pt-3 sm:px-5">
+        <h2 id={`${base}-head`} className="text-[15px] font-medium text-text-3">
+          Factories
+        </h2>
+        {lines.length > 0 && (
+          <p className="text-sm tabular-nums text-text-2" data-role-factories-figure>
+            {[plural(lines.length, 'factory', 'factories'), total > 0 ? plural(total, 'person', 'people') : null].filter(Boolean).join(' · ')}
+          </p>
+        )}
+      </div>
+      <ul className="border-t border-line" aria-label={`Factories that have ${title}`}>
+        {factories.map((factory) => {
+          const on = has(factory.id);
+          // Named as Your company's Factories names it: its own name beside the company's, its town under it.
+          const named = factoryRow({ ...factory, companyId }, companyName);
+          const field = `${base}-${factory.id}`;
+          return (
+            <li key={factory.id} className="flex min-h-12 items-center gap-3 border-t border-line px-4 first:border-t-0 sm:px-5" data-role-factory={factory.id} data-on={on}>
+              <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(factory)} className={cn('flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left text-sm', focusRing)}>
+                <SkillMark status={on ? 'held' : 'none'} />
+                <span className={cn('min-w-0 flex-1 [overflow-wrap:anywhere]', on ? 'text-text-1' : 'text-text-3')}>
+                  {named.name}
+                  {named.line && <span className="block text-[13px] leading-[18px] text-text-3">{named.line}</span>}
+                </span>
+              </button>
+              {on && (
+                <span className="flex shrink-0 items-center gap-2">
+                  <label htmlFor={field} className="sr-only">{`People at ${named.name}`}</label>
+                  <input
+                    id={field}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={6}
+                    value={typed[factory.id] ?? ''}
+                    onChange={(event) => setTyped((current) => ({ ...current, [factory.id]: event.target.value.replace(/[^0-9]/g, '') }))}
+                    onBlur={() => setPeople(factory)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') setPeople(factory);
+                    }}
+                    className={cn(fieldClass, 'w-20 text-right tabular-nums')}
+                    data-role-factory-people
+                  />
+                  <span aria-hidden="true" className="text-[13px] text-text-3">
+                    people
+                  </span>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {place.isError && <ErrorNote error={place.error} className="border-t border-line px-4 py-3 sm:px-5" />}
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
+    </section>
   );
 }

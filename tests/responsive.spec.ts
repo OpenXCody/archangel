@@ -2881,11 +2881,13 @@ test("a company's own role: named in Roles, its skills chosen as a career's are,
   await page.route('**/api/me/news', (route) => route.fulfill({ json: { applications: false, applicants: false, access: false } }));
   let title = 'Design Architect';
   let on = skills.slice(0, 2);
-  const summary = () => ({ id: roleId, title, occupation: null, standard: 0, used: 0, own: on.length, skillIds: on.map((skill) => skill.id) });
+  const factory = { id: '00000000-0000-4000-8000-0000000000f1', companyId: company.id, name: `${company.name} Southeast Crossing`, city: 'Austin', state: 'TX', workforceSize: null, openJobs: 0 };
+  let placed: { factoryId: string; people: number | null }[] = [];
+  const summary = () => ({ id: roleId, title, occupation: null, standard: 0, used: 0, own: on.length, skillIds: on.map((skill) => skill.id), factories: placed });
   await page.route('**/api/employer', (route) =>
     route.fulfill({
       json: {
-        companies: [{ companyId: company.id, companyName: company.name, slug: company.slug, domain: null, role: 'member', status: 'active', decidedAt: null, askAgainAt: null, factories: [], jobs: [], roles: [summary()] }],
+        companies: [{ companyId: company.id, companyName: company.name, slug: company.slug, domain: null, role: 'member', status: 'active', decidedAt: null, askAgainAt: null, factories: [factory], jobs: [], roles: [summary()] }],
       },
     })
   );
@@ -2899,15 +2901,17 @@ test("a company's own role: named in Roles, its skills chosen as a career's are,
     updatedAt: '2026-12-07T00:00:00.000Z',
     skills: on.map((skill, order) => ({ ...skill, added: true, tools: [], order })),
     leftOut: [],
+    factories: placed,
   });
-  const saves: { title?: string; skills?: string[] }[] = [];
+  const saves: { title?: string; skills?: string[]; factories?: { factoryId: string; people: number | null }[] }[] = [];
   await page.route(`**/api/companies/${company.id}/roles/${roleId}`, async (route) => {
     if (route.request().method() === 'PUT') {
-      const body = route.request().postDataJSON() as { title?: string; skills?: string[] };
+      const body = route.request().postDataJSON() as { title?: string; skills?: string[]; factories?: { factoryId: string; people: number | null }[] };
       saves.push(body);
       if (body.title === 'Welder') return route.fulfill({ status: 409, json: { error: 'Welder is a career already: choose it from the careers, and make it your own there.', field: 'title' } });
       if (body.title) title = body.title;
       if (body.skills) on = skills.filter((skill) => body.skills!.includes(skill.id));
+      if (body.factories) placed = body.factories;
     }
     return route.fulfill({ json: answer() });
   });
@@ -2949,6 +2953,23 @@ test("a company's own role: named in Roles, its skills chosen as a career's are,
   await field.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lead Design Architect');
   await expect(page.locator('[data-role-rename]')).toBeFocused();
+
+  // Its factories: the company's own, each a row that is the switch; on, how many people it needs there.
+  const card = page.locator('[data-role-factories]');
+  const line = card.locator(`[data-role-factory="${factory.id}"]`);
+  await expect(line).toContainText('Southeast Crossing');
+  await expect(line).toContainText('Austin, TX');
+  await line.getByRole('checkbox').click();
+  await expect.poll(() => JSON.stringify(saves.at(-1)?.factories), { message: 'the factory is placed, with no number yet' }).toBe(JSON.stringify([{ factoryId: factory.id, people: null }]));
+  const people = line.locator('[data-role-factory-people]');
+  await people.fill('12');
+  await people.press('Enter');
+  await expect.poll(() => saves.at(-1)?.factories?.[0]?.people, { message: 'how many people, saved' }).toBe(12);
+  await expect(card.locator('[data-role-factories-figure]')).toHaveText('1 factory · 12 people');
+
+  // Your company's Factories: the role under the factory, with its number.
+  await page.goto(`/employer?company=${company.id}&view=factories`, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator(`[data-factory-row="${factory.id}"] [data-factory-roles]`)).toHaveText('Lead Design Architect 12');
 });
 
 test('two rows that may be one factory are set side by side, and merged or kept apart', async ({ page }) => {

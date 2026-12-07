@@ -86,7 +86,19 @@ export interface Version {
   skills: VersionSkill[];
   /** The standard's skills it leaves out, in path order. */
   leftOut: VersionSkill[];
+  /** The company's factories that have the role, and how many people each needs in it: for the company's people alone. */
+  factories?: RoleFactory[];
 }
+
+/** One of a company's factories that has a role, and how many people it needs in it (null where the company has not said). */
+export interface RoleFactory {
+  factoryId: string;
+  people: number | null;
+}
+
+/** The most factories a role is placed at in one save, and the most people a factory needs in one role. */
+export const ROLE_FACTORIES_MAX = 300;
+export const ROLE_PEOPLE_MAX = 100000;
 
 /**
  * A company's own role as a path ready to draw: a role it hires for that is no
@@ -213,6 +225,8 @@ export interface RoleSummary {
   own: number;
   /** The role's skills, the standard's it uses and its own, in path order. */
   skillIds: string[];
+  /** The company's factories that have the role, with how many people each needs in it. */
+  factories: RoleFactory[];
 }
 
 /**
@@ -256,11 +270,15 @@ export async function rolesOfCompanies(companyIds: string[]): Promise<Map<string
       used,
       own: onPath.length - used,
       skillIds: onPath.map(([id]) => String(id)),
+      factories: [],
     };
     const list = byCompany.get(String(row.company_id));
     if (list) list.push(role);
     else byCompany.set(String(row.company_id), [role]);
   }
+  // Each role's factories, where the factory is the role's company's.
+  const placed = await roleFactoriesWhere(db, sql`cc.company_id IN (${sql.join(companyIds.map((id) => sql`${id}::uuid`), sql`, `)})`);
+  for (const roles of byCompany.values()) for (const role of roles) role.factories = placed.get(role.id) ?? [];
   return byCompany;
 }
 
@@ -323,6 +341,8 @@ export async function readOwnRole(executor: Executor, companyId: string, roleId:
     updatedAt: new Date(head.updated_at).toISOString(),
     skills,
     leftOut: [],
+    // Read by the company's people alone (routes/ownRoles.ts), so its factories come with it.
+    factories: await roleFactoriesOf(executor, head.id),
   };
 }
 
@@ -406,6 +426,83 @@ export async function versionPathSkills(companyId: string, occupationId: string)
 /** Whether the company has a version of the career: for a `SELECT` over jobs, as a column. */
 export function hasVersionOf(companyId: SQL, occupationId: SQL): SQL<boolean> {
   return sql<boolean>`EXISTS (SELECT 1 FROM company_careers hv WHERE hv.company_id = ${companyId} AND hv.occupation_id = ${occupationId})`;
+}
+
+/** The factories of the roles matching a condition over `cc` (company_careers), by role, each the role's company's, by name. */
+async function roleFactoriesWhere(executor: Executor, where: SQL): Promise<Map<string, RoleFactory[]>> {
+  const rows = rowsOf<{ role_id: string; factory_id: string; people: number | null }>(
+    await executor.execute(sql`
+      SELECT x.company_career_id AS role_id, x.factory_id, x.people
+      FROM company_role_factories x
+      INNER JOIN company_careers cc ON cc.id = x.company_career_id
+      INNER JOIN factories f ON f.id = x.factory_id AND f.company_id = cc.company_id
+      WHERE ${where}
+      ORDER BY lower(f.name), f.id
+    `)
+  );
+  const byRole = new Map<string, RoleFactory[]>();
+  for (const row of rows) {
+    const line = { factoryId: String(row.factory_id), people: row.people === null ? null : Number(row.people) };
+    const list = byRole.get(String(row.role_id));
+    if (list) list.push(line);
+    else byRole.set(String(row.role_id), [line]);
+  }
+  return byRole;
+}
+
+/** One role's factories, for the company's people: what Your company's editor shows. */
+export async function roleFactoriesOf(executor: Executor, roleId: string): Promise<RoleFactory[]> {
+  return (await roleFactoriesWhere(executor, sql`cc.id = ${roleId}`)).get(roleId) ?? [];
+}
+
+/** A version's own id, by its company and career: what its factories hang on. Null when there is none. */
+export async function versionRoleId(executor: Executor, companyId: string, occupationId: string): Promise<string | null> {
+  const [row] = rowsOf<{ id: string }>(await executor.execute(sql`SELECT id FROM company_careers WHERE company_id = ${companyId} AND occupation_id = ${occupationId}`));
+  return row ? String(row.id) : null;
+}
+
+/** The factories sent for a role: undefined when left out, null when it is not a list of { factoryId, people }. */
+function readRoleFactories(value: unknown): RoleFactory[] | undefined | null {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > ROLE_FACTORIES_MAX) return null;
+  const lines = new Map<string, RoleFactory>();
+  for (const item of value as { factoryId?: unknown; people?: unknown }[]) {
+    if (!item || !isUuid(item.factoryId)) return null;
+    const people = item.people === null || item.people === undefined ? null : item.people;
+    if (people !== null && !(Number.isInteger(people) && (people as number) >= 1 && (people as number) <= ROLE_PEOPLE_MAX)) return null;
+    lines.set(item.factoryId, { factoryId: item.factoryId, people: people as number | null });
+  }
+  return [...lines.values()];
+}
+
+/** A role's factories in words, for the audit log: "Austin Plant: 12", or the name alone where no number is said. */
+async function factoryWords(executor: Executor, lines: RoleFactory[]): Promise<string[]> {
+  if (lines.length === 0) return [];
+  const names = new Map(
+    rowsOf<{ id: string; name: string }>(
+      await executor.execute(sql`SELECT id, name FROM factories WHERE id IN (${sql.join(lines.map((line) => sql`${line.factoryId}::uuid`), sql`, `)})`)
+    ).map((row) => [String(row.id), String(row.name)])
+  );
+  return lines.map((line) => `${names.get(line.factoryId) ?? line.factoryId}${line.people === null ? '' : `: ${line.people}`}`);
+}
+
+const FACTORIES_REFUSAL = `factories must be a list of { factoryId, people }, people a whole number from 1 to ${ROLE_PEOPLE_MAX.toLocaleString('en-US')} or null.`;
+
+/** A role's factories, as the whole list it was given as: each must be the company's own. Inside the role's transaction. */
+async function setRoleFactories(tx: Executor, roleId: string, companyId: string, lines: RoleFactory[]): Promise<void> {
+  if (lines.length > 0) {
+    const ours = rowsOf<{ id: string }>(
+      await tx.execute(sql`SELECT id FROM factories WHERE company_id = ${companyId} AND id IN (${sql.join(lines.map((line) => sql`${line.factoryId}::uuid`), sql`, `)})`)
+    );
+    if (ours.length !== lines.length) throw new RecordRefusal(400, "Choose only the company's own factories.", { field: 'factories' });
+  }
+  const keep = lines.length > 0 ? sql`AND factory_id NOT IN (${sql.join(lines.map((line) => sql`${line.factoryId}::uuid`), sql`, `)})` : sql``;
+  await tx.execute(sql`DELETE FROM company_role_factories WHERE company_career_id = ${roleId} ${keep}`);
+  if (lines.length === 0) return;
+  await tx.execute(sql`
+    INSERT INTO company_role_factories (company_career_id, factory_id, people)
+    VALUES ${sql.join(lines.map((line) => sql`(${roleId}::uuid, ${line.factoryId}::uuid, ${line.people}::int)`), sql`, `)}
+    ON CONFLICT (company_career_id, factory_id) DO UPDATE SET people = EXCLUDED.people`);
 }
 
 // ---------------------------------------------------------------------------
@@ -525,14 +622,16 @@ function readToolPairs(value: unknown, max: number): { skillId: string; toolId: 
  *     skill. A skill that leaves the path takes its tools with it.
  */
 export async function changeVersion(actor: SessionUser, companyId: string, occupationId: string, body: unknown): Promise<Version> {
-  const input = (body && typeof body === 'object' ? body : {}) as { added?: unknown; leftOut?: unknown; tools?: unknown };
+  const input = (body && typeof body === 'object' ? body : {}) as { added?: unknown; leftOut?: unknown; tools?: unknown; factories?: unknown };
   const added = readIds(input.added, VERSION_ADDED_MAX);
   const leftOut = readIds(input.leftOut, 500);
   const toolPairs = readToolPairs(input.tools, VERSION_TOOLS_MAX);
+  const factories = readRoleFactories(input.factories);
   if (added === null) throw new RecordRefusal(400, `added must be a list of at most ${VERSION_ADDED_MAX} skill ids.`, { field: 'added' });
   if (leftOut === null) throw new RecordRefusal(400, 'leftOut must be a list of skill ids.', { field: 'leftOut' });
   if (toolPairs === null) throw new RecordRefusal(400, `tools must be a list of at most ${VERSION_TOOLS_MAX} { skillId, toolId }.`, { field: 'tools' });
-  if (added === undefined && leftOut === undefined && toolPairs === undefined) throw new RecordRefusal(400, 'Nothing to change.');
+  if (factories === null) throw new RecordRefusal(400, FACTORIES_REFUSAL, { field: 'factories' });
+  if (added === undefined && leftOut === undefined && toolPairs === undefined && factories === undefined) throw new RecordRefusal(400, 'Nothing to change.');
 
   return db.transaction(async (tx) => {
     // The version is held, so two saves of it cannot cross.
@@ -548,17 +647,23 @@ export async function changeVersion(actor: SessionUser, companyId: string, occup
     );
     if (!head) throw new RecordRefusal(404, 'This company has no version of that career.');
     const before = actor.isAdmin ? await readVersion(tx, companyId, occupationId) : null;
+    const placedBefore = actor.isAdmin && factories !== undefined ? await factoryWords(tx, await roleFactoriesOf(tx, head.id)) : null;
 
-    await changePath(tx, head.id, occupationId, { added, leftOut, toolPairs });
+    if (added !== undefined || leftOut !== undefined || toolPairs !== undefined) await changePath(tx, head.id, occupationId, { added, leftOut, toolPairs });
+    if (factories !== undefined) await setRoleFactories(tx, head.id, companyId, factories);
     await tx.update(companyCareers).set({ updatedBy: actor.id, updatedAt: new Date() }).where(eq(companyCareers.id, head.id));
 
-    const after = (await readVersion(tx, companyId, occupationId)) as Version;
+    const after: Version = { ...((await readVersion(tx, companyId, occupationId)) as Version), factories: await roleFactoriesOf(tx, head.id) };
     if (before) {
       const was = versionWords(before);
       const is = versionWords(after);
       const changes: Record<string, [string[], string[]]> = {};
       for (const key of ['adds', 'leavesOut', 'runs'] as const) {
         if (was[key].join('\n') !== is[key].join('\n')) changes[key] = [was[key], is[key]];
+      }
+      if (placedBefore) {
+        const placed = await factoryWords(tx, after.factories ?? []);
+        if (placedBefore.join('\n') !== placed.join('\n')) changes.factories = [placedBefore, placed];
       }
       // A save that changed nothing writes no line.
       if (Object.keys(changes).length > 0) {
@@ -746,14 +851,16 @@ export async function addOwnRole(actor: SessionUser, companyId: string, rawTitle
  * Throws RecordRefusal naming the `field`, as `changeVersion` does, and 409 for a name that is taken.
  */
 export async function changeOwnRole(actor: SessionUser, companyId: string, roleId: string, body: unknown): Promise<OwnRole> {
-  const input = (body && typeof body === 'object' ? body : {}) as { title?: unknown; skills?: unknown; tools?: unknown };
+  const input = (body && typeof body === 'object' ? body : {}) as { title?: unknown; skills?: unknown; tools?: unknown; factories?: unknown };
   const skills = readIds(input.skills, OWN_ROLE_SKILLS_MAX);
   const toolPairs = readToolPairs(input.tools, VERSION_TOOLS_MAX);
+  const factories = readRoleFactories(input.factories);
   const title = input.title === undefined ? undefined : ownRoleTitle(input.title);
   if (skills === null) throw new RecordRefusal(400, `skills must be a list of at most ${OWN_ROLE_SKILLS_MAX} skill ids.`, { field: 'skills' });
   if (toolPairs === null) throw new RecordRefusal(400, `tools must be a list of at most ${VERSION_TOOLS_MAX} { skillId, toolId }.`, { field: 'tools' });
+  if (factories === null) throw new RecordRefusal(400, FACTORIES_REFUSAL, { field: 'factories' });
   if (title === null) throw new RecordRefusal(400, TITLE_REFUSAL, { field: 'title' });
-  if (title === undefined && skills === undefined && toolPairs === undefined) throw new RecordRefusal(400, 'Nothing to change.');
+  if (title === undefined && skills === undefined && toolPairs === undefined && factories === undefined) throw new RecordRefusal(400, 'Nothing to change.');
 
   return db.transaction(async (tx) => {
     // The role is held, so two saves of it cannot cross.
@@ -768,11 +875,13 @@ export async function changeOwnRole(actor: SessionUser, companyId: string, roleI
     );
     if (!head) throw new RecordRefusal(404, 'This company has no such role.');
     const before = actor.isAdmin ? await readOwnRole(tx, companyId, roleId) : null;
+    const placedBefore = before && factories !== undefined ? await factoryWords(tx, before.factories ?? []) : null;
     if (title !== undefined && title !== head.title) {
       await refuseTakenName(tx, companyId, title, head.id);
       await tx.update(companyCareers).set({ title }).where(eq(companyCareers.id, head.id));
     }
     if (skills !== undefined || toolPairs !== undefined) await changePath(tx, head.id, null, { added: skills, leftOut: undefined, toolPairs, addedField: 'skills' });
+    if (factories !== undefined) await setRoleFactories(tx, head.id, companyId, factories);
     await tx.update(companyCareers).set({ updatedBy: actor.id, updatedAt: new Date() }).where(eq(companyCareers.id, head.id));
 
     const after = (await readOwnRole(tx, companyId, roleId)) as OwnRole;
@@ -783,6 +892,10 @@ export async function changeOwnRole(actor: SessionUser, companyId: string, roleI
       if (before.title !== after.title) changes.title = [before.title, after.title];
       for (const key of ['adds', 'runs'] as const) {
         if (was[key].join('\n') !== is[key].join('\n')) changes[key] = [was[key], is[key]];
+      }
+      if (placedBefore) {
+        const placed = await factoryWords(tx, after.factories ?? []);
+        if (placedBefore.join('\n') !== placed.join('\n')) changes.factories = [placedBefore, placed];
       }
       if (Object.keys(changes).length > 0) {
         await auditVersion(tx, actor, { companyId, companyName: head.company_name, careerTitle: after.title }, 'own role changed', { changes });

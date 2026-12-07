@@ -116,3 +116,17 @@ export function factoriesInOrder(factories: readonly EmployerFactory[], companyN
     (a, b) => (b.workforceSize ?? -1) - (a.workforceSize ?? -1) || name(a).localeCompare(name(b), 'en', { sensitivity: 'base' }) || a.id.localeCompare(b.id)
   );
 }
+
+/**
+ * The roles a factory has, as its row in Your company's Factories says them under its line: each role's name with how
+ * many people the factory needs in it where the company has said ("Welder 12 · Design Architect 3"), in the roles'
+ * order. Empty when no role is placed there.
+ */
+export function factoryRoles(factoryId: string, roles: readonly Pick<EmployerRole, 'title' | 'factories'>[]): string {
+  return roles
+    .flatMap((role) => {
+      const line = role.factories?.find((each) => each.factoryId === factoryId);
+      return line ? [line.people === null ? role.title : `${role.title} ${line.people.toLocaleString('en-US')}`] : [];
+    })
+    .join(' · ');
+}

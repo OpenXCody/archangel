@@ -4,7 +4,9 @@ import { SearchX } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { cn, labelClass } from '@/lib/utils';
 import type { AccountUser } from '../lib/account';
+import { useQuery } from '@tanstack/react-query';
 import { useEmployer } from '../lib/employer';
+import { recordQuery } from '../lib/queries';
 import { useJob, type JobDetailResponse } from '../lib/jobs';
 import { ApiError } from '../lib/http';
 import { useCompanyRequests } from '../lib/employerCompanies';
@@ -206,6 +208,12 @@ function EmployerHome({ user, posting }: { user: AccountUser; posting: boolean }
 function VersionEditorPage({ user, companyId, subject }: { user: AccountUser; companyId: string; subject: RoleSubject }) {
   const employer = useEmployer();
   useYourCompanyTitle();
+  const inYours = (employer.data ?? []).some((company) => company.companyId === companyId);
+  const publicFactories = useQuery({
+    ...recordQuery('companies', companyId),
+    enabled: !employer.isPending && !inYours,
+    select: (company) => (company.factories ?? []).map((factory) => ({ id: factory.id, name: factory.name, city: factory.city ?? null, state: factory.state ?? null })),
+  });
   if (employer.isPending) return <PageLoading label="Loading role" />;
   const member = (employer.data ?? []).some((company) => company.companyId === companyId && company.status === 'active');
   if (!member && !user.isAdmin) {
@@ -224,7 +232,10 @@ function VersionEditorPage({ user, companyId, subject }: { user: AccountUser; co
       </PageContainer>
     );
   }
-  return <VersionEditor companyId={companyId} subject={subject} />;
+  // The company's factories, which a role is placed at: Your company's own read, or for an admin who is not one of its
+  // people, the company's public record.
+  const factories = (employer.data ?? []).find((company) => company.companyId === companyId)?.factories ?? publicFactories.data ?? [];
+  return <VersionEditor companyId={companyId} subject={subject} factories={factories} />;
 }
 
 // ---------------------------------------------------------------------------

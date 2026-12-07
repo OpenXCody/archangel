@@ -1163,6 +1163,27 @@ export const companyCareers = pgTable(
   })
 );
 
+// Which of a company's roles each of its factories has, and how many people it needs in it (migration 0124): the
+// company's own model of its workforce, seen by the company alone. A factory merged away takes its lines to the one
+// kept (a trigger on factories); any other delete takes them with it.
+export const companyRoleFactories = pgTable(
+  'company_role_factories',
+  {
+    companyCareerId: uuid('company_career_id')
+      .notNull()
+      .references(() => companyCareers.id, { onDelete: 'cascade' }),
+    factoryId: uuid('factory_id')
+      .notNull()
+      .references(() => factories.id, { onDelete: 'cascade' }),
+    people: integer('people'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.companyCareerId, table.factoryId] }),
+    factoryIdx: index('company_role_factories_factory_idx').on(table.factoryId),
+  })
+);
+
 // A version's changes to the skills: `change` is 'added' or 'left_out'. A
 // change that no longer applies (the standard dropped a skill that was left
 // out, or took up one that was added) stays stored and is not read.
