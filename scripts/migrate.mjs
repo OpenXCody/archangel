@@ -134,7 +134,10 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   '0124_role_factories.sql',
   // A version of a career is a draft until the company publishes it; every version already public stays published.
   '0125_published_roles.sql',
-  '0126_experience.sql'];
+  '0126_experience.sql',
+  // The career paths again, after a review of every draft: 14 civilian paths and 14 military paths corrected
+  // (data/careers/paths.json, data/careers/military/paths.json), every path still a draft for a person to approve.
+  '0127_career_paths_6.sql', '0128_military_paths_3.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

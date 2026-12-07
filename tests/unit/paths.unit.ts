@@ -27,7 +27,8 @@ const CAREERS = 'data/careers/catalogue.json';
 const SKILLS = 'data/skills/catalogue.json';
 const TAXONOMY = 'data/skills/taxonomy.json';
 // The paths' latest migration. 0052 was the first, 0075 the second, 0086 the third and 0094 the fourth, each as it was applied.
-const MIGRATION = 'migrations/0100_career_paths_5.sql';
+const MIGRATION = 'migrations/0127_career_paths_6.sql';
+const FIFTH_MIGRATION = 'migrations/0100_career_paths_5.sql';
 const FOURTH_MIGRATION = 'migrations/0094_career_paths_4.sql';
 const THIRD_MIGRATION = 'migrations/0086_career_paths_3.sql';
 const SECOND_MIGRATION = 'migrations/0075_career_paths_2.sql';
@@ -264,6 +265,11 @@ test("the migration is in the runner's list after the makes'", () => {
     ['0092_careers_catalogue_4.sql', '0093_career_lists_5.sql', '0094_career_paths_4.sql']);
   // The fifth after the skills it names (0095 to 0097), the catalogue's fifth and the lists' sixth.
   assert.deepEqual(list.slice(list.indexOf('0095_skills_catalogue_6.sql'), list.indexOf('0095_skills_catalogue_6.sql') + 6), ['0095_skills_catalogue_6.sql', '0096_skill_taxonomy_7.sql', '0097_skill_makes_4.sql', '0098_careers_catalogue_5.sql', '0099_career_lists_6.sql', '0100_career_paths_5.sql']);
+  // The sixth, after a review of every draft, after the latest skills it names (0121, 0122) and before the military's third.
+  for (const before of ['0121_skills_catalogue_7.sql', '0122_skill_taxonomy_8.sql', '0100_career_paths_5.sql']) {
+    assert.ok(list.indexOf('0127_career_paths_6.sql') > list.indexOf(before), `0127 comes after ${before}`);
+  }
+  assert.equal(list[list.indexOf('0127_career_paths_6.sql') + 1], '0128_military_paths_3.sql');
   // After the careers catalogue (which stores the careers) and the skills catalogue and taxonomy (which store and place the skills).
   for (const before of ['0046_careers_catalogue.sql', '0048_skills_catalogue_2.sql', '0049_skill_taxonomy_2.sql', '0050_skill_makes.sql']) {
     assert.ok(list.indexOf('0052_career_paths.sql') > list.indexOf(before), `0052 comes after ${before}`);
@@ -314,7 +320,7 @@ test('the fifth paths migration is the rebuilt areas: their paths with a column 
     const rows = (from: string, to: string) => sql.slice(sql.indexOf(from), sql.indexOf(to)).split('\n').filter((line) => line.startsWith('  (')).map((line) => line.replace(/[,;]$/, ''));
     return { careers: rows('INSERT INTO path_careers', 'INSERT INTO path_lines'), lines: rows('INSERT INTO path_lines', '-- Each name, found') };
   };
-  const [before, after] = [lines(FOURTH_MIGRATION), lines(MIGRATION)];
+  const [before, after] = [lines(FOURTH_MIGRATION), lines(FIFTH_MIGRATION)];
   assert.equal(after.careers.length, 256);
   assert.equal(after.lines.length, 4513);
   const rebuilt = paths.careers.filter(columned);
@@ -329,4 +335,43 @@ test('the fifth paths migration is the rebuilt areas: their paths with a column 
   assert.ok(kept(after.lines).length > 2000);
   // A skill whose place on the path is the area's judgement says why.
   for (const career of rebuilt) for (const line of career.skills) if (typeof line !== 'string' && line.why !== undefined) assert.ok(line.why.length > 20, `${career.title}: ${line.skill}`);
+});
+
+test('the sixth paths migration is the fifth with the fourteen paths the review of every draft corrected', () => {
+  const lines = (file: string) => {
+    const sql = readFileSync(file, 'utf8');
+    return sql.slice(sql.indexOf('INSERT INTO path_lines'), sql.indexOf('-- Each name, found')).split('\n').filter((line) => line.startsWith('  (')).map((line) => line.replace(/[,;]$/, ''));
+  };
+  const of = (line: string) => /^ {2}\('((?:[^']|'')+)', /.exec(line)![1].replace(/''/g, "'");
+  const skillOf = (line: string) => /^ {2}\('(?:[^']|'')+', '((?:[^']|'')+)'/.exec(line)![1].replace(/''/g, "'");
+  const [before, after] = [lines(FIFTH_MIGRATION), lines(MIGRATION)];
+  // What the review changed, and nothing else: each corrected career gains and loses exactly these.
+  const changed: Record<string, { add: string[]; remove: string[] }> = {
+    'Structural Welder': { add: ['Weld Symbol Interpretation'], remove: [] },
+    'Metal Fabricator': { add: ['Tape and Square Measurement', 'Fabrication Layout'], remove: [] },
+    'Materials Testing Technician': { add: ['Positive Material Identification'], remove: [] },
+    'Material Handler': { add: ['Inventory Control'], remove: [] },
+    'Missile and Ordnance Technician': { add: ['Munitions Assembly'], remove: [] },
+    'Power Electronics Technician': { add: ['Test Article Instrumentation'], remove: ['Thermocouple Placement'] },
+    'Field Service Engineer': { add: ['Lockout Tagout', 'Electrical Safety'], remove: [] },
+    'Food Scientist': { add: ['Process Scale-Up'], remove: ['Process Validation'] },
+    'NDT Technician': { add: ['Helium Leak Detection'], remove: [] },
+    'RF Technician': { add: ['ESD Control'], remove: [] },
+    'Vehicle Test Technician': { add: ['Multimeter Testing'], remove: [] },
+    'Aircraft Mechanic': { add: ['Aircraft Phase Inspection', 'Aircraft Turbine Engine Maintenance'], remove: [] },
+    'Aircraft Engine Mechanic': { add: ['Aircraft Turbine Engine Maintenance'], remove: [] },
+    'Biomedical Engineer': { add: ['Engineering Drawing Creation'], remove: [] },
+  };
+  const skillsOf = (set: string[], title: string) => new Set(set.filter((line) => of(line) === title).map(skillOf));
+  for (const [title, { add, remove }] of Object.entries(changed)) {
+    const [was, now] = [skillsOf(before, title), skillsOf(after, title)];
+    assert.deepEqual([...now].filter((skill) => !was.has(skill)).sort(), [...add].sort(), `${title} gains what the review accepted`);
+    assert.deepEqual([...was].filter((skill) => !now.has(skill)).sort(), [...remove].sort(), `${title} loses what the review accepted`);
+  }
+  const untouched = (set: string[]) => set.filter((line) => !(of(line) in changed));
+  assert.deepEqual(untouched(after), untouched(before), 'every other path is as the fifth wrote it, line for line');
+  assert.equal(after.length, before.length + 15);
+  // The one ladder link that fell under a third by it is acknowledged, with its reason.
+  const link = paths.weakLinks.find((entry) => entry.from === 'Aircraft Mechanic' && entry.to === 'Aircraft Assembly Inspector');
+  assert.ok(link && link.why.length > 40);
 });

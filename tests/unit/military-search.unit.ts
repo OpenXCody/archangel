@@ -337,8 +337,9 @@ test('the rule lists what the paths say: the Hull Maintenance Technician against
   const ht = within('Navy Hull Maintenance Technician');
   // Shipfitter, the rating's own trade ashore (0073), stands first since the rating's path took Hull Structure Fit-Up (0078).
   // The MIG Welder that stood second is the Production Welder since the welding careers were rebuilt (0098), and the
-  // Welder's path is the whole trade's now (34 skills), still within reach.
-  assert.deepEqual(ht.slice(0, 3).map((career) => `${career.title} ${career.held}/${career.total}`), ['Shipfitter 13/18', 'Metal Fabricator 13/19', 'Pipefitter 12/18']);
+  // Welder's path is the whole trade's now (34 skills), still within reach. The Metal Fabricator's path grew to 21 in the
+  // review of every draft (0127), so the Pipefitter now stands before it.
+  assert.deepEqual(ht.slice(0, 3).map((career) => `${career.title} ${career.held}/${career.total}`), ['Shipfitter 13/18', 'Pipefitter 12/18', 'Metal Fabricator 13/21']);
   assert.ok(ht.some((career) => career.title === 'Welder' && career.held === 13 && career.total === 34));
   assert.ok(ht.some((career) => career.title === 'Production Welder'));
   assert.ok(ht.some((career) => career.title === 'Pipefitter'));

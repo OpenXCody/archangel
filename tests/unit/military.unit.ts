@@ -80,7 +80,7 @@ type PathEntry = string | { skill: string };
 const CAREERS = 'data/careers/military/careers.json';
 const PATHS = 'data/careers/military/paths.json';
 const CAREERS_MIGRATION = 'migrations/0063_military_careers.sql';
-const PATHS_MIGRATION = 'migrations/0078_military_paths_2.sql';
+const PATHS_MIGRATION = 'migrations/0128_military_paths_3.sql';
 const careersFile = read<{ careers: MilitaryCareer[]; dropped: { code: string; codeSystem: string; why: string }[] }>(CAREERS);
 const pathsFile = read<{ careers: MilitaryPath[] }>(PATHS);
 const careers = careersFile.careers;
@@ -333,7 +333,9 @@ test('the civilian careers a military career reaches are computed from the two p
   // Shipfitter, the rating's own trade ashore (0073), stands first since the rating's path took Hull Structure
   // Fit-Up (0078); its path has no PPE Selection or Fall Protection, so it is 13 of 18. The MIG Welder that stood second
   // is the Production Welder since the welding careers were rebuilt (0098), on a longer path, and the Pipefitter takes its place.
-  assert.deepEqual(ht.map((r) => `${r.career} ${r.held}/${r.of}`), ['Shipfitter 13/18', 'Metal Fabricator 13/19', 'Pipefitter 12/18']);
+  // The Metal Fabricator's path took tape and square measurement and layout in the review of every draft (0127): 13 of
+  // 21, a smaller share than the Pipefitter's, so it stands third.
+  assert.deepEqual(ht.map((r) => `${r.career} ${r.held}/${r.of}`), ['Shipfitter 13/18', 'Pipefitter 12/18', 'Metal Fabricator 13/21']);
   for (const [title, list] of reach) {
     assert.ok(list.length <= 3, title);
     for (const r of list) assert.ok(r.held >= 1 && r.held <= r.of, `${title} reaches ${r.career}`);
