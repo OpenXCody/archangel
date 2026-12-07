@@ -185,7 +185,12 @@ function ProposalItem({ proposal }: { proposal: Proposal }) {
             onSubmit={(event) => {
               event.preventDefault();
               if (!reason.trim() || reject.isPending) return;
-              reject.mutate({ id: proposal.id, reason: reason.trim() }, { onSuccess: () => notice.say(`Turned down: ${what}.`) });
+              // Said from the promise, not the call's own onSuccess: the refreshed list drops this row first, and a
+              // call's callbacks do not run once its row is gone.
+              reject
+                .mutateAsync({ id: proposal.id, reason: reason.trim() })
+                .then(() => notice.say(`Turned down: ${what}.`))
+                .catch(() => undefined);
             }}
           >
             <Field label="Why not" htmlFor={`${base}-reason`}>
@@ -209,9 +214,10 @@ function ProposalItem({ proposal }: { proposal: Proposal }) {
               aria-busy={approve.isPending}
               onClick={() => {
                 if (approve.isPending) return;
-                approve.mutate(proposal.id, {
-                  onSuccess: () => notice.say(`Approved: ${what}.`, record ? { links: [{ to: record, label: 'The record' }] } : undefined),
-                });
+                approve
+                  .mutateAsync(proposal.id)
+                  .then(() => notice.say(`Approved: ${what}.`, record ? { links: [{ to: record, label: 'The record' }] } : undefined))
+                  .catch(() => undefined);
               }}
               className={cn('h-9', busyButtonClass)}
               data-proposal-approve
@@ -303,7 +309,12 @@ function AgentItem({ agent }: { agent: Agent }) {
               <button
                 type="button"
                 className={textButtonClass}
-                onClick={() => revoke.mutate({ agentId: agent.id, tokenId: token.id }, { onSuccess: () => notice.say(`Revoked ${token.label}. It stopped working at once.`) })}
+                onClick={() =>
+                  revoke
+                    .mutateAsync({ agentId: agent.id, tokenId: token.id })
+                    .then(() => notice.say(`Revoked ${token.label}. It stopped working at once.`))
+                    .catch(() => undefined)
+                }
               >
                 Revoke
               </button>

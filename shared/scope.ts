@@ -29,6 +29,16 @@ export const US_BOUNDS: Bounds = [
   [-66.9, 49.4],
 ];
 
+/**
+ * The points worth framing among many: those in the lower 48 when nine in ten or more are there, so three shipyards
+ * in Hawaii do not stretch the frame across the Pacific and leave the rest as specks. Otherwise all of them.
+ */
+export function mainlandOf(points: Array<[lng: number, lat: number]>): Array<[number, number]> {
+  const [[west, south], [east, north]] = US_BOUNDS;
+  const inside = points.filter(([lng, lat]) => lng >= west && lng <= east && lat >= south && lat <= north);
+  return inside.length > 0 && inside.length >= 0.9 * points.length ? inside : points;
+}
+
 export interface FocusArea {
   id: string;
   /** Shown on the map and in the area picker. */

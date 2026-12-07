@@ -220,12 +220,19 @@ A3=$(prop "$T" "{\"kind\":\"record_add\",\"targetKind\":\"company\",\"change\":{
 check "approve a company added"        200 "$(req a POST /admin/proposals/$A3/approve)"
 expect "it is there"                   1 "$(sql "SELECT COUNT(*) FROM companies WHERE name='$REC New Co'")"
 
+# --- A factory added to a company we list: the admin's own add, run on approval ----------
+check "a factory added says where it is"   400 "$(prop "$T" "{\"kind\":\"factory_add\",\"targetKind\":\"factory\",\"change\":{\"companyId\":\"$CO\",\"address\":\"1 Main St\",\"city\":\"Austin\",\"state\":\"TX\"},\"why\":\"Its site lists it.\"}")" '"field":"change"'
+F=$(prop "$T" "{\"kind\":\"factory_add\",\"targetKind\":\"factory\",\"change\":{\"companyId\":\"$CO\",\"name\":\"$REC Works Buda\",\"address\":\"1 Main St\",\"city\":\"Buda\",\"state\":\"TX\",\"zip\":\"78610\",\"latitude\":30.08,\"longitude\":-97.84,\"products\":\"Wall panels\",\"status\":\"under construction\",\"openedYear\":2026},\"why\":\"Its site lists it.\",\"evidence\":[\"https://example.com/buda\"]}" | j id)
+check "approve a factory added"            200 "$(req a POST /admin/proposals/$F/approve)" "\"name\":\"$REC Works Buda\""
+expect "it is there, with its depth"       "Buda|TX|Wall panels|under construction|2026" "$(sql "SELECT city || '|' || state || '|' || products || '|' || status || '|' || opened_year FROM factories WHERE name = '$REC Works Buda'")"
+expect "its line says who proposed it"     1 "$(sql "SELECT COUNT(*) FROM audit_log WHERE record_name = '$REC Works Buda' AND action = 'added' AND detail ->> 'proposal' = '$F'")"
+F2=$(prop "$T" "{\"kind\":\"factory_add\",\"targetKind\":\"factory\",\"change\":{\"companyId\":\"$CO\",\"name\":\"$REC Works Buda\",\"city\":\"Buda\",\"state\":\"TX\",\"latitude\":30.08,\"longitude\":-97.84},\"why\":\"Again.\"}" | j id)
+check "one that repeats a factory"         409 "$(req a POST /admin/proposals/$F2/approve)" '"existing"'
+
 # --- Kinds applied by hand --------------------------------------------------------
-F=$(prop "$T" "{\"kind\":\"factory_add\",\"targetKind\":\"factory\",\"change\":{\"companyId\":\"$CO\",\"address\":\"1 Main St\",\"city\":\"Austin\",\"state\":\"TX\"},\"why\":\"Its site lists it.\"}" | j id)
-check "a factory added is applied by hand" 400 "$(req a POST /admin/proposals/$F/approve)" 'applied by hand'
 B=$(prop "$T" "{\"kind\":\"board_line\",\"change\":{\"company\":\"$REC Works\",\"system\":\"greenhouse\",\"board\":\"e2e\"},\"why\":\"It posts on Greenhouse.\"}" | j id)
 check "a board line is applied by hand"    400 "$(req a POST /admin/proposals/$B/approve)" 'applied by hand'
-expect "both stay listed, open"            "open|open" "$(sql "SELECT string_agg(status, '|') FROM proposals WHERE id IN ('$F', '$B')")"
+expect "both stay listed, open"            "open|open" "$(sql "SELECT string_agg(status, '|') FROM proposals WHERE id IN ('$F2', '$B')")"
 
 # --- Revoked and run out -------------------------------------------------------------
 OUT=$(req a POST /admin/agents/$AG/tokens '{"label":"short","lanes":["records"]}')

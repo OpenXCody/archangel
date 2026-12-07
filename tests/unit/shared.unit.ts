@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { packPins, pinLabel, unpackPins, type PinSource } from '../../shared/pins.js';
 import { industryLabel } from '../../shared/industry.js';
 import { formatCompanyName, formatFactoryName } from '../../shared/displayName.js';
-import { milesBetween, focusArea, FOCUS_AREAS } from '../../shared/scope.js';
+import { milesBetween, focusArea, FOCUS_AREAS, mainlandOf } from '../../shared/scope.js';
 import { pageLimit, pageOffset } from '../../server/lib/paging.js';
 import { containing, likeLiteral } from '../../server/lib/like.js';
 import { int, rowsOf, text } from '../../server/lib/rows.js';
@@ -186,4 +186,13 @@ test('a legal form is taken off a company name only as a whole word, and no name
   for (const raw of ['AGCO', 'SONOCO', 'NIBCO', 'WESTVACO', 'AMOCO', 'ASARCO', 'WITCO']) {
     assert.equal(normalizeCompanyName(raw).toUpperCase(), raw, `${raw} keeps its last letters`);
   }
+});
+
+test('an industry is framed on the lower 48 when nearly all of its factories are there', () => {
+  const coasts: Array<[number, number]> = Array.from({ length: 30 }, (_, k) => [-122 + k * 1.8, 30 + (k % 10)]);
+  const hawaii: Array<[number, number]> = [[-158.09, 21.33], [-157.95, 21.35]];
+  assert.deepEqual(mainlandOf([...coasts, ...hawaii]), coasts, 'two in Hawaii among thirty do not stretch the frame');
+  assert.deepEqual(mainlandOf(hawaii), hawaii, 'with nothing in the lower 48 every point is framed');
+  const many: Array<[number, number]> = [...coasts.slice(0, 5), ...hawaii];
+  assert.deepEqual(mainlandOf(many), many, 'a real share outside the lower 48 keeps them all');
 });

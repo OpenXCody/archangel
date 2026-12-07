@@ -13,7 +13,7 @@ import { useMapStore, type PinInfo } from '../../stores/mapStore';
 import { currentTheme, type Theme } from '../../lib/theme';
 import { isNotFound } from './selection';
 import { formatCompanyName } from '@shared/displayName';
-import { focusArea } from '@shared/scope';
+import { focusArea, mainlandOf } from '@shared/scope';
 import {
   applyCameraRequest,
   areaReadsAsShape,
@@ -33,6 +33,7 @@ import {
 import {
   addAppLayers,
   EVERY_PIN,
+  FEW_PINS,
   LAYER,
   PIN_INTERACTIVE_MIN_ZOOM,
   pinInFocus,
@@ -268,6 +269,18 @@ export default function Map({ onViewChange }: MapProps) {
     return { pinIndex: index, pinPosition: position };
   }, [factoriesGeoJSON, pinLabels]);
 
+  // The pins an industry leaves (within the states chosen), or null with no industry chosen: they are framed when it
+  // is chosen, and drawn as full dots when they are few.
+  const industryPins = useMemo(() => {
+    const industry = filters.industry;
+    if (!industry || !factoriesGeoJSON) return null;
+    const needle = `|${industry}|`;
+    return factoriesGeoJSON.features
+      .filter((f) => f.properties.tags.includes(needle) || f.properties.industry === industry)
+      .filter((f) => filters.states.length === 0 || (f.properties.state && filters.states.includes(f.properties.state)))
+      .map((f) => f.geometry.coordinates as [number, number]);
+  }, [filters.industry, filters.states, factoriesGeoJSON]);
+
   const pinView = useMemo<PinView>(() => {
     const industries = subjectCareer && !subjectCareer.everywhere ? (subjectCareer.industries ?? []) : [];
     return {
@@ -277,8 +290,9 @@ export default function Map({ onViewChange }: MapProps) {
         ? (subjectCompany?.factories ?? []).map((f) => pinPosition[f.id]).filter((i): i is number => i !== undefined)
         : null,
       careerIndustries: filters.career && industries.length > 0 ? industries.map((i) => i.name) : null,
+      few: industryPins !== null && industryPins.length <= FEW_PINS,
     };
-  }, [filters.states, filters.industry, filters.company, filters.career, subjectCompany, subjectCareer, pinPosition]);
+  }, [filters.states, filters.industry, filters.company, filters.career, subjectCompany, subjectCareer, pinPosition, industryPins]);
   // The pointer handlers are bound once; they read the view from here.
   const pinViewRef = useRef<PinView>(EVERY_PIN);
   pinViewRef.current = pinView;
@@ -768,8 +782,9 @@ export default function Map({ onViewChange }: MapProps) {
     if (points.length > 0) flyTo({ kind: 'points', points });
   }, [filters.company, subjectCompany, mapLoaded, flyTo]);
 
-  // An industry just chosen is framed: its factories, wherever they are, so a rare one (Ships) is not a few faint
-  // dots across the country. Not on arrival with a camera in the link, and not over a company or a career.
+  // An industry just chosen is framed: its factories, the lower 48's alone when nearly all are there (three shipyards
+  // in Hawaii would stretch the frame across the Pacific). Not on arrival with a camera in the link, and not over a
+  // company or a career.
   const framedIndustryRef = useRef<string | null>(null);
   useEffect(() => {
     const industry = filters.industry;
@@ -777,15 +792,10 @@ export default function Map({ onViewChange }: MapProps) {
       framedIndustryRef.current = null;
       return;
     }
-    if (!factoriesGeoJSON || !mapLoaded || framedIndustryRef.current === industry || filters.company || filters.career) return;
+    if (!industryPins || !mapLoaded || framedIndustryRef.current === industry || filters.company || filters.career) return;
     framedIndustryRef.current = industry;
-    const needle = `|${industry}|`;
-    const points = factoriesGeoJSON.features
-      .filter((f) => f.properties.tags.includes(needle) || f.properties.industry === industry)
-      .filter((f) => filters.states.length === 0 || (f.properties.state && filters.states.includes(f.properties.state)))
-      .map((f) => f.geometry.coordinates as [number, number]);
-    if (points.length > 0 && points.length <= 2000) flyTo({ kind: 'points', points });
-  }, [filters.industry, filters.states, filters.company, filters.career, factoriesGeoJSON, mapLoaded, flyTo]);
+    if (industryPins.length > 0 && industryPins.length <= 2000) flyTo({ kind: 'points', points: mainlandOf(industryPins) });
+  }, [filters.industry, filters.company, filters.career, industryPins, mapLoaded, flyTo]);
 
   // The button that frames the whole view: with a company as the subject it frames that company's factories and
   // keeps the company chosen; with a career, the country, the career kept; with neither, the country, all cleared.

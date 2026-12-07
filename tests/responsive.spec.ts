@@ -4528,10 +4528,12 @@ test("an admin decides an agent's proposals and makes it a token, shown once", a
   await second.getByLabel('Why not').fill('Not what the company says.');
   await second.getByRole('button', { name: 'Turn down' }).click();
   await expect.poll(() => decided[1]).toEqual({ id: open[1].id, act: 'reject', reason: 'Not what the company says.' });
-  // What each did is said in one bar over the page, closed when read (a plain one goes by itself).
+  // What each did is said in one bar over the page, closed when read. The request is recorded before the page has
+  // its answer, so the bar is waited for first: closing it before it is there would leave it over what comes next.
+  await expect(page.locator('[data-admin-notice-message]')).toHaveText(/Turned down/);
   const close = page.getByRole('button', { name: 'Close this message' });
-  if (await close.isVisible()) await close.click({ timeout: 2000 }).catch(() => undefined);
-  await expect(close).toHaveCount(0, { timeout: 10_000 });
+  await close.click();
+  await expect(close).toHaveCount(0);
 
   // A token: a label and its lanes, shown once.
   const agent = page.locator('[data-agent]');
