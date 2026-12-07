@@ -16,11 +16,8 @@ import { ErrorNote, LoadError, PageLoading, busyButtonClass, fieldClass, textBut
 import { ApiError } from '../../lib/http';
 import { ownRoleTitle } from '@shared/versions';
 import { SkillMark } from '../account/SkillStatusButton';
-import { NOTHING, type Hit, type Selection } from '../atlas/camera';
-import { placesOf } from '../atlas/model';
 import { useAtlasModel } from '../atlas/useAtlasModel';
-import WheelStage, { type WheelStageHandle } from '../atlas/WheelStage';
-import type { Overlay } from '../atlas/wheel';
+import FlowStage, { type FlowStageHandle } from '../designer/FlowStage';
 import { SkillAdder } from '../jobs/JobSkillTags';
 import ConfirmDialog from '../layout/ConfirmDialog';
 import { EmptyState, PageContainer } from '../layout/Page';
@@ -32,12 +29,15 @@ export type RoleSubject = { career: string } | { role: string };
 
 /**
  * The role editor: a company's own take on a standard career, or a role of
- * its own that is no career of the catalogue, for the company's people. The real Atlas wheel stands on the left (above, on a
- * phone), whole, its centre ring included, with the role laid over it as a
- * career is on /atlas: its route from the centre ring out in the accent, and
- * each skill of the standard the role does not use drawn dashed. The list on
- * the right is the control, cut as a career's skills are cut on its page
- * (Fundamentals, then each field in the wheel's order). A skill is one row,
+ * its own that is no career of the catalogue, for the company's people. On
+ * the left (above, on a phone) the role is built on a stage by linking its
+ * bits (components/designer/FlowStage.tsx): its skill groups in a column, a
+ * strand of light from each skill it uses through the Atlas's wheel to its
+ * level, a skill of the standard it does not use a dotted trace, and under
+ * them groups that could be linked. A press on the stage links or lets go,
+ * as a tap in the list does. The list on the right holds the same in words,
+ * cut as a career's skills are cut on its page (Fundamentals, then each
+ * field in the wheel's order), with the tools each skill is run with. A skill is one row,
  * its mark and its name: a filled check while the role uses it, an open
  * circle while it does not. A row that is not as the standard has it carries
  * a short upright bar at its right edge, as a revised line is marked in a
@@ -216,52 +216,49 @@ function Editor({ companyId, source, factories, onReload }: { companyId: string;
   const togglePart = (key: string) => setClosed((current) => ({ ...current, [key]: !current[key] }));
   const toggleAll = () => setClosed(allOpen ? Object.fromEntries(parts.map((part) => [part.key, true])) : {});
 
-  // ---- the wheel -------------------------------------------------------------------------------------------------------
+  // ---- the stage -------------------------------------------------------------------------------------------------------
   const { taxonomy, model } = useAtlasModel();
-  const wheel = useRef<WheelStageHandle>(null);
-  // The standard and the company's own skills in use are laid over the wheel; what of the standard the role does not
-  // use is drawn dashed: the engine's own way with what is missing (`have`).
-  const overlay: Overlay | null = useMemo(() => {
-    if (!model) return null;
-    const laid = rows.filter((row) => row.skill.standard || row.on).map((row) => row.skill.id);
-    const used = rows.filter((row) => row.on).map((row) => row.skill.id);
-    return { need: placesOf(model, laid), have: new Set(placesOf(model, used)), held: null };
-  }, [model, rows]);
-  const groupOfSkill = useMemo(() => {
-    const map = new Map<number, number>();
-    model?.G.forEach((group, g) => group.skills.forEach((s) => map.set(s, g)));
-    return map;
-  }, [model]);
-  const point = (skillId: string | null) => {
-    if (!skillId || !model) return wheel.current?.point(null);
-    const s = model.skillById.get(skillId);
-    if (s === undefined) return wheel.current?.point(null);
-    const g = groupOfSkill.get(s) ?? -1;
-    wheel.current?.point({ f: g >= 0 ? model.G[g].field : -1, g, s });
+  const flow = useRef<FlowStageHandle>(null);
+  const [pointing, point] = useState<string | null>(null);
+  const linked = useMemo(() => rows.filter((row) => row.on).map((row) => row.skill.id), [rows]);
+  const standardIds = useMemo(() => (roleId ? null : draft.skills.filter((skill) => skill.standard).map((skill) => skill.id)), [draft.skills, roleId]);
+
+  // A press on the stage links skills or lets them go, as taps in the list do; the list shows where they stand.
+  const onLink = (ids: string[], on: boolean) => {
+    if (!model) return;
+    let next = latest.current;
+    const names: string[] = [];
+    for (const id of ids) {
+      const shown = next.skills.find((each) => each.id === id);
+      if (shown) {
+        if (isOn(next, shown) === on) continue;
+        next = toggleSkill(next, id);
+        names.push(shown.name);
+      } else if (on) {
+        const s = model.skillById.get(id);
+        if (s === undefined) continue;
+        const group = model.G[model.skillGroup[s]];
+        next = addSkill(next, { id, name: model.S[s].name, level: model.S[s].level as Skill['level'], group: { slug: group.slug, name: group.name } });
+        names.push(model.S[s].name);
+      }
+    }
+    if (!names.length) return;
+    const what = names.length === 1 ? `${names[0]} is` : `${names.length} skills are`;
+    change(next, `${what} ${on ? '' : 'not '}in the role.`);
+    setShowing('all');
+    const key = partOf.get(ids[0]);
+    if (key) setClosed((current) => ({ ...current, [key]: false }));
   };
 
-  // A press on the wheel opens that field on the wheel and brings its part of the list into view. It never changes the role.
-  const [selection, setSelection] = useState<Selection>(NOTHING);
   const listRef = useRef<HTMLDivElement>(null);
   const bringIntoView = (selector: string) =>
     requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
-  const onWheel = (hit: Hit) => {
-    if (!model) return;
-    setSelection(hit.core || hit.f < 0 ? { ...NOTHING, core: true } : { ...NOTHING, field: hit.f });
-    const s = hit.s >= 0 ? hit.s : hit.g >= 0 ? model.G[hit.g]?.skills.find((each) => rowById.has(model.S[each]?.id ?? '')) : undefined;
-    const id = s !== undefined ? model.S[s]?.id : undefined;
-    const key = id && partOf.get(id);
-    if (!key) return;
-    setShowing('all');
-    setClosed((current) => ({ ...current, [key]: false }));
-    bringIntoView(`[data-role-skill="${id}"]`);
-  };
 
   const add = (skill: Skill) => {
     change(addSkill(latest.current, skill), `${skill.name} is in the role.`);
     setShowing('all');
     bringIntoView(`[data-role-skill="${skill.id}"]`);
-    requestAnimationFrame(() => point(skill.id));
+    flow.current?.reveal(skill.id);
   };
 
   const backToStandard = () => {
@@ -317,35 +314,26 @@ function Editor({ companyId, source, factories, onReload }: { companyId: string;
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
-        <div className={cn(panelClass, 'relative min-w-0 overflow-hidden lg:sticky lg:top-[calc(var(--header-height)+16px)]')} data-role-wheel="">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
+        <div className={cn(panelClass, 'relative min-w-0 overflow-hidden lg:sticky lg:top-[calc(var(--header-height)+16px)]')} data-role-stage="">
           {model ? (
-            <WheelStage
-              ref={wheel}
+            <FlowStage
+              ref={flow}
               model={model}
-              selection={selection}
-              overlay={overlay}
-              onChoose={onWheel}
-              label={`${title} on the Atlas of Manufacturing. The list beside it holds the same skills in words, and is where the role is changed.`}
-              className="h-[340px] sm:h-[440px] lg:h-[min(660px,calc(100vh-var(--header-height)-48px))]"
-            >
-              {(selection.core || selection.field >= 0) && (
-                <button
-                  type="button"
-                  onClick={() => setSelection(NOTHING)}
-                  className={cn('absolute left-3 top-3 z-10 min-h-9 rounded-lg px-2.5 text-[13px] font-medium text-text-2 hover:text-text-1', focusRing)}
-                  data-role-wheel-whole
-                >
-                  Whole atlas
-                </button>
-              )}
-            </WheelStage>
+              chosen={linked}
+              standard={standardIds}
+              onLink={onLink}
+              point={pointing}
+              startKey={roleId ?? occupationId}
+              label={`${title}, built on a stage: each skill it uses is a strand of light from its group, through the Atlas wheel, to its level. A press on a group opens it; a press on a skill links it or lets it go. The list beside it holds the same skills in words.`}
+              className="h-[360px] sm:h-[460px] lg:h-[min(680px,calc(100vh-var(--header-height)-48px))]"
+            />
           ) : taxonomy.isError ? (
             <div className="p-4">
               <LoadError error={taxonomy.error} onRetry={() => void taxonomy.refetch()} retrying={taxonomy.isFetching} />
             </div>
           ) : (
-            <div className="h-[340px] sm:h-[440px] lg:h-[660px]" aria-busy="true" />
+            <div className="h-[360px] sm:h-[460px] lg:h-[680px]" aria-busy="true" />
           )}
         </div>
 

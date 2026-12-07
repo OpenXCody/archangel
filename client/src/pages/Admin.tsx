@@ -19,6 +19,7 @@ import InvitesTab from '../components/admin/InvitesTab';
 import PeopleTab from '../components/admin/PeopleTab';
 import RecordsPage from '../components/admin/RecordsPage';
 import ReviewPage from '../components/admin/ReviewPage';
+import ProposalsPage from '../components/admin/ProposalsPage';
 import NotFound from './NotFound';
 
 /**
@@ -143,6 +144,7 @@ function AdminTools({ me }: { me: AccountUser }) {
       {page?.slug === 'add' && <AddPage />}
       {page?.slug === 'records' && <RecordsPage />}
       {page?.slug === 'review' && <ReviewPage />}
+      {page?.slug === 'proposals' && <ProposalsPage />}
       {page?.slug === 'people' && <PeopleTab me={me} />}
       {page?.slug === 'access' && <AccessTab />}
       {page?.slug === 'invites' && <InvitesTab />}

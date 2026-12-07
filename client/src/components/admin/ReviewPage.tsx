@@ -6,6 +6,7 @@ import { rowClass, rowHoverClass } from '../account/parts';
 import MatchReview from './MatchReview';
 import Panel from './Panel';
 import PathsList from './PathsList';
+import PathReview from './PathReview';
 import { PairsView, pairsPath, usePairsWaiting } from './PlantPairs';
 import { PLACES_PATH, PlacesView, usePlacesWaiting } from './Postings';
 
@@ -50,6 +51,14 @@ export default function ReviewPage() {
   if (searchParams.get('postings') === 'places') return <PlacesView />;
   const list = searchParams.get('list');
   if (list === 'paths') {
+    const career = searchParams.get('career');
+    if (career)
+      return (
+        <>
+          {back}
+          <PathReview careerId={career} />
+        </>
+      );
     return (
       <>
         {back}

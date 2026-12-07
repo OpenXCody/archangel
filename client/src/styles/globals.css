@@ -1132,6 +1132,28 @@ input {
 [data-core='hand-tools'] { --core-hue: var(--core-hand-tools); }
 [data-core='design-documentation'] { --core-hue: var(--core-design-documentation); }
 
+/*
+ * The flow stage (components/designer/): a career built by linking its bits, drawn on two canvases that fill it.
+ * A press on it is the person's, so it takes no scrolling gesture and no selection.
+ */
+.designer-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.designer-stage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+
 /* A working view like the map, never a scrolling document: the list scrolls inside itself. */
 :root:has([data-atlas-page]) body {
   overflow: hidden;

@@ -2003,7 +2003,7 @@ test('Admin Tools: an index of pages, a company added by its address, one notice
   // The index: each page a row with what it is for, and a count where something waits.
   await page.goto('/admin', { waitUntil: 'domcontentloaded' });
   const index = page.locator('[data-admin-index]');
-  await expect(index.locator('[data-admin-page]')).toHaveCount(7);
+  await expect(index.locator('[data-admin-page]')).toHaveCount(8);
   await expect(index.locator('[data-admin-page="review"]')).toContainText('13 waiting');
   await expect(index.locator('[data-admin-page="access"]')).toContainText('2 waiting');
   await expect(index.locator('[data-admin-page="add"]')).not.toContainText('waiting');
@@ -2722,7 +2722,7 @@ test('Your company: one company at a time, its jobs, roles and factories in the 
   expect(errors, 'nothing was thrown and nothing written to the console as an error').toEqual([]);
 });
 
-test("an employer edits a role with a thumb: the wheel beside it, a tap takes a skill in or out, a chip says a tool, each saved as it is made", async ({ page, request }) => {
+test("an employer edits a role with a thumb: the stage beside it, a tap there or in the list takes a skill in or out, a chip says a tool, each saved as it is made", async ({ page, request }) => {
   // Nothing is written: the person, their company and the saves are stood in for here, over the sample's own version.
   const version = await sampleVersion(request);
   expect(version, "the sample has a made-up company's version of a career").toBeTruthy();
@@ -2812,10 +2812,11 @@ test("an employer edits a role with a thumb: the wheel beside it, a tap takes a 
   const editor = page.locator('[data-version-editor]');
   const every = [...version!.skills, ...version!.leftOut];
   await expect(editor.locator('[data-edit-skill]')).toHaveCount(every.length);
-  // The real wheel beside it, the role laid over it; the list cut by the parts of the Atlas, one column of rows, each a
-  // mark and a name: no word on a row says what a tap does.
-  await expect(page.locator('[data-role-wheel] canvas')).toBeVisible();
-  expect(await page.locator('[data-role-wheel] [data-wheel-laid]').getAttribute('data-wheel-laid').then(Number)).toBeGreaterThan(0);
+  // The stage beside it, the role built on it by linking its bits; the list cut by the parts of the Atlas, one column
+  // of rows, each a mark and a name: no word on a row says what a tap does.
+  const stage = page.locator('[data-role-stage] [data-flow-stage]');
+  await expect(stage.locator('canvas').first()).toBeVisible();
+  await expect(stage).toHaveAttribute('data-flow-linked', String(version!.skills.length));
   expect(await editor.locator('[data-role-part]').count()).toBeGreaterThan(0);
   await expect(editor).not.toContainText(/leave out|left out|put back|not added|taken off/i);
   expect(await editor.locator('[data-edit-skill]').evaluateAll((items) => new Set(items.map((item) => Math.round(item.getBoundingClientRect().left))).size), 'the rows are one column').toBe(1);
@@ -2841,6 +2842,35 @@ test("an employer edits a role with a thumb: the wheel beside it, a tap takes a 
   await box.click();
   await expect(box).toHaveAttribute('aria-checked', 'true');
   await expect.poll(() => saves.at(-1)?.leftOut?.includes(kept.id), { message: 'and so was the tap that put it back' }).toBe(false);
+
+  // The stage is the same control as the list: a group offered under the role's own opens on a press on its name, a
+  // press on one of its skills links it, and that is saved as a tap in the list is.
+  type Drawn = { rows: { g: number; s: number; x: number; y: number; tray: boolean }[] };
+  const where = () => page.evaluate(() => (window as unknown as { __designer: { stage: { where: () => Drawn } } }).__designer.stage.where());
+  await stage.scrollIntoViewIfNeeded();
+  const frame = (await stage.boundingBox())!;
+  const offered = (await where()).rows.find((each) => each.tray && each.s < 0 && each.y < frame.height - 8);
+  expect(offered, 'the stage offers a group to link').toBeTruthy();
+  await page.mouse.click(frame.x + offered!.x - 40, frame.y + offered!.y);
+  await expect.poll(async () => (await where()).rows.some((each) => each.g === offered!.g && each.s >= 0), { message: 'the group opened on the stage' }).toBe(true);
+  // The column moves as it opens: its skills are pressed where they come to rest.
+  let still = '';
+  await expect.poll(async () => {
+    const now = JSON.stringify((await where()).rows.map((each) => [each.s, Math.round(each.y)]));
+    const rested = now === still;
+    still = now;
+    return rested;
+  }, { message: 'the column came to rest', intervals: [150] }).toBe(true);
+  const bit = (await where()).rows.find((each) => each.g === offered!.g && each.s >= 0 && each.y < frame.height - 4)!;
+  const bitId = await page.evaluate((s) => (window as unknown as { __designer: { model: { S: { id: string }[] } } }).__designer.model.S[s].id, bit.s);
+  await page.mouse.click(frame.x + bit.x, frame.y + bit.y);
+  await expect.poll(() => saves.at(-1)?.added?.includes(bitId), { message: 'a skill linked on the stage was saved' }).toBe(true);
+  await expect(stage).toHaveAttribute('data-flow-linked', String(version!.skills.length + 1));
+  await expect(editor.locator(`[data-edit-skill="${bitId}"] [role="checkbox"]`)).toHaveAttribute('aria-checked', 'true');
+  // The list lets it go again.
+  await editor.locator(`[data-edit-skill="${bitId}"] [role="checkbox"]`).click();
+  await expect.poll(() => saves.at(-1)?.added?.includes(bitId), { message: 'and let go from the list' }).toBe(false);
+  await expect(stage).toHaveAttribute('data-flow-linked', String(version!.skills.length));
 
   // Under a skill that has tools: its tools as chips to tap.
   const withTools = version!.skills.find((skill) => skill.tools.length > 0);
@@ -2952,7 +2982,7 @@ test("a company's own role: named in Roles, its skills chosen as a career's are,
   // Every skill on it is the company's own: there is no standard to differ from, so no row carries the margin's bar.
   await expect(editor.locator('[data-role-mark]')).toHaveCount(0);
   await expect(editor).not.toContainText(/standard|leave out|left out|put back/i);
-  await expect(page.locator('[data-role-wheel] canvas')).toBeVisible();
+  await expect(page.locator('[data-role-stage] [data-flow-stage]')).toHaveAttribute('data-flow-linked', '2');
   await assertHealthyLayout(page, '/employer?role=');
 
   // A tap takes a skill off, saved as the whole list.
@@ -4366,4 +4396,148 @@ test('a new industry is said in place of a company\'s tags: on its page, its row
   await expect(section).toHaveCount(0);
   await expect(page.getByText('New industries', { exact: true })).toHaveCount(0);
   await assertHealthyLayout(page, '/industries with no new industry');
+});
+
+test('an admin reviews draft career paths in turn: approve, skip, back, each by a key', async ({ page, request }) => {
+  // Nothing is written: the account, the drafts and each approval are stood in for here; the careers are real.
+  const res = await request.get(`${API}/occupations?limit=3`);
+  const careers = ((await res.json()) as { data: { id: string; title: string; skillCount?: number }[] }).data.slice(0, 3);
+  expect(careers.length, 'the API returned careers to review').toBe(3);
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        user: { id: '00000000-0000-4000-8000-000000000001', email: 'admin@device.test', name: 'Device Admin', isAdmin: true, homeZip: null, about: null, emailNotices: true, purpose: 'work' },
+        memberships: [],
+        isEmployer: false,
+      },
+    })
+  );
+  await page.route('**/api/me/news', (route) => route.fulfill({ json: { applications: false, applicants: false, access: false } }));
+  const approvals: { id: string; status: string }[] = [];
+  await page.route('**/api/admin/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/overview')) return route.fulfill({ json: { users: 1, pendingMemberships: 0, openJobs: 0, applications: 0, draftPaths: 3 } });
+    if (path.endsWith('/paths')) return route.fulfill({ json: { paths: careers.map((career) => ({ id: career.id, title: career.title, skillCount: 10 })) } });
+    return route.fulfill({ json: { users: [], total: 0, memberships: [], requests: [], paths: [], records: [], entries: [], hasMore: false, pairs: [], places: [], matches: [] } });
+  });
+  await page.route('**/api/occupations/*/path', (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback();
+    const id = new URL(route.request().url()).pathname.split('/').at(-2) ?? '';
+    const body = route.request().postDataJSON() as { status: string };
+    approvals.push({ id, status: body.status });
+    return route.fulfill({ json: { occupationId: id, skills: 0 } });
+  });
+
+  await page.goto('/admin/review?list=paths', { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-review-start]').click();
+  const review = page.locator('[data-path-review]');
+  await expect(review.locator('[data-review-title]')).toHaveText(careers[0].title);
+  await expect(review.locator('[data-review-place]')).toContainText('1 of 3');
+  // Its skills under their levels; the way on above them.
+  await expect(review.locator('[data-review-approve]')).toBeVisible();
+  await assertHealthyLayout(page, '/admin/review?list=paths&career=');
+
+  // A approves and moves on; the place counts what is left.
+  await page.keyboard.press('a');
+  await expect(review.locator('[data-review-title]')).toHaveText(careers[1].title);
+  expect(approvals).toEqual([{ id: careers[0].id, status: 'approved' }]);
+  await expect(review.locator('[data-review-place]')).toContainText('1 of 2');
+  // J skips, K goes back past nothing approved.
+  await page.keyboard.press('j');
+  await expect(review.locator('[data-review-title]')).toHaveText(careers[2].title);
+  await page.keyboard.press('k');
+  await expect(review.locator('[data-review-title]')).toHaveText(careers[1].title);
+  await expect(review.locator('[data-review-back]')).toHaveCount(0);
+  // Undo returns the one approved to draft.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => approvals.at(-1)).toEqual({ id: careers[0].id, status: 'draft' });
+  // E corrects it: the career's editor, at its path.
+  await page.keyboard.press('e');
+  await expect(page).toHaveURL(new RegExp(`/admin/records\\?kind=career&id=${careers[1].id}`));
+});
+
+test("an admin decides an agent's proposals and makes it a token, shown once", async ({ page }) => {
+  // Nothing is written: the account, the proposals, the agent and each decision are stood in for here.
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        user: { id: '00000000-0000-4000-8000-000000000001', email: 'admin@device.test', name: 'Device Admin', isAdmin: true, homeZip: null, about: null, emailNotices: true, purpose: 'work' },
+        memberships: [],
+        isEmployer: false,
+      },
+    })
+  );
+  await page.route('**/api/me/news', (route) => route.fulfill({ json: { applications: false, applicants: false, access: false } }));
+  const proposal = (id: string, why: string) => ({
+    id,
+    lane: 'records',
+    kind: 'record_update',
+    targetKind: 'company',
+    targetId: '00000000-0000-4000-8000-0000000000c1',
+    change: { description: 'Makes trusses and wall panels.' },
+    before: { description: 'Makes houses.' },
+    why,
+    evidence: ['https://example.com/about'],
+    status: 'open',
+    createdAt: new Date().toISOString(),
+    decidedAt: null,
+    reason: null,
+    author: 'Claude',
+    reviewer: null,
+  });
+  const open = [proposal('00000000-0000-4000-8000-0000000000a1', 'The company page says so.'), proposal('00000000-0000-4000-8000-0000000000a2', 'Its careers page says so.')];
+  const decided: { id: string; act: string; reason?: string }[] = [];
+  let token: { label: string; lanes: string[] } | null = null;
+  await page.route('**/api/admin/**', (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
+    const method = route.request().method();
+    if (path.endsWith('/overview')) return route.fulfill({ json: { users: 1, pendingMemberships: 0, openJobs: 0, applications: 0, draftPaths: 0 } });
+    if (path.endsWith('/admin/proposals') && method === 'GET') return route.fulfill({ json: { proposals: url.searchParams.get('status') === 'open' ? open.filter((row) => !decided.some((d) => d.id === row.id)) : [], total: 0, hasMore: false } });
+    const act = path.match(/\/admin\/proposals\/([^/]+)\/(approve|reject)$/);
+    if (act) {
+      decided.push({ id: act[1], act: act[2], reason: (route.request().postDataJSON() as { reason?: string } | null)?.reason });
+      return route.fulfill({ json: { status: act[2] === 'approve' ? 'approved' : 'rejected' } });
+    }
+    if (path.endsWith('/admin/agents') && method === 'GET') return route.fulfill({ json: { agents: [{ id: '00000000-0000-4000-8000-0000000000b1', name: 'Claude', createdAt: new Date().toISOString(), tokens: [] }] } });
+    if (path.endsWith('/tokens') && method === 'POST') {
+      token = route.request().postDataJSON() as { label: string; lanes: string[] };
+      return route.fulfill({ status: 201, json: { token: 'agt_device_check_token', id: '00000000-0000-4000-8000-0000000000d1' } });
+    }
+    return route.fulfill({ json: { users: [], total: 0, memberships: [], requests: [], paths: [], records: [], entries: [], hasMore: false } });
+  });
+
+  await page.goto('/admin/proposals', { waitUntil: 'domcontentloaded' });
+  const list = page.locator('[data-proposal-list]');
+  await expect(list.locator('[data-proposal]')).toHaveCount(2);
+  // Each says why, and what it would change from what.
+  const first = list.locator(`[data-proposal="${open[0].id}"]`);
+  await expect(first.locator('[data-proposal-why]')).toHaveText(open[0].why);
+  await expect(first.locator('[data-proposal-change]')).toContainText('Makes houses.');
+  await expect(first.locator('[data-proposal-change]')).toContainText('Makes trusses and wall panels.');
+  await assertHealthyLayout(page, '/admin/proposals');
+
+  await first.locator('[data-proposal-approve]').click();
+  await expect.poll(() => decided[0]).toEqual({ id: open[0].id, act: 'approve', reason: undefined });
+  await expect(list.locator('[data-proposal]')).toHaveCount(1);
+  // Turning one down asks why.
+  const second = list.locator(`[data-proposal="${open[1].id}"]`);
+  await second.locator('[data-proposal-reject]').click();
+  await second.getByLabel('Why not').fill('Not what the company says.');
+  await second.getByRole('button', { name: 'Turn down' }).click();
+  await expect.poll(() => decided[1]).toEqual({ id: open[1].id, act: 'reject', reason: 'Not what the company says.' });
+  // What each did is said in one bar over the page, closed when read (a plain one goes by itself).
+  const close = page.getByRole('button', { name: 'Close this message' });
+  if (await close.isVisible()) await close.click({ timeout: 2000 }).catch(() => undefined);
+  await expect(close).toHaveCount(0, { timeout: 10_000 });
+
+  // A token: a label and its lanes, shown once.
+  const agent = page.locator('[data-agent]');
+  await agent.locator('[data-make-token]').click();
+  await agent.locator('[data-token-form] input').first().fill('Claude, cloud sessions');
+  await agent.locator('[data-lane="factories"]').click();
+  await agent.locator('[data-token-form] button[type="submit"]').click();
+  await expect(agent.locator('[data-token-made] input')).toHaveValue('agt_device_check_token');
+  expect(token).toEqual({ label: 'Claude, cloud sessions', lanes: ['records', 'careers', 'factories'], days: 90 });
+  await assertHealthyLayout(page, '/admin/proposals:token');
 });
