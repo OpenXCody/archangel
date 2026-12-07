@@ -31,6 +31,8 @@ export const accountKeys = {
   suggestedSkills: ['me', 'suggested-skills'] as const,
   goals: ['me', 'goals'] as const,
   applications: ['me', 'applications'] as const,
+  /** The roles a person has held, on their Skill Profile. */
+  experiences: ['me', 'experiences'] as const,
 
   jobs: ['jobs'] as const,
   jobLists: ['jobs', 'list'] as const,

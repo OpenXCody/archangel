@@ -31,7 +31,7 @@ import { useViewer } from '../../lib/viewer';
  */
 export function accountPageTitle(pathname: string, isAdmin: boolean): string | null {
   if (pathname === '/sign-in') return 'Sign in';
-  if (pathname === '/me') return 'Profile';
+  if (pathname === '/me') return 'Skill Profile';
   if (pathname === '/employer') return 'Your company';
   if (pathname === '/settings') return 'Settings';
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return isAdmin ? 'Admin Tools' : null;
@@ -176,7 +176,7 @@ export default function AccountMenu() {
           <DropdownMenuItem asChild className={pageItemClass(news?.applications)}>
             <Link to="/me" data-has-news={news?.applications || undefined}>
               <UserRound className={pageIconClass(news?.applications)} />
-              Profile
+              Skill Profile
             </Link>
           </DropdownMenuItem>
         )}

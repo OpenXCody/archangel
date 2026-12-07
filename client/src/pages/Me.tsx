@@ -22,6 +22,9 @@ import { accountKeys } from '../lib/queryKeys';
 import ApplicationsSection from '../components/me/ApplicationsSection';
 import GoalsSection from '../components/me/GoalsSection';
 import SkillsSection from '../components/me/SkillsSection';
+import BackgroundSection from '../components/me/BackgroundSection';
+import ProfileAtlas from '../components/me/ProfileAtlas';
+import { useMyExperiences } from '../lib/experience';
 import { linkClass } from '../components/me/parts';
 
 export default function Me() {
@@ -50,10 +53,11 @@ function MyPage({ account }: { account: SignedInAccount }) {
   const goals = useMyGoals();
   const skills = useMySkills();
   const applications = useMyApplications();
+  const roles = useMyExperiences();
 
-  // Until all three have answered there is no telling which page to draw.
-  const loading = goals.isPending || skills.isPending || applications.isPending;
-  const firstRun = goals.data?.length === 0 && skills.data?.length === 0 && applications.data?.length === 0;
+  // Until all four have answered there is no telling which page to draw.
+  const loading = goals.isPending || skills.isPending || applications.isPending || roles.isPending;
+  const firstRun = goals.data?.length === 0 && skills.data?.length === 0 && applications.data?.length === 0 && roles.data?.length === 0;
 
   // A goal chosen from the starting state replaces it with the full page: put
   // the focus on what took its place, not back at the top.
@@ -69,19 +73,25 @@ function MyPage({ account }: { account: SignedInAccount }) {
   return (
     <PageContainer size="narrow">
       {/* The page is called Profile wherever it is pointed to; here it carries the person's name under that word. */}
-      <PageHeader eyebrow="Profile" title={user.name} description="Goals, skills and applications." />
+      <PageHeader eyebrow="Skill Profile" title={user.name} />
       {loading ? (
         <div className="mb-8">
           <RowsSkeleton rows={3} />
         </div>
       ) : firstRun ? (
-        <Starter onStart={() => (startedHere.current = true)} />
+        <>
+          <BackgroundSection />
+          <Starter onStart={() => (startedHere.current = true)} />
+        </>
       ) : (
         <>
+          {/* The person at a glance, then their background as a résumé lists it, then what they can do. */}
+          <ProfileAtlas skills={skills.data ?? []} roles={roles.data ?? []} />
+          <BackgroundSection />
+          <SkillsSection />
           {/* Only when there is one to follow (or the list could not be read). */}
           {(applications.isError || (applications.data?.length ?? 0) > 0) && <ApplicationsSection email={user.email} />}
           <GoalsSection />
-          <SkillsSection />
         </>
       )}
     </PageContainer>

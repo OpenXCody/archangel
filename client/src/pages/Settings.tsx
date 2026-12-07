@@ -659,7 +659,7 @@ function PurposeSection({ user }: { user: AccountUser }) {
         <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 px-1" data-purpose-changed>
           <Done>Saved</Done>
           <Link to={user.purpose === 'hire' ? '/employer' : '/me'} className={textButtonClass}>
-            {user.purpose === 'hire' ? 'Your company' : 'Profile'}
+            {user.purpose === 'hire' ? 'Your company' : 'Skill Profile'}
           </Link>
         </p>
       )}

@@ -1111,6 +1111,59 @@ export const userSkillTools = pgTable(
   })
 );
 
+/**
+ * A person's background (migration 0126): the roles they have held, each what they were
+ * called, the career it is where there is one, the employer (a company we list, or its name
+ * as written), the factory, the years, and the skills and tools it took (server/lib/experience.ts).
+ */
+export const userExperiences = pgTable(
+  'user_experiences',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    occupationId: uuid('occupation_id').references(() => occupations.id, { onDelete: 'set null' }),
+    companyId: uuid('company_id').references(() => companies.id, { onDelete: 'set null' }),
+    employer: text('employer'),
+    factoryId: uuid('factory_id').references(() => factories.id, { onDelete: 'set null' }),
+    startedYear: integer('started_year'),
+    endedYear: integer('ended_year'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    userIdx: index('user_experiences_user_idx').on(table.userId),
+  })
+);
+
+export const userExperienceSkills = pgTable(
+  'user_experience_skills',
+  {
+    experienceId: uuid('experience_id')
+      .notNull()
+      .references(() => userExperiences.id, { onDelete: 'cascade' }),
+    skillId: uuid('skill_id')
+      .notNull()
+      .references(() => skills.id, { onDelete: 'cascade' }),
+  },
+  (table) => ({ pk: primaryKey({ columns: [table.experienceId, table.skillId] }) })
+);
+
+export const userExperienceTools = pgTable(
+  'user_experience_tools',
+  {
+    experienceId: uuid('experience_id')
+      .notNull()
+      .references(() => userExperiences.id, { onDelete: 'cascade' }),
+    toolId: uuid('tool_id')
+      .notNull()
+      .references(() => tools.id, { onDelete: 'cascade' }),
+  },
+  (table) => ({ pk: primaryKey({ columns: [table.experienceId, table.toolId] }) })
+);
+
 export const userGoals = pgTable(
   'user_goals',
   {
