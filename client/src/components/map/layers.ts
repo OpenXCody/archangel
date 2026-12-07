@@ -479,9 +479,17 @@ export interface PinView {
    * and the rest step back. null: no career, or one found in every industry.
    */
   careerIndustries: string[] | null;
+  /**
+   * The filters leave few pins (`FEW_PINS` or under: Ships, Space): they are drawn as a company's factories are,
+   * full dots at any zoom with no glow, or the country would show a few faint specks.
+   */
+  few: boolean;
 }
 
-export const EVERY_PIN: PinView = { states: [], industry: null, companyPlants: null, careerIndustries: null };
+/** Up to this many pins left by the filters are drawn as full dots. */
+export const FEW_PINS = 1000;
+
+export const EVERY_PIN: PinView = { states: [], industry: null, companyPlants: null, careerIndustries: null, few: false };
 
 /** True when a pin with these properties is one the view holds up, not one it has stepped back. */
 export function pinInFocus(view: PinView, industry: string | null): boolean {
@@ -509,27 +517,28 @@ export function setPinView(map: MapLibreMap, view: PinView): void {
   if (map.getLayer(LAYER.density)) map.setFilter(LAYER.density, only);
 
   // How they are drawn.
-  const company = view.companyPlants !== null;
+  // A company's factories, or the few an industry leaves, are drawn as full dots.
+  const fullDots = view.companyPlants !== null || (view.few && !view.careerIndustries);
   const focus: ExpressionSpecification | undefined =
-    !company && view.careerIndustries
+    !fullDots && view.careerIndustries
       ? view.careerIndustries.length > 0
         ? ['in', ['get', 'industry'], ['literal', view.careerIndustries]]
         : ['==', ['get', 'i'], -1]
       : undefined;
 
-  // While one company is the subject its few factories are the whole picture:
+  // While one company is the subject, or an industry leaves few factories, they are the whole picture:
   // full dots at any zoom, and no density glow, which says nothing about a
   // handful of points. A career's factories are thousands: they are drawn as
   // they always are and keep the glow, now weighted to them alone, while
   // every other pin steps back.
   const stepsBack: ExpressionSpecification | number = focus ? ['case', focus, 1, 0.25] : 1;
-  map.setPaintProperty(LAYER.pins, 'circle-radius', company ? subjectRadius() : pinRadius(focus));
-  map.setPaintProperty(LAYER.pins, 'circle-opacity', company ? (LOOKS.pinOpacity ?? 1) : pinOpacity(focus));
-  map.setPaintProperty(LAYER.pins, 'circle-stroke-width', pinEdgeWidth(company));
+  map.setPaintProperty(LAYER.pins, 'circle-radius', fullDots ? subjectRadius() : pinRadius(focus));
+  map.setPaintProperty(LAYER.pins, 'circle-opacity', fullDots ? (LOOKS.pinOpacity ?? 1) : pinOpacity(focus));
+  map.setPaintProperty(LAYER.pins, 'circle-stroke-width', pinEdgeWidth(fullDots));
   // A receded pin's edge recedes with it, or it would read as a ring.
   map.setPaintProperty(LAYER.pins, 'circle-stroke-opacity', stepsBack);
   if (map.getLayer(LAYER.density)) {
-    map.setLayoutProperty(LAYER.density, 'visibility', company ? 'none' : 'visible');
+    map.setLayoutProperty(LAYER.density, 'visibility', fullDots ? 'none' : 'visible');
     map.setPaintProperty(LAYER.density, 'heatmap-weight', focus ? ['case', focus, DENSITY_WEIGHT, 0] : DENSITY_WEIGHT);
   }
 }
