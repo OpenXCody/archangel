@@ -2,6 +2,7 @@ import { and, desc, eq, gt, sql, type SQL } from 'drizzle-orm';
 import { db, proposals, users } from '../db/index.js';
 import { recordAudit, type Actor, type Executor, type Transaction } from './audit.js';
 import { addCompany } from './companyAdd.js';
+import { addFactory } from './factoryAdd.js';
 import { addCareer, addSkill } from './recordAdd.js';
 import { mergeRecords } from './recordMerge.js';
 import { RecordRefusal, NOT_FOUND, changeRecord, isRecordKind, readRecord, type RecordKind } from './records.js';
@@ -64,7 +65,7 @@ export const LANE_OF: Record<ProposalKind, Lane> = {
 };
 
 /** The kinds that are kept and listed, and applied by a person's hand for now: there is no admin write for them here. */
-export const BY_HAND: readonly ProposalKind[] = ['factory_add', 'board_line', 'other'];
+export const BY_HAND: readonly ProposalKind[] = ['board_line', 'other'];
 
 export const STATUSES = ['open', 'approved', 'rejected', 'stale', 'withdrawn'] as const;
 export type ProposalStatus = (typeof STATUSES)[number];
@@ -125,7 +126,7 @@ function fieldOf(view: NonNullable<Awaited<ReturnType<typeof readRecord>>>, key:
  * MISSING when the record is gone.
  */
 async function snapshot(executor: Executor, kind: ProposalKind, targetKind: string | null, targetId: string | null, change: Body): Promise<unknown> {
-  if (kind === 'record_add' || BY_HAND.includes(kind)) return null;
+  if (kind === 'record_add' || kind === 'factory_add' || BY_HAND.includes(kind)) return null;
   if (!isRecordKind(targetKind) || !targetId) return MISSING;
   if (kind === 'path_change') return (await pathSnapshot(executor, targetId)) ?? MISSING;
   const view = await readRecord(targetKind, targetId, executor);
@@ -199,6 +200,15 @@ export function readProposal(given: unknown): ProposalInput {
     case 'record_add':
       if (!targetKind || !['company', 'career', 'skill'].includes(targetKind)) bad('A record added is a company, a career or a skill (a factory is factory_add).', 'targetKind');
       if (targetId) bad('A record added has no id yet.', 'targetId');
+      break;
+    case 'factory_add':
+      // A factory of a company we list, as the admin's own add takes it (lib/factoryAdd.ts); a new company with its
+      // first factory is a record_add of the company.
+      if (targetKind && targetKind !== 'factory') bad('A factory added is a factory.', 'targetKind');
+      if (targetId) bad('A factory added has no id yet.', 'targetId');
+      if (!isUuid(change.companyId) || typeof change.name !== 'string' || typeof change.state !== 'string' || change.latitude === undefined || change.longitude === undefined) {
+        bad('A factory added is { companyId, name, state, latitude, longitude, city?, address?, zip?, workforceSize?, products?, openedYear?, status? }.', 'change');
+      }
       break;
     default:
       // Kept and applied by hand: the change is whatever that person needs to read.
@@ -320,6 +330,8 @@ async function apply(tx: Transaction, row: Row, actor: Actor): Promise<unknown> 
         return { ...company, factory };
       }
       return targetKind === 'career' ? addCareer(change, actor, tx) : addSkill(change, actor, tx);
+    case 'factory_add':
+      return addFactory(change, actor, tx);
     default:
       throw new RecordRefusal(400, 'This kind of proposal is applied by hand for now.');
   }

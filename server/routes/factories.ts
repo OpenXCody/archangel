@@ -1,19 +1,17 @@
 import { Router, Request, Response } from 'express';
 import { and, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { db, factories, companies, factoryOccupations, occupations, jobs } from '../db/index.js';
-import { notAnEmployerHere } from '../lib/military.js';
 import { uuidParam, uuidQuery } from '../middleware/validateUuid.js';
 import { factoryInScope } from '../lib/scope.js';
 import { OPEN_JOBS_SHOWN, countOpenJobs, jobIsOpen, listOpenJobs } from '../lib/openJobs.js';
 import { packPins, type PinLabels, type PinPoints } from '../../shared/pins.js';
 import { pageLimit, pageOffset } from '../lib/paging.js';
-import { answerDuplicate, answerWriteError, coordinate, count, isUuid, optionalText, requiredText, stateCode } from '../lib/writes.js';
-import { answerRefusal, changeRecord, recordAdded, removeRecord } from '../lib/records.js';
+import { addFactory } from '../lib/factoryAdd.js';
+import { answerRefusal, changeRecord, removeRecord } from '../lib/records.js';
 import { rowsOf } from '../lib/rows.js';
 import { sourcesOf } from '../lib/sources.js';
 import { ownCareers } from '../lib/careers.js';
 import { factoryUnderTag, filterTag } from '../lib/tags.js';
-import { adminSetFacts } from '../lib/provenance.js';
 import { refuseDeleteWithJobs } from '../lib/writes.js';
 import { containing } from '../lib/like.js';
 import { handle } from '../lib/auth.js';
@@ -395,84 +393,15 @@ router.get('/:id', handle(async (req: Request, res: Response) => {
   });
 }));
 
-const FACTORY_NEEDS =
-  'A factory needs a company, a name, a state, a latitude from -90 to 90 and a longitude from -180 to 180.';
-
-// POST /api/factories - Create factory
+// POST /api/factories - Add a factory to a company we list (lib/factoryAdd.ts, which an approved factory_add
+// proposal runs too): company, name, state, latitude and longitude; city, address, ZIP and people where given, and
+// the depth facts (products, openedYear, status, workforceYear, workforceSource, workforceNote). 409 with
+// `existing` for a factory of that name the company has in that state.
 router.post('/', async (req: Request, res: Response) => {
   try {
-    const { companyId, name, specialization, description, latitude, longitude, workforceSize, openPositions } = req.body;
-
-    const cleanName = requiredText(name, 300);
-    const lat = coordinate(latitude, 'latitude');
-    const lng = coordinate(longitude, 'longitude');
-    const state = stateCode(req.body?.state);
-    const city = optionalText(req.body?.city, 120);
-    const address = optionalText(req.body?.address, 300);
-    const zip = optionalText(req.body?.zip, 10);
-    const workforce = count(workforceSize);
-    const openings = count(openPositions);
-    if (!isUuid(companyId) || !cleanName || !state || lat === null || lng === null) {
-      res.status(400).json({ error: FACTORY_NEEDS });
-      return;
-    }
-    if (city === false || address === false) {
-      res.status(400).json({ error: 'A city is text of up to 120 characters and an address of up to 300.' });
-      return;
-    }
-    if (zip === false || (zip && !/^\d{5}(-\d{4})?$/.test(zip))) {
-      res.status(400).json({ error: 'A ZIP code is five digits.', field: 'zip' });
-      return;
-    }
-    if (workforce === false || openings === false) {
-      res.status(400).json({ error: 'People and open positions are whole numbers from 0 up.' });
-      return;
-    }
-
-    // A military service has no plants: the map is where work is done, and a plant is a manufacturer's.
-    const [runBy] = await db.select({ name: companies.name, service: companies.service }).from(companies).where(eq(companies.id, companyId)).limit(1);
-    if (runBy?.service) {
-      res.status(400).json({ error: notAnEmployerHere(runBy.name), field: 'company' });
-      return;
-    }
-
-    // One company does not have two plants of the same name in one state.
-    const [existing] = await db
-      .select({ id: factories.id, name: factories.name })
-      .from(factories)
-      .where(and(eq(factories.companyId, companyId), eq(factories.state, state), sql`lower(${factories.name}) = lower(${cleanName})`))
-      .limit(1);
-    if (existing) {
-      answerDuplicate(res, 'factory', existing, 'That company already has a factory with that name in that state.');
-      return;
-    }
-
-    const result = await db.insert(factories).values({
-      companyId,
-      name: cleanName,
-      specialization,
-      description,
-      latitude: lat,
-      longitude: lng,
-      address,
-      city,
-      zipCode: zip,
-      state,
-      workforceSize: workforce,
-      openPositions: openings,
-    }).returning();
-
-    await recordAdded('factory', result[0], req.user!);
-    // What an admin typed is the admin's: no source replaces it (server/lib/provenance.ts).
-    await adminSetFacts(
-      db,
-      result[0].id,
-      ['coordinates' as const, ...(city ? ['city' as const] : []), ...(address ? ['address' as const] : []), ...(zip ? ['zip' as const] : []), ...(workforce !== null && workforce !== undefined ? ['headcount' as const] : [])],
-      req.user!.id
-    );
-    res.status(201).json(result[0]);
+    res.status(201).json(await addFactory(req.body ?? {}, req.user!));
   } catch (error) {
-    answerWriteError(res, error, 'factory');
+    answerRefusal(res, error, 'factory');
   }
 });
 

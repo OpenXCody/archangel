@@ -99,7 +99,7 @@ test('every kind of proposal is in one lane, and the database knows them all', (
     assert.match(migration, new RegExp(`'${kind}'`));
   }
   for (const lane of LANES) assert.match(migration, new RegExp(`'${lane}'`));
-  assert.deepEqual([...BY_HAND], ['factory_add', 'board_line', 'other']);
+  assert.deepEqual([...BY_HAND], ['board_line', 'other']);
   assert.ok((MIGRATIONS as string[]).includes('0101_agents.sql'));
   assert.ok((MIGRATIONS as string[]).indexOf('0101_agents.sql') > (MIGRATIONS as string[]).indexOf('0094_career_paths_4.sql'));
 });
