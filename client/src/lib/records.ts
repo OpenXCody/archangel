@@ -292,7 +292,7 @@ export const AUDIT_KINDS: { kind: string; label: string }[] = [
 
 const HISTORY_PAGE = 30;
 
-const recordsApi = {
+export const recordsApi = {
   search: (kind: RecordKind, q: string, noServices = false) =>
     request<{ records: FoundRecord[] }>(`/admin/records/${kind}${queryString({ q, service: noServices ? '0' : undefined })}`).then((r) => r.records),
   similar: (kind: RecordKind, params: { name: string; exclude?: string; company?: string; lat?: number; lng?: number }) =>

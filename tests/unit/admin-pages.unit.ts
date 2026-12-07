@@ -8,8 +8,8 @@ import { ADMIN_PAGES, adminPath, fromOldAdminAddress } from '../../client/src/li
 
 const ID = '11111111-2222-4333-8444-555555555555';
 
-test('the pages: seven, each with a name and a line that says what it is for', () => {
-  assert.deepEqual(ADMIN_PAGES.map((page) => page.slug), ['add', 'records', 'review', 'people', 'access', 'invites', 'activity']);
+test('the pages: eight, each with a name and a line that says what it is for', () => {
+  assert.deepEqual(ADMIN_PAGES.map((page) => page.slug), ['add', 'records', 'review', 'proposals', 'people', 'access', 'invites', 'activity']);
   for (const page of ADMIN_PAGES) {
     assert.ok(page.label.length > 0 && page.says.endsWith('.'), page.slug);
     assert.equal(adminPath(page.slug), `/admin/${page.slug}`);

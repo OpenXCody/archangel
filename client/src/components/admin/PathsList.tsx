@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { reviewHref } from './PathReview';
 import { cn } from '@/lib/utils';
 import { useAdminPaths } from '../../lib/admin';
 import { editPath } from '../../lib/records';
 import { CardNote, LoadError, RowsSkeleton, SegmentedChoice, fieldClass, rowClass, rowHoverClass } from '../account/parts';
+import { secondaryActionClass } from '../layout/Panel';
 import Panel from './Panel';
 
 const PATHS_SHOWN = 12;
@@ -59,6 +61,11 @@ export default function PathsList() {
           <p className="text-xs tabular-nums text-text-3" data-path-count>
             {total.toLocaleString('en-US')}
           </p>
+        )}
+        {state === 'draft' && matching.length > 0 && (
+          <Link to={reviewHref(matching[0].id)} className={cn(secondaryActionClass, 'ml-auto h-9 rounded-lg px-3 text-sm')} data-review-start>
+            Review in turn
+          </Link>
         )}
       </div>
       {paths.isPending ? (

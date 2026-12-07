@@ -2,13 +2,14 @@
  * The pages of Admin Tools and their addresses. Pure: no request is made here.
  */
 
-export type AdminPage = 'add' | 'records' | 'review' | 'people' | 'access' | 'invites' | 'activity';
+export type AdminPage = 'add' | 'records' | 'review' | 'proposals' | 'people' | 'access' | 'invites' | 'activity';
 
 /** Each page of Admin Tools is one thing a person comes to do: its address (`/admin/<slug>`), its name and the line that says what it is for. */
 export const ADMIN_PAGES: readonly { slug: AdminPage; label: string; says: string }[] = [
   { slug: 'add', label: 'Add', says: 'Add a company, a factory, a career or a skill.' },
   { slug: 'records', label: 'Records', says: 'Find a company, a factory, a career or a skill, and correct it.' },
   { slug: 'review', label: 'Review', says: 'Decide what waits: draft career paths, factories listed twice, postings with no factory, uncertain matches.' },
+  { slug: 'proposals', label: 'Proposals', says: 'Changes agents propose, Claude among them: approve each, or turn it down. The agents and their tokens.' },
   { slug: 'people', label: 'People', says: 'Everyone with an account: their roles, their company access, help signing in.' },
   { slug: 'access', label: 'Access', says: 'Answer requests to join a company, and requests to add one.' },
   { slug: 'invites', label: 'Invites', says: 'Invite a person by link, as a user, an employer or an admin.' },

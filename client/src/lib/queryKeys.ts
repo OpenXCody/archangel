@@ -65,6 +65,9 @@ export const accountKeys = {
   /** `recordsChanged` in records.ts reads this key's shape: 'one' third, the id fifth. */
   adminRecord: (kind: string, id: string) => ['admin', 'records', 'one', kind, id] as const,
   adminQuality: ['admin', 'quality'] as const,
+  /** Agents' proposals by state ('open', or every one decided), and the agents with their tokens. */
+  adminProposals: (state: 'open' | 'decided') => ['admin', 'proposals', state] as const,
+  adminAgents: ['admin', 'agents'] as const,
   adminAudit: ['admin', 'audit'] as const,
   adminAuditFor: (filter: object, pages: number) => ['admin', 'audit', filter, pages] as const,
   adminIntakeSources: ['admin', 'intake', 'sources'] as const,
