@@ -32,7 +32,7 @@ import { type Head, OpenJobsSection, MilitaryCareerRows } from './parts';
  *    arrives, each skill hanging off its part by a rounded elbow and opening
  *    the skill's page. Nothing asks anyone to sign in. For a seeker a
  *    civilian career's route stands between the two (`RouteCard`): how many
- *    of its skills they hold, the first three they do not, and "Set as goal".
+ *    of its skills they hold and the first three they do not.
  *    A military career has no card (it is where a person comes from, never a
  *    goal) and says a seeker's count beside the Skills heading instead.
  * 3. Where it leads (a civilian career on a ladder): one frame, where people
@@ -49,7 +49,7 @@ import { type Head, OpenJobsSection, MilitaryCareerRows } from './parts';
  * The page's name is said once, in its heading: no tree's root says it again.
  * No section carries a sentence about itself: a heading, then what it heads.
  * The page reads a person's marks and changes none: a skill is marked on
- * Profile, never here. Its one action is the route card's "Set as goal".
+ * Profile, never here, and so is a goal set: the page has no action.
  */
 
 export default function OccupationDetailView({ data, head }: { data: OccupationDetail; head: Head }) {
@@ -101,7 +101,7 @@ export default function OccupationDetailView({ data, head }: { data: OccupationD
       ) : (
         <>
           {/* A seeker's route to it: where they stand, what comes after, and the way to make it a goal. */}
-          {marks && !service && <RouteCard career={{ id: data.id, title: data.title }} skills={skills} marks={marks} />}
+          {marks && !service && <RouteCard skills={skills} marks={marks} />}
           {/* The route card counts the same skills: how many are held is said there. */}
           <SkillGroups skills={skills} marks={marks} keepAs={data.id} heldSaid={Boolean(marks) && !service} before={marks && <ErrorNote error={markError} className="mb-3" />} />
         </>

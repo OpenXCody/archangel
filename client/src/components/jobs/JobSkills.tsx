@@ -27,8 +27,7 @@ import { SkillGroups } from '../route/SkillGroups';
  * opens the tool's page, with the skill it was named for.
  *
  * A seeker's route stands first (`RouteCard`; `path.route`): how many of the
- * skills the job names they hold, the first three they do not, and "Set as
- * goal" for the job's career. A job that names no skill counts its career's
+ * skills the job names they hold and the first three they do not. A job that names no skill counts its career's
  * path (the company's version of it where there is one), and is the one job
  * whose page has the card and no skills under it. Only a seeker has it: a
  * visitor, someone here to hire and the people who manage the job read the
@@ -74,7 +73,7 @@ export default function JobSkills({ job, path, forApplicant }: JobSkillsProps) {
 
   // A seeker's route to the job's career: what the job names, or its career's path where it names none.
   const card = marks && route.length > 0 ? (
-    <RouteCard career={{ id: job.occupationId, title: job.occupationTitle }} skills={route} marks={marks} className="mt-10" data-route-of={path.route?.of} />
+    <RouteCard skills={route} marks={marks} className="mt-10" data-route-of={path.route?.of} />
   ) : null;
 
   if (path.skills.length === 0 && path.alsoNamed.length === 0) return card;

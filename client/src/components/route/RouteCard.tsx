@@ -1,11 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
 import { firstSentence, routeAhead } from '@shared/route';
-import { cn, focusRing, plural } from '@/lib/utils';
-import { useMyGoals, useSetGoal } from '../../lib/seeker';
-import { ErrorNote, RowsSkeleton } from '../account/parts';
+import { plural } from '@/lib/utils';
+import { RowsSkeleton } from '../account/parts';
 import { DetailSection, RecordList, RecordRow } from '../layout/Page';
-import { secondaryActionClass } from '../layout/Panel';
 import { ShareRing } from '../path/HeldShare';
 import { shareOf, type SkillMarks } from '../path/model';
 
@@ -21,8 +17,6 @@ export interface RouteSkill {
 }
 
 interface RouteCardProps {
-  /** The career the route leads to: what "Set as goal" sets. */
-  career: { id: string; title: string };
   /**
    * The skills the route counts, in the route's order: on a job, the skills it
    * names, or its career's path where it names none; on a career's page, the
@@ -48,15 +42,12 @@ interface RouteCardProps {
  *   a row that opens the skill's page with how it is learned under its name
  *   (the catalogue's sentence, cut to its first). No row is numbered and none
  *   is called anything. With every skill held, one plain line and nothing more.
- * - One action at the card's foot: "Set as goal", a secondary button. Pressed,
- *   the career is a goal at once and the button gives way to the word "Goal"
- *   and the way to Profile, where the goal's skills are marked. A career that
- *   is a goal already says so from the start.
  *
- * Nothing here marks a skill: the page reads the person's marks (Profile is
- * where they are made).
+ * It has no action (the owner's decision, Nov 23): a goal is set on Profile,
+ * never offered on a career's or a job's page, and nothing here marks a skill.
+ * The page reads the person's marks; Profile is where they are made.
  */
-export function RouteCard({ career, skills, marks, className, ...rest }: RouteCardProps & Record<`data-${string}`, string | undefined>) {
+export function RouteCard({ skills, marks, className, ...rest }: RouteCardProps & Record<`data-${string}`, string | undefined>) {
   if (skills.length === 0) return null;
   const ready = !marks.pending;
   const share = shareOf(skills, marks);
@@ -87,7 +78,7 @@ export function RouteCard({ career, skills, marks, className, ...rest }: RouteCa
           {ROUTE_WHOLE}
         </p>
       ) : (
-        <RecordList data-route-ahead="" footer={<GoalFoot career={career} />}>
+        <RecordList data-route-ahead="">
           {ahead.map((skill) => (
             <RouteSkillRow key={skill.id} skill={skill} />
           ))}
@@ -103,48 +94,4 @@ export function RouteCard({ career, skills, marks, className, ...rest }: RouteCa
  */
 function RouteSkillRow({ skill }: { skill: RouteSkill }) {
   return <RecordRow to={`/skills/${skill.id}`} title={skill.name} subtitle={firstSentence(skill.howLearned)} whole data-route-skill={skill.id} />;
-}
-
-/**
- * The card's one action. Until the person's goals are read the foot holds its
- * place and says nothing. Once the career is a goal by this button, the focus
- * moves to the way to Profile: the button that had it is gone.
- */
-function GoalFoot({ career }: { career: { id: string; title: string } }) {
-  const goals = useMyGoals();
-  const setGoal = useSetGoal();
-  const isGoal = goals.data?.some((goal) => goal.occupationId === career.id);
-  const profile = useRef<HTMLAnchorElement>(null);
-  const pressed = useRef(false);
-  useEffect(() => {
-    if (!isGoal || !pressed.current) return;
-    pressed.current = false;
-    profile.current?.focus();
-  }, [isGoal]);
-
-  return (
-    <div className="flex min-h-[60px] flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-2.5" data-route-goal={isGoal === undefined ? 'reading' : isGoal ? 'goal' : 'none'}>
-      {isGoal === undefined ? null : isGoal ? (
-        <>
-          <span className="text-sm font-medium text-text-1">Goal</span>
-          <Link ref={profile} to="/me" className={cn('rounded-sm py-2 text-sm text-text-1 underline underline-offset-2', focusRing)} data-route-profile>
-            Profile
-          </Link>
-        </>
-      ) : (
-        <button
-          type="button"
-          className={secondaryActionClass}
-          onClick={() => {
-            pressed.current = true;
-            setGoal.mutate({ occupationId: career.id, title: career.title });
-          }}
-          data-route-set-goal
-        >
-          Set as goal
-        </button>
-      )}
-      <ErrorNote error={setGoal.error} />
-    </div>
-  );
 }

@@ -1588,20 +1588,15 @@ test("a seeker's skills say what is held and mark nothing; an employer sees no m
       await page.goto(`/occupations/${career.id}`, { waitUntil: 'domcontentloaded' });
       const { section: skills, menu, parts: branches, part, skill, toggleAll, held: whole } = skillsMenu(page);
       await expect(branches.first()).toBeVisible();
-      // Nobody marks a skill on a career's page: a row only opens the skill's page, and the heading has no action. A
-      // seeker's one action is "Set as goal" at the foot of the route card, above the skills; someone here to hire has none.
+      // Nobody marks a skill on a career's page: a row only opens the skill's page, and the page has no action. A
+      // seeker's route card stands above the skills and offers nothing to press (a goal is set on Profile).
       const noControls = async () => {
         await expect(menu.locator('[aria-pressed], [role="checkbox"], [role="switch"], input')).toHaveCount(0);
         await expect(page.locator('[data-detail-action] button, [data-detail-action] a')).toHaveCount(0);
         await expect(page.getByText(/I have done this/)).toHaveCount(0);
-        if (purpose === 'hire') {
-          await expect(page.getByText(/Set as goal/)).toHaveCount(0);
-          await expect(page.locator('[data-route-card]')).toHaveCount(0);
-        } else {
-          await expect(page.locator('[data-route-card]')).toHaveCount(1);
-          await expect(page.getByRole('button', { name: 'Set as goal' })).toHaveCount(1);
-          await expect(page.locator('[data-route-card] [data-route-set-goal]')).toHaveCount(1);
-        }
+        await expect(page.getByText(/Set as goal/)).toHaveCount(0);
+        await expect(page.locator('[data-route-card]')).toHaveCount(purpose === 'hire' ? 0 : 1);
+        await expect(page.locator('[data-route-card] button')).toHaveCount(0);
       };
       await noControls();
       if (purpose === 'hire') {

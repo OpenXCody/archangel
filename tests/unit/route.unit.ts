@@ -249,16 +249,15 @@ test('how a skill is learned is said by its first sentence, and a short form ins
 
 // The route card (components/route/RouteCard.tsx) is a seeker's alone: it is drawn only where the person's marks
 // are (`useSkillMarks`, null for a visitor and for someone here to hire), on a job's page and a civilian career's,
-// and nothing in it asks anyone to sign in. Its one action sets the career as a goal; it marks no skill.
-test("the route card is a seeker's: drawn from their marks alone, with one action and no way to sign in", () => {
+// and nothing in it asks anyone to sign in. It has no action: a goal is set on Profile (the owner's decision, Nov 23),
+// and it marks no skill.
+test("the route card is a seeker's: drawn from their marks alone, with no action and no way to sign in", () => {
   const card = read('client/src/components/route/RouteCard.tsx');
   const code = card.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   assert.doesNotMatch(code, /signInPath|canSignIn|sign-in|Sign in/);
   // Its words (CLAUDE.md, "Words").
   assert.match(code, /title="Your route"/);
-  assert.match(code, />\s*Set as goal\s*</);
-  assert.match(code, />Goal</);
-  assert.match(code, /to="\/me"[^>]*>\s*Profile\s*</);
+  assert.doesNotMatch(code, /Set as goal|useSetGoal|<button/);
   // With none held the count alone: the figure is written only where a skill is held.
   assert.match(code, /share\.held > 0 \? \([\s\S]*?\{share\.held\} of \{share\.total\} held[\s\S]*?\) : \([\s\S]*?plural\(share\.total, 'skill', 'skills'\)/);
   // It reads marks and changes none: no toggle, and nothing calls a mark.
