@@ -24,7 +24,7 @@ import type { Overlay } from '../atlas/wheel';
 import { SkillAdder } from '../jobs/JobSkillTags';
 import ConfirmDialog from '../layout/ConfirmDialog';
 import { EmptyState, PageContainer } from '../layout/Page';
-import { panelClass } from '../layout/Panel';
+import { panelClass, secondaryActionClass } from '../layout/Panel';
 import { RecordTag, RecordTags } from '../layout/RecordTag';
 
 /** The role an editor opens: a company's version of a career, by the career, or one of its own roles, by the role. */
@@ -123,6 +123,10 @@ function Editor({ companyId, source, factories, onReload }: { companyId: string;
   const removeOwn = useDeleteOwnRole(companyId);
   const remove = roleId ? removeOwn : removeVersion;
   const [title, setTitle] = useState(source.title);
+  // A version is a draft, seen by the company's people alone, until it is published.
+  const [published, setPublished] = useState(source.published);
+  const [publishing, setPublishing] = useState<'publish' | 'unpublish' | null>(null);
+  const publish = useSaveVersion(companyId, occupationId);
   const [draft, setDraft] = useState<VersionDraft>(() => draftFromVersion(source));
   const [deleting, setDeleting] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -277,7 +281,9 @@ function Editor({ companyId, source, factories, onReload }: { companyId: string;
   return (
     <PageContainer size="wide">
       <header className="mb-5" data-role-heading>
-        <p className={cn(labelClass, 'mb-1.5')}>Role</p>
+        <p className={cn(labelClass, 'mb-1.5')} data-role-state={roleId ? 'own' : published ? 'published' : 'draft'}>
+          {standardOf && !published ? 'Draft role' : 'Role'}
+        </p>
         <h1 className={cn(pageTitleClass, 'break-words [text-wrap:balance]')} data-role-title>
           {title}
         </h1>
@@ -287,9 +293,20 @@ function Editor({ companyId, source, factories, onReload }: { companyId: string;
               <RecordTags>
                 <RecordTag to={`/occupations/${standardOf.id}`} kind="Career" name={`Standard ${standardOf.title}`} data-role-standard="" />
               </RecordTags>
-              <Link to={pageOf} className={cn(textButtonClass, 'mt-3')} data-version-page>
-                Its page
-              </Link>
+              {published ? (
+                <>
+                  <Link to={pageOf} className={cn(textButtonClass, 'mt-3')} data-version-page>
+                    Its page
+                  </Link>
+                  <button type="button" onClick={() => setPublishing('unpublish')} className={cn(textButtonClass, 'mt-3')} data-role-unpublish>
+                    Unpublish
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={() => setPublishing('publish')} className={cn(secondaryActionClass, 'mt-3 h-9 rounded-lg sm:h-9')} data-role-publish>
+                  Publish
+                </button>
+              )}
             </>
           ) : (
             roleId && <RenameRole companyId={companyId} roleId={roleId} title={title} onRenamed={setTitle} />
@@ -457,6 +474,39 @@ function Editor({ companyId, source, factories, onReload }: { companyId: string;
         </div>
       </div>
 
+      {standardOf && (
+        <ConfirmDialog
+          open={publishing !== null}
+          title={publishing === 'publish' ? `Publish ${title}?` : `Take ${title} off the public pages?`}
+          description={
+            <p>
+              {publishing === 'publish'
+                ? `It is shown on ${source.company.name}'s page, on the ${standardOf.title} page and beside ${source.company.name}'s jobs for it. It can be taken back to a draft at any time.`
+                : 'It stays here as a draft, seen by your company alone.'}
+            </p>
+          }
+          confirmLabel={publishing === 'publish' ? 'Publish' : 'Unpublish'}
+          // Publishing removes nothing: its confirmation is ink.
+          tone={publishing === 'publish' ? 'plain' : 'danger'}
+          busy={publish.isPending}
+          error={publish.error}
+          onConfirm={() =>
+            publish.mutate(
+              { published: publishing === 'publish' },
+              {
+                onSuccess: (saved) => {
+                  setPublished(saved.published);
+                  setPublishing(null);
+                },
+              }
+            )
+          }
+          onCancel={() => {
+            publish.reset();
+            setPublishing(null);
+          }}
+        />
+      )}
       <ConfirmDialog
         open={resetting}
         title="Back to the standard?"

@@ -252,7 +252,7 @@ const asRouteSkill = ({ id, name, howLearned, held }: JobRouteSkill): JobRouteSk
 
 /** The route of a job that names no skill and has none of its career's in `path`: the version's path, else the career's. */
 async function careerRoute(job: { companyId: string; occupationId: string }, userId: string | null): Promise<JobRoute> {
-  const version = await readVersion(db, job.companyId, job.occupationId);
+  const version = await readVersion(db, job.companyId, job.occupationId, { published: true });
   const skills = version ? version.skills : await routeOf(db, job.occupationId);
   const ids = skills.map((skill) => skill.id);
   const held = new Set(
@@ -276,7 +276,7 @@ async function readJobPath(
   let onPath = ownIds;
   let added = new Set<string>();
   if (job.fromSource) {
-    const version = await readVersion(db, job.companyId, job.occupationId);
+    const version = await readVersion(db, job.companyId, job.occupationId, { published: true });
     if (version) {
       of = 'version';
       onPath = new Set(version.skills.map((skill) => skill.id));

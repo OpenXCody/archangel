@@ -75,6 +75,8 @@ export interface Version {
   jobs?: CareerJob[];
   /** The company's factories that have the role, and how many people each needs in it: for the company's people alone. */
   factories?: RoleFactory[];
+  /** Published by the company; a draft is seen by its own people alone. */
+  published: boolean;
 }
 
 /** One of a company's factories that has a role, and how many people it needs in it (null where not said). */
@@ -109,6 +111,8 @@ export interface VersionChanges {
   tools?: { skillId: string; toolId: string }[];
   /** The company's factories that have the role, each with how many people it needs: a whole list. */
   factories?: RoleFactory[];
+  /** Publish it, or take it back to a draft. */
+  published?: boolean;
 }
 
 const base = (company: string) => `/companies/${encodeURIComponent(company)}/careers`;

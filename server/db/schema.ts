@@ -1151,6 +1151,8 @@ export const companyCareers = pgTable(
     // Null for the company's own role (migration 0123): a role that is no career of the catalogue, named by `title`.
     occupationId: uuid('occupation_id').references(() => occupations.id, { onDelete: 'cascade' }),
     title: text('title'),
+    // When the company last published it (migration 0125); null for a draft, seen in Your company alone.
+    publishedAt: timestamp('published_at', { withTimezone: true }),
     origin: text('origin').default('member').notNull(),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),

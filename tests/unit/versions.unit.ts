@@ -76,6 +76,13 @@ test('no migration, and nothing under data/, ever writes a version of a career',
       assert.doesNotMatch(text, /INSERT INTO|UPDATE company_career|DELETE FROM/, `${name} writes no row`);
       continue;
     }
+    // 0125 makes a version a draft until published: its one write marks published every version already public, once,
+    // as the column is made. It says nothing of what any company does.
+    if (name === '0125_published_roles.sql') {
+      assert.deepEqual(text.match(/INSERT INTO|UPDATE company_career[^;]*;|DELETE FROM/g), ['UPDATE company_careers SET published_at = updated_at WHERE occupation_id IS NOT NULL;'], `${name} writes one thing`);
+      assert.match(text, /IF NOT EXISTS \(SELECT 1 FROM information_schema\.columns WHERE table_name = 'company_careers' AND column_name = 'published_at'\) THEN/);
+      continue;
+    }
     if (/^\d{4}_skills_catalogue_\d+\.sql$/.test(name) && Number(name.slice(0, 4)) > 103) {
       moves(text);
       continue;

@@ -180,7 +180,7 @@ export async function ownCareers(subject: { companyId: string } | { factoryId: s
         WHERE ${jobIsOpen('j')} AND ${here} AND ${factoryInScope('oc_f')}
         GROUP BY j.occupation_id
       ), versioned AS (
-        SELECT cc.occupation_id FROM company_careers cc WHERE cc.company_id = ${companyId}
+        SELECT cc.occupation_id FROM company_careers cc WHERE cc.company_id = ${companyId} AND cc.published_at IS NOT NULL
       ), recorded AS (
         SELECT fo.occupation_id, COUNT(DISTINCT fo.factory_id)::int AS factories, NULLIF(COALESCE(SUM(fo.headcount), 0), 0)::int AS people
         FROM factory_occupations fo
