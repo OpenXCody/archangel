@@ -16,6 +16,7 @@ import { adminCompanyRequestsRouter } from './routes/companyRequests.js';
 import exploreRouter from './routes/explore.js';
 import industriesRouter from './routes/industries.js';
 import companyCareersRouter from './routes/versions.js';
+import ownRolesRouter from './routes/ownRoles.js';
 import adminAgentsRouter from './routes/agents.js';
 import { adminProposalsRouter, proposalsRouter } from './routes/proposals.js';
 import newIndustriesRouter from './routes/newIndustries.js';
@@ -112,6 +113,7 @@ app.get('/api/map/state-counts', onlyQuery(), publicCache(300), (_req: Request, 
 // A company's versions of careers: public reads, and writes by the company's own people or an admin.
 // Ahead of /api/companies, whose writes are an admin's alone; never cached (see routes/versions.ts).
 app.use('/api/companies/:company/careers', noStore, companyCareersRouter);
+app.use('/api/companies/:company/roles', noStore, ownRolesRouter);
 
 // Public reads (cached at the edge); writes take a signed-in admin.
 app.use('/api/companies', publicCache(60), requireAdminForWrites, companiesRouter);

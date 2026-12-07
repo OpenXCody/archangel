@@ -8,6 +8,8 @@ import { test } from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { EmployerFactory } from '../../client/src/lib/employer';
+import { ownRoleTitle } from '../../shared/versions.ts';
+import { MIGRATIONS } from '../../scripts/migrate.mjs';
 import {
   COMPANY_VIEWS,
   COMPANY_VIEW_LABEL,
@@ -15,7 +17,10 @@ import {
   factoriesInOrder,
   factoryRow,
   readCompanyView,
+  ownRoleEditorHref,
   roleEditorHref,
+  roleHref,
+  roleKey,
   roleLine,
   rolesHref,
   yourCompanyHref,
@@ -58,6 +63,12 @@ test('the address writes only what is not the page as it opens', () => {
 
 test("a role's row opens its editor, and the editor goes back to the company's roles", () => {
   assert.equal(roleEditorHref('company-id', 'career-id'), '/employer?company=company-id&career=career-id');
+  // A version opens by its career; the company's own role, which has none, by its own id.
+  assert.equal(ownRoleEditorHref('company-id', 'role-id'), '/employer?company=company-id&role=role-id');
+  assert.equal(roleHref('company-id', { id: 'role-id', occupation: { id: 'career-id', title: 'Welder' } }), '/employer?company=company-id&career=career-id');
+  assert.equal(roleHref('company-id', { id: 'role-id', occupation: null }), '/employer?company=company-id&role=role-id');
+  assert.equal(roleKey({ id: 'role-id', occupation: { id: 'career-id', title: 'Welder' } }), 'career-id');
+  assert.equal(roleKey({ id: 'role-id', occupation: null }), 'role-id');
   assert.equal(rolesHref('company-id'), '/employer?company=company-id&view=roles');
   assert.equal(rolesHref('boeing'), '/employer?company=boeing&view=roles');
 });
@@ -94,6 +105,10 @@ test("a role's line counts its skills, and says how it differs from the standard
   assert.equal(roleLine({ standard: 26, used: 24, own: 2 }), "26 skills · 24 of the standard's 26 · 2 of your own");
   // A career with no path, given skills of the company's own: only the count.
   assert.equal(roleLine({ standard: 0, used: 0, own: 3 }), '3 skills');
+  // The company's own role (no career behind it) says so, and has no standard to be measured against.
+  assert.equal(roleLine({ standard: 0, used: 0, own: 12, occupation: null }), '12 skills · your own role');
+  assert.equal(roleLine({ standard: 0, used: 0, own: 1, occupation: null }), '1 skill · your own role');
+  assert.equal(roleLine({ standard: 0, used: 0, own: 0, occupation: null }), 'No skills · your own role');
   // Nothing at all is said so, never "0 skills".
   assert.equal(roleLine({ standard: 0, used: 0, own: 0 }), 'No skills');
   assert.equal(roleLine({ standard: 12, used: 0, own: 0 }), 'No skills');
@@ -179,4 +194,26 @@ test("in the workspace a company's version of a career is a role: no screen of i
   assert.match(view, /title="Roles"/);
   assert.match(view, /Add a role/);
   assert.doesNotMatch(view, /Add a career|careers here|version of/i);
+});
+
+// --- A company's own role ------------------------------------------------------------------------
+
+test("an own role's name is kept with its spaces closed up, and is 2 to 80 characters", () => {
+  assert.equal(ownRoleTitle('  Design   Architect '), 'Design Architect');
+  assert.equal(ownRoleTitle('QA'), 'QA');
+  assert.equal(ownRoleTitle('x'), null);
+  assert.equal(ownRoleTitle('   '), null);
+  assert.equal(ownRoleTitle('a'.repeat(80)), 'a'.repeat(80));
+  assert.equal(ownRoleTitle('a'.repeat(81)), null);
+  assert.equal(ownRoleTitle(42), null);
+  assert.equal(ownRoleTitle(null), null);
+});
+
+test('migration 0123 lets a role have no career and a name of its own, one or the other, and is in the runner', () => {
+  const sql = readFileSync('migrations/0123_own_roles.sql', 'utf8');
+  assert.match(sql, /ALTER COLUMN occupation_id DROP NOT NULL/);
+  assert.match(sql, /\(occupation_id IS NOT NULL AND title IS NULL\)/);
+  assert.match(sql, /\(occupation_id IS NULL AND title IS NOT NULL AND title = btrim\(title\) AND char_length\(title\) BETWEEN 2 AND 80\)/);
+  assert.match(sql, /ON company_careers \(company_id, lower\(title\)\) WHERE occupation_id IS NULL/);
+  assert.ok((MIGRATIONS as string[]).includes('0123_own_roles.sql'));
 });

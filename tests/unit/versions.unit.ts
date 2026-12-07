@@ -70,6 +70,11 @@ test('no migration, and nothing under data/, ever writes a version of a career',
       continue;
     }
     const text = readFileSync(`migrations/${name}`, 'utf8');
+    // 0123 lets a role be the company's own (no career, a name of its own): it changes the table's shape and writes no row.
+    if (name === '0123_own_roles.sql') {
+      assert.doesNotMatch(text, /INSERT INTO|UPDATE company_career|DELETE FROM/, `${name} writes no row`);
+      continue;
+    }
     if (/^\d{4}_skills_catalogue_\d+\.sql$/.test(name) && Number(name.slice(0, 4)) > 103) {
       moves(text);
       continue;

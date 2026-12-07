@@ -36,3 +36,17 @@ export type VersionOrigin = (typeof VERSION_ORIGINS)[number];
 /** The most skills a version adds, and the most tools it names. */
 export const VERSION_ADDED_MAX = 40;
 export const VERSION_TOOLS_MAX = 200;
+
+/** The shortest and longest name of a company's own role. */
+export const OWN_ROLE_TITLE_MIN = 2;
+export const OWN_ROLE_TITLE_MAX = 80;
+
+/**
+ * The name of a company's own role as it is kept: its spaces closed up, or null when it is not 2 to 80 characters.
+ * An own role is one the company hires for that is not a career of the catalogue (a Design Architect).
+ */
+export function ownRoleTitle(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const title = raw.replace(/\s+/g, ' ').trim();
+  return title.length >= OWN_ROLE_TITLE_MIN && title.length <= OWN_ROLE_TITLE_MAX ? title : null;
+}

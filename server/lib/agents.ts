@@ -39,6 +39,9 @@ const AGENT_READS: readonly RegExp[] = [
   /^\/api\/admin\/postings(\/places)?$/,
 ];
 
+/** Reads under a public prefix that are a company's own: its own roles, seen in Your company alone. */
+const AGENT_NEVER: readonly RegExp[] = [/^\/api\/companies\/[^/]+\/roles(\/.*)?$/];
+
 /** The writes an agent may make: a proposal, and taking back one of its own. */
 const AGENT_WRITES: readonly RegExp[] = [/^\/api\/proposals$/, /^\/api\/proposals\/[^/]+\/withdraw$/];
 
@@ -52,7 +55,7 @@ export function rulePath(url: string): string {
 export function agentMay(method: string, url: string): boolean {
   const path = rulePath(url);
   const verb = method.toUpperCase();
-  if (verb === 'GET' || verb === 'HEAD') return AGENT_READS.some((rule) => rule.test(path));
+  if (verb === 'GET' || verb === 'HEAD') return !AGENT_NEVER.some((rule) => rule.test(path)) && AGENT_READS.some((rule) => rule.test(path));
   if (verb === 'POST') return AGENT_WRITES.some((rule) => rule.test(path));
   return false;
 }

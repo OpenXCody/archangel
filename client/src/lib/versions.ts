@@ -75,6 +75,23 @@ export interface Version {
   jobs?: CareerJob[];
 }
 
+/**
+ * One of a company's own roles: a role it hires for that is no career of the catalogue (a Design Architect). Read as a
+ * version with no standard: every skill on it is the company's own (`added`) and none is left out. Seen in Your
+ * company alone, by the company's people.
+ */
+export interface OwnRole extends Omit<Version, 'occupation' | 'jobs'> {
+  occupation: null;
+  role: { id: string; title: string };
+}
+
+/** What a save of an own role sends: its name, every skill on it, its tools; one not sent stays as it is. */
+export interface OwnRoleChanges {
+  title?: string;
+  skills?: string[];
+  tools?: { skillId: string; toolId: string }[];
+}
+
 /** What a save sends: each list whole. One left out stays as it is stored. */
 export interface VersionChanges {
   added?: string[];
@@ -93,6 +110,68 @@ export const versionsApi = {
     request<Version>(`${base(companyId)}/${occupationId}`, { method: 'PUT', body: changes }),
   remove: (companyId: string, occupationId: string) => request<{ ok: true; title: string }>(`${base(companyId)}/${occupationId}`, { method: 'DELETE' }),
 };
+
+const ownBase = (companyId: string) => `/companies/${encodeURIComponent(companyId)}/roles`;
+
+export const ownRolesApi = {
+  get: (companyId: string, roleId: string) => request<OwnRole>(`${ownBase(companyId)}/${roleId}`),
+  add: (companyId: string, title: string) => request<OwnRole>(ownBase(companyId), { method: 'POST', body: { title } }),
+  save: (companyId: string, roleId: string, changes: OwnRoleChanges) => request<OwnRole>(`${ownBase(companyId)}/${roleId}`, { method: 'PUT', body: changes }),
+  remove: (companyId: string, roleId: string) => request<{ ok: true; title: string }>(`${ownBase(companyId)}/${roleId}`, { method: 'DELETE' }),
+};
+
+/** One of a company's own roles. One the company does not have (or no longer has) is a 404. */
+export function useOwnRole(companyId: string | null | undefined, roleId: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: accountKeys.ownRole(companyId ?? '', roleId ?? ''),
+    queryFn: () => ownRolesApi.get(companyId as string, roleId as string),
+    enabled: enabled && Boolean(companyId) && Boolean(roleId),
+    staleTime: 30_000,
+    retry: retryUnlessClientError,
+  });
+}
+
+/**
+ * Add one of a company's own roles, by its name. A 409 names what has the name already: a career (`career`), which is
+ * the role to take instead, or one of the company's own roles (`existing`).
+ */
+export function useAddOwnRole(companyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (title: string) => ownRolesApi.add(companyId, title),
+    networkMode: 'always',
+    onSuccess: (role) => {
+      queryClient.setQueryData(accountKeys.ownRole(companyId, role.role.id), role);
+      return invalidate(queryClient, accountKeys.employer);
+    },
+  });
+}
+
+/** Save an own role's changes. The answer is the role as it now stands. */
+export function useSaveOwnRole(companyId: string, roleId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: OwnRoleChanges) => ownRolesApi.save(companyId, roleId, changes),
+    networkMode: 'always',
+    onSuccess: (role) => {
+      queryClient.setQueryData(accountKeys.ownRole(companyId, roleId), role);
+      // Your company lists the roles with their counts, in the read the whole page makes.
+      return invalidate(queryClient, accountKeys.employer);
+    },
+  });
+}
+
+export function useDeleteOwnRole(companyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (roleId: string) => ownRolesApi.remove(companyId, roleId),
+    networkMode: 'always',
+    onSuccess: (_gone, roleId) => {
+      queryClient.removeQueries({ queryKey: accountKeys.ownRole(companyId, roleId) });
+      return invalidate(queryClient, accountKeys.employer);
+    },
+  });
+}
 
 /** How a version differs, in a few words: "2 skills added · 1 left out". Empty when it does not. */
 export function versionDifference(version: { added: number; leftOut: number }): string {

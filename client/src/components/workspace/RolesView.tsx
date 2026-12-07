@@ -1,13 +1,14 @@
-import { Suspense, lazy, useEffect, useState, type FocusEvent, type PointerEvent } from 'react';
+import { Suspense, lazy, useEffect, useId, useState, type FocusEvent, type FormEvent, type PointerEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import type { EmployerCompany, EmployerRole } from '../../lib/employer';
 import { ApiError } from '../../lib/http';
-import { useAddVersion } from '../../lib/versions';
-import { roleEditorHref, roleLine } from '../../lib/yourCompany';
+import { useAddOwnRole, useAddVersion } from '../../lib/versions';
+import { ownRoleEditorHref, roleEditorHref, roleHref, roleKey, roleLine } from '../../lib/yourCompany';
+import { ownRoleTitle } from '@shared/versions';
 import CareerPicker from '../account/CareerPicker';
-import { CardNote, ErrorNote, busyButtonClass, textButtonClass } from '../account/parts';
+import { CardNote, ErrorNote, busyButtonClass, fieldClass, textButtonClass } from '../account/parts';
 import { DetailSection, RecordList, RecordRow } from '../layout/Page';
 import { panelClass, secondaryActionClass } from '../layout/Panel';
 
@@ -31,18 +32,24 @@ const skillsOf = (roles: readonly EmployerRole[]): number => new Set(roles.flatM
 const roleOf = (target: EventTarget | null): string | null => (target instanceof Element ? (target.closest('[data-role-row]')?.getAttribute('data-role-row') ?? null) : null);
 
 /**
- * Your company's Roles view: the company's roles (its versions of careers), each a row that opens its editor, and
- * the way to add one, which is choosing a career. Beside the list from 1024px, above it under that, the company's
- * own atlas: the wheel with every role's skills laid over it together, and the role whose row is under the pointer
- * or holds the keyboard's focus lit among them. With no role yet there is no wheel.
+ * Your company's Roles view: the company's roles (its versions of careers, and its own roles that are no career of
+ * the catalogue), each a row that opens its editor, and the way to add one: choosing a career, or naming a role of
+ * the company's own. Beside the list from 1024px, above it under that, the company's own atlas: the wheel with every
+ * role's skills laid over it together, and the role whose row is under the pointer or holds the keyboard's focus lit
+ * among them. With no role yet there is no wheel.
  */
 export default function RolesView({ company }: { company: EmployerCompany }) {
   const navigate = useNavigate();
   const add = useAddVersion(company.companyId);
+  const addOwn = useAddOwnRole(company.companyId);
   const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [nameProblem, setNameProblem] = useState<string | null>(null);
+  const ownId = useId();
   const roles = company.roles ?? [];
   const [lit, setLit] = useState<string | null>(null);
-  const one = roles.find((role) => role.occupation.id === lit) ?? null;
+  const one = roles.find((role) => roleKey(role) === lit) ?? null;
+  const busy = add.isPending || addOwn.isPending;
   const [under, setUnder] = useState<WheelWords | null>(null);
   const pickerId = `add-role-${company.companyId}`;
 
@@ -52,14 +59,35 @@ export default function RolesView({ company }: { company: EmployerCompany }) {
   }, [adding, pickerId]);
 
   const choose = (career: { id: string; title: string } | null) => {
-    if (!career || add.isPending) return;
+    if (!career || busy) return;
     const open = () => navigate(roleEditorHref(company.companyId, career.id));
     // A career the company already has a role for simply opens.
-    if (roles.some((role) => role.occupation.id === career.id)) return open();
+    if (roles.some((role) => role.occupation?.id === career.id)) return open();
     add.mutate(career.id, {
       onSuccess: open,
       onError: (error) => {
         if (error instanceof ApiError && error.status === 409) open();
+      },
+    });
+  };
+
+  // A role of the company's own, by its name. A name a career has is that career's role; one of its own roles' opens it.
+  const addNamed = (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    const title = ownRoleTitle(name);
+    if (!title) {
+      setNameProblem("A role's name is 2 to 80 characters.");
+      document.getElementById(ownId)?.focus();
+      return;
+    }
+    addOwn.mutate(title, {
+      onSuccess: (role) => navigate(ownRoleEditorHref(company.companyId, role.role.id)),
+      onError: (error) => {
+        if (!(error instanceof ApiError) || error.status !== 409) return;
+        const said = error.payload as { career?: { id: string; title: string }; existing?: { roleId: string } } | undefined;
+        if (said?.career) choose(said.career);
+        else if (said?.existing) navigate(ownRoleEditorHref(company.companyId, said.existing.roleId));
       },
     });
   };
@@ -91,6 +119,9 @@ export default function RolesView({ company }: { company: EmployerCompany }) {
                 type="button"
                 onClick={() => {
                   add.reset();
+                  addOwn.reset();
+                  setName('');
+                  setNameProblem(null);
                   setAdding(true);
                 }}
                 className={cn(secondaryActionClass, 'h-9 rounded-lg sm:h-9')}
@@ -107,7 +138,7 @@ export default function RolesView({ company }: { company: EmployerCompany }) {
                 <label htmlFor={pickerId} className="text-sm font-medium text-text-2">
                   Career
                 </label>
-                {add.isPending ? (
+                {busy ? (
                   <span className="inline-flex items-center gap-1.5 text-xs text-text-3" role="status">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     Adding
@@ -118,8 +149,39 @@ export default function RolesView({ company }: { company: EmployerCompany }) {
                   </button>
                 )}
               </div>
-              <CareerPicker id={pickerId} value={null} onChange={choose} disabled={add.isPending} />
+              <CareerPicker id={pickerId} value={null} onChange={choose} disabled={busy} />
               {add.error && !(add.error instanceof ApiError && add.error.status === 409) && <ErrorNote error={add.error} className="mt-2" />}
+              <form onSubmit={addNamed} noValidate className="mt-3" data-add-own-role>
+                <label htmlFor={ownId} className="mb-1.5 block text-sm font-medium text-text-2">
+                  Or name a role of your own
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id={ownId}
+                    type="text"
+                    autoComplete="off"
+                    maxLength={80}
+                    value={name}
+                    aria-invalid={nameProblem ? true : undefined}
+                    aria-describedby={nameProblem ? `${ownId}-problem` : undefined}
+                    onChange={(event) => {
+                      setName(event.target.value);
+                      setNameProblem(null);
+                      addOwn.reset();
+                    }}
+                    className={cn(fieldClass, 'min-w-0 flex-1')}
+                  />
+                  <button type="submit" aria-disabled={busy || undefined} className={cn(secondaryActionClass, busyButtonClass, 'h-[42px] shrink-0 rounded-lg sm:h-[42px]')}>
+                    Add
+                  </button>
+                </div>
+                {nameProblem && (
+                  <p id={`${ownId}-problem`} role="alert" className="mt-1.5 text-xs text-danger">
+                    {nameProblem}
+                  </p>
+                )}
+                {addOwn.error && !(addOwn.error instanceof ApiError && addOwn.error.status === 409) && <ErrorNote error={addOwn.error} className="mt-2" />}
+              </form>
             </div>
           )}
           {roles.length === 0 ? (
@@ -128,12 +190,13 @@ export default function RolesView({ company }: { company: EmployerCompany }) {
             <RecordList data-roles={company.companyId}>
               {roles.map((role) => (
                 <RecordRow
-                  key={role.occupation.id}
-                  to={roleEditorHref(company.companyId, role.occupation.id)}
-                  title={role.occupation.title}
+                  key={roleKey(role)}
+                  to={roleHref(company.companyId, role)}
+                  title={role.title}
                   subtitle={roleLine(role)}
-                  data-role-row={role.occupation.id}
-                  data-lit={lit === role.occupation.id ? '' : undefined}
+                  data-role-row={roleKey(role)}
+                  data-own-role={role.occupation ? undefined : ''}
+                  data-lit={lit === roleKey(role) ? '' : undefined}
                 />
               ))}
             </RecordList>
@@ -148,7 +211,7 @@ export default function RolesView({ company }: { company: EmployerCompany }) {
               mouse, the row's other end names what the pointer is on, in the Atlas's words. */}
           <div className="flex items-baseline justify-between gap-4 px-4 pt-3 text-[13px] leading-[18px] text-text-3">
             <p className="min-w-0 truncate" data-roles-caption>
-              <span className="font-medium text-text-1">{one ? one.occupation.title : count(roles.length, 'role')}</span>
+              <span className="font-medium text-text-1">{one ? one.title : count(roles.length, 'role')}</span>
               {' · '}
               {count(one ? one.skillIds.length : skillsOf(roles), 'skill')}
             </p>

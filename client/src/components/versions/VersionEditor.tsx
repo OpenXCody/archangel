@@ -8,10 +8,12 @@ import { groupRoute } from '@shared/route';
 import { versionPath } from '@shared/versions';
 import type { Skill } from '../../lib/api';
 import { onGroupArrowKeys } from '../../lib/roving';
-import { isNoVersion, useDeleteVersion, useSaveVersion, useVersion, type Version } from '../../lib/versions';
+import { isNoVersion, useDeleteOwnRole, useDeleteVersion, useOwnRole, useSaveOwnRole, useSaveVersion, useVersion, type OwnRole, type Version, type VersionChanges } from '../../lib/versions';
 import { rolesHref } from '../../lib/yourCompany';
 import { addSkill, changesOf, draftFromVersion, isOn, mergeSaved, runKey, sameChanges, toggleSkill, toggleTool, type DraftSkill, type VersionDraft } from '../../lib/versionDraft';
-import { ErrorNote, LoadError, PageLoading, textButtonClass } from '../account/parts';
+import { ErrorNote, LoadError, PageLoading, busyButtonClass, fieldClass, textButtonClass } from '../account/parts';
+import { ApiError } from '../../lib/http';
+import { ownRoleTitle } from '@shared/versions';
 import { SkillMark } from '../account/SkillStatusButton';
 import { NOTHING, type Hit, type Selection } from '../atlas/camera';
 import { placesOf } from '../atlas/model';
@@ -24,9 +26,12 @@ import { EmptyState, PageContainer } from '../layout/Page';
 import { panelClass } from '../layout/Panel';
 import { RecordTag, RecordTags } from '../layout/RecordTag';
 
+/** The role an editor opens: a company's version of a career, by the career, or one of its own roles, by the role. */
+export type RoleSubject = { career: string } | { role: string };
+
 /**
- * The role editor: a company's own take on a standard career, for the
- * company's people. The real Atlas wheel stands on the left (above, on a
+ * The role editor: a company's own take on a standard career, or a role of
+ * its own that is no career of the catalogue, for the company's people. The real Atlas wheel stands on the left (above, on a
  * phone), whole, its centre ring included, with the role laid over it as a
  * career is on /atlas: its route from the centre ring out in the accent, and
  * each skill of the standard the role does not use drawn dashed. The list on
@@ -40,13 +45,18 @@ import { RecordTag, RecordTags } from '../layout/RecordTag';
  * Each tap is saved as it is made, one save at a time, whole lists
  * (lib/versionDraft.ts), so there is nothing to send at the end.
  */
-export default function VersionEditor({ companyId, occupationId }: { companyId: string; occupationId: string }) {
-  const version = useVersion(companyId, occupationId);
+export default function VersionEditor({ companyId, subject }: { companyId: string; subject: RoleSubject }) {
+  const career = 'career' in subject ? subject.career : null;
+  const roleId = 'role' in subject ? subject.role : null;
+  const versionRead = useVersion(companyId, career, Boolean(career));
+  const ownRead = useOwnRole(companyId, roleId, Boolean(roleId));
+  const version: { data?: Version | OwnRole; isError: boolean; error: unknown; isFetching: boolean; refetch: () => Promise<{ data?: Version | OwnRole }> } = career ? versionRead : ownRead;
   // The editor starts from the role as it was when the page opened. A refetch while the person is tapping must not start it again.
-  const [source, setSource] = useState<Version | null>(null);
+  const [source, setSource] = useState<Version | OwnRole | null>(null);
+  const read = version.data;
   useEffect(() => {
-    if (version.data) setSource((current) => current ?? version.data);
-  }, [version.data]);
+    if (read) setSource((current) => current ?? read);
+  }, [read]);
 
   if (version.isError && !source) {
     return (
@@ -54,7 +64,7 @@ export default function VersionEditor({ companyId, occupationId }: { companyId: 
         {isNoVersion(version.error) ? (
           <EmptyState
             icon={SearchX}
-            title="No role for this career here"
+            title={career ? 'No role for this career here' : 'No such role here'}
             description="It may have been deleted. Add it again from Your company."
             action={
               <Button asChild className="h-10 rounded-lg">
@@ -69,7 +79,7 @@ export default function VersionEditor({ companyId, occupationId }: { companyId: 
     );
   }
   if (!source) return <PageLoading label="Loading role" />;
-  return <Editor key={source.updatedAt} companyId={companyId} occupationId={occupationId} source={source} onReload={() => void version.refetch().then((next) => next.data && setSource(next.data))} />;
+  return <Editor key={source.updatedAt} companyId={companyId} source={source} onReload={() => void version.refetch().then((next) => next.data && setSource(next.data))} />;
 }
 
 /** A skill as a row of the list holds it. */
@@ -91,10 +101,19 @@ type Showing = (typeof SHOWING)[number];
 
 const footRowClass = 'flex min-h-12 w-full items-center border-t border-line px-4 text-left text-sm text-text-2 transition-colors hover:bg-surface-hover hover:text-text-1 sm:px-5';
 
-function Editor({ companyId, occupationId, source, onReload }: { companyId: string; occupationId: string; source: Version; onReload: () => void }) {
+function Editor({ companyId, source, onReload }: { companyId: string; source: Version | OwnRole; onReload: () => void }) {
   const navigate = useNavigate();
-  const save = useSaveVersion(companyId, occupationId);
-  const remove = useDeleteVersion(companyId);
+  // A version of a career, or the company's own role: no standard behind it, every skill on it the company's own.
+  const standardOf = source.occupation;
+  const roleId = source.occupation ? null : (source as OwnRole).role.id;
+  const occupationId = standardOf?.id ?? '';
+  const saveVersion = useSaveVersion(companyId, occupationId);
+  const saveOwn = useSaveOwnRole(companyId, roleId ?? '');
+  const save = roleId ? saveOwn : saveVersion;
+  const removeVersion = useDeleteVersion(companyId);
+  const removeOwn = useDeleteOwnRole(companyId);
+  const remove = roleId ? removeOwn : removeVersion;
+  const [title, setTitle] = useState(source.title);
   const [draft, setDraft] = useState<VersionDraft>(() => draftFromVersion(source));
   const [deleting, setDeleting] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -106,25 +125,29 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
   const latest = useRef(draft);
   const sent = useRef(changesOf(draft));
   const busy = useRef(false);
-  const { mutate } = save;
+  const mutateVersion = saveVersion.mutate;
+  const mutateOwn = saveOwn.mutate;
   const push = useCallback(() => {
     if (busy.current) return;
     const changes = changesOf(latest.current);
     if (sameChanges(changes, sent.current)) return;
     busy.current = true;
-    mutate(changes, {
-      onSuccess: (saved) => {
+    const handlers = {
+      onSuccess: (saved: Version | OwnRole) => {
         sent.current = changes;
         latest.current = mergeSaved(latest.current, saved);
         setDraft(latest.current);
       },
-      onSettled: (_saved, error) => {
+      onSettled: (_saved: unknown, error: unknown) => {
         busy.current = false;
         // After a refusal the draft waits for the person; otherwise whatever was tapped meanwhile goes now.
         if (!error) push();
       },
-    });
-  }, [mutate]);
+    };
+    // An own role's every skill is its own: what a version sends as its additions is the whole of it.
+    if (roleId) mutateOwn({ skills: changes.added, tools: changes.tools }, handlers);
+    else mutateVersion(changes satisfies VersionChanges, handlers);
+  }, [mutateOwn, mutateVersion, roleId]);
 
   const change = (next: VersionDraft, said: string) => {
     latest.current = next;
@@ -147,9 +170,10 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
     () =>
       draft.skills.map((skill) => {
         const on = isOn(draft, skill);
-        return { skill, on, differs: skill.standard ? !on : true };
+        // A role of the company's own has no standard to differ from: no row is marked.
+        return { skill, on, differs: !roleId && (skill.standard ? !on : true) };
       }),
-    [draft]
+    [draft, roleId]
   );
   const rowById = useMemo(() => new Map(rows.map((row) => [row.skill.id, row])), [rows]);
   const parts: Part[] = useMemo(() => {
@@ -167,8 +191,8 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
   const standardCount = rows.filter((row) => row.skill.standard).length;
   const usedOfStandard = rows.filter((row) => row.skill.standard && row.on).length;
   const ownOn = rows.filter((row) => !row.skill.standard && row.on).length;
-  const changed = usedOfStandard < standardCount || ownOn > 0;
-  const pageOf = versionPath(occupationId, source.company);
+  const changed = !roleId && (usedOfStandard < standardCount || ownOn > 0);
+  const pageOf = standardOf ? versionPath(standardOf.id, source.company) : null;
   useEffect(() => {
     if (!changed) setShowing('all');
   }, [changed]);
@@ -232,22 +256,35 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
     setResetting(false);
   };
 
-  const figures = changed
-    ? [`${standardCount} in the standard`, `${usedOfStandard} used`, ownOn > 0 ? `${ownOn} of your own` : null].filter(Boolean).join(' · ')
-    : `${plural(usedOfStandard, 'skill', 'skills')}, as the standard`;
+  // An own role with no skill yet says nothing here: its list says "None yet.".
+  const figures = roleId
+    ? ownOn > 0
+      ? plural(ownOn, 'skill', 'skills')
+      : null
+    : changed
+      ? [`${standardCount} in the standard`, `${usedOfStandard} used`, ownOn > 0 ? `${ownOn} of your own` : null].filter(Boolean).join(' · ')
+      : `${plural(usedOfStandard, 'skill', 'skills')}, as the standard`;
 
   return (
     <PageContainer size="wide">
       <header className="mb-5" data-role-heading>
         <p className={cn(labelClass, 'mb-1.5')}>Role</p>
-        <h1 className={cn(pageTitleClass, 'break-words [text-wrap:balance]')}>{source.title}</h1>
+        <h1 className={cn(pageTitleClass, 'break-words [text-wrap:balance]')} data-role-title>
+          {title}
+        </h1>
         <div className="flex flex-wrap items-center gap-x-4">
-          <RecordTags>
-            <RecordTag to={`/occupations/${occupationId}`} kind="Career" name={`Standard ${source.occupation.title}`} data-role-standard="" />
-          </RecordTags>
-          <Link to={pageOf} className={cn(textButtonClass, 'mt-3')} data-version-page>
-            Its page
-          </Link>
+          {standardOf && pageOf ? (
+            <>
+              <RecordTags>
+                <RecordTag to={`/occupations/${standardOf.id}`} kind="Career" name={`Standard ${standardOf.title}`} data-role-standard="" />
+              </RecordTags>
+              <Link to={pageOf} className={cn(textButtonClass, 'mt-3')} data-version-page>
+                Its page
+              </Link>
+            </>
+          ) : (
+            roleId && <RenameRole companyId={companyId} roleId={roleId} title={title} onRenamed={setTitle} />
+          )}
           <span className="mt-3 text-[13px] text-text-3" role="status" data-version-saved>
             {save.isPending ? 'Saving' : save.isError ? '' : 'Saved'}
           </span>
@@ -263,7 +300,7 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
               selection={selection}
               overlay={overlay}
               onChoose={onWheel}
-              label={`${source.title} on the Atlas of Manufacturing. The list beside it holds the same skills in words, and is where the role is changed.`}
+              label={`${title} on the Atlas of Manufacturing. The list beside it holds the same skills in words, and is where the role is changed.`}
               className="h-[340px] sm:h-[440px] lg:h-[min(660px,calc(100vh-var(--header-height)-48px))]"
             >
               {(selection.core || selection.field >= 0) && (
@@ -299,9 +336,11 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
                   </button>
                 )}
               </div>
-              <p className="text-sm tabular-nums text-text-2" data-version-status>
-                {figures}
-              </p>
+              {figures && (
+                <p className="text-sm tabular-nums text-text-2" data-version-status>
+                  {figures}
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3 sm:px-5">
               <div className="min-w-0 flex-1 basis-60">
@@ -408,7 +447,7 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
       <ConfirmDialog
         open={resetting}
         title="Back to the standard?"
-        description={<p>Every skill of the standard {source.occupation.title} is used again, and the skills of your own come off. The tools you marked stay.</p>}
+        description={<p>Every skill of the standard {standardOf?.title} is used again, and the skills of your own come off. The tools you marked stay.</p>}
         confirmLabel="Back to the standard"
         onConfirm={backToStandard}
         onCancel={() => setResetting(false)}
@@ -418,13 +457,15 @@ function Editor({ companyId, occupationId, source, onReload }: { companyId: stri
         title="Delete this role?"
         description={
           <p>
-            {source.title} is removed for good, with its skills of its own and its tools. The standard {source.occupation.title} stays as it is.
+            {standardOf
+              ? `${title} is removed for good, with its skills of its own and its tools. The standard ${standardOf.title} stays as it is.`
+              : `${title} is removed for good, with its skills and its tools.`}
           </p>
         }
         confirmLabel="Delete role"
         busy={remove.isPending}
         error={remove.error}
-        onConfirm={() => remove.mutate(occupationId, { onSuccess: () => navigate(rolesHref(companyId)) })}
+        onConfirm={() => (roleId ? removeOwn.mutate(roleId, { onSuccess: () => navigate(rolesHref(companyId)) }) : removeVersion.mutate(occupationId, { onSuccess: () => navigate(rolesHref(companyId)) }))}
         onCancel={() => setDeleting(false)}
       />
       <p className="sr-only" role="status" aria-live="polite">
@@ -483,5 +524,106 @@ function RoleRow({ row, runs, onTap, onTool, onPoint }: RoleRowProps) {
         </ul>
       )}
     </li>
+  );
+}
+
+/**
+ * The name of the company's own role, changed in place: "Rename" opens one field with Save and Cancel. A name a
+ * career of the catalogue has, or another of the company's own roles has, is refused beside the field.
+ */
+function RenameRole({ companyId, roleId, title, onRenamed }: { companyId: string; roleId: string; title: string; onRenamed: (title: string) => void }) {
+  const rename = useSaveOwnRole(companyId, roleId);
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(title);
+  const [problem, setProblem] = useState<string | null>(null);
+  const field = useId();
+  const opener = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (open) document.getElementById(field)?.focus();
+  }, [open, field]);
+
+  if (!open) {
+    return (
+      <button
+        ref={opener}
+        type="button"
+        onClick={() => {
+          setValue(title);
+          setProblem(null);
+          rename.reset();
+          setOpen(true);
+        }}
+        className={cn(textButtonClass, 'mt-3')}
+        data-role-rename
+      >
+        Rename
+      </button>
+    );
+  }
+  const close = () => {
+    setOpen(false);
+    requestAnimationFrame(() => opener.current?.focus());
+  };
+  const submit = () => {
+    if (rename.isPending) return;
+    const next = ownRoleTitle(value);
+    if (!next) {
+      setProblem("A role's name is 2 to 80 characters.");
+      return;
+    }
+    if (next === title) return close();
+    rename.mutate(
+      { title: next },
+      {
+        onSuccess: (saved) => {
+          onRenamed(saved.title);
+          close();
+        },
+        onError: (error) => setProblem(error instanceof ApiError ? error.message : 'It could not be renamed.'),
+      }
+    );
+  };
+  return (
+    <form
+      className="mt-3 flex w-full max-w-md flex-wrap items-start gap-2"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+      data-role-rename-form
+    >
+      <label htmlFor={field} className="sr-only">
+        Name of the role
+      </label>
+      <input
+        id={field}
+        type="text"
+        autoComplete="off"
+        maxLength={80}
+        value={value}
+        aria-invalid={problem ? true : undefined}
+        aria-describedby={problem ? `${field}-problem` : undefined}
+        onChange={(event) => {
+          setValue(event.target.value);
+          setProblem(null);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') close();
+        }}
+        className={cn(fieldClass, 'min-w-0 flex-1 basis-48')}
+      />
+      <button type="submit" aria-disabled={rename.isPending || undefined} className={cn(textButtonClass, busyButtonClass, 'min-h-[42px]')}>
+        Save
+      </button>
+      <button type="button" onClick={close} className={cn(textButtonClass, 'min-h-[42px]')}>
+        Cancel
+      </button>
+      {problem && (
+        <p id={`${field}-problem`} role="alert" className="w-full text-xs text-danger">
+          {problem}
+        </p>
+      )}
+    </form>
   );
 }

@@ -11,7 +11,7 @@ import { useCompanyRequests } from '../lib/employerCompanies';
 import { useViewer } from '../lib/viewer';
 import { companyAt, readCompanyView, yourCompanyHref } from '../lib/yourCompany';
 import JobForm, { type JobFormCompany } from '../components/jobs/JobForm';
-import VersionEditor from '../components/versions/VersionEditor';
+import VersionEditor, { type RoleSubject } from '../components/versions/VersionEditor';
 import { AccountGate, LoadError, PageLoading, RowsSkeleton } from '../components/account/parts';
 import { DetailSection, EmptyState, PageContainer, PageHeader } from '../components/layout/Page';
 import { CompanyAccess, CompanySearch, DeclinedRequests, HiringSwitch, PendingRequests } from '../components/workspace/Access';
@@ -36,13 +36,15 @@ export default function Employer() {
  * for a new job, `?copy=<job>` for another like an existing one, `?edit=<job>`
  * to change one. `&from=job` says the form was opened from the job's own page.
  * `?company=<id>&career=<id>` is the editor of that company's role for the
- * career.
+ * career, and `?company=<id>&role=<id>` the editor of one of its own roles.
  */
 function EmployerPage({ user }: { user: AccountUser }) {
   const [params] = useSearchParams();
   const versionCompany = params.get('company');
   const versionCareer = params.get('career');
-  if (versionCompany && versionCareer) return <VersionEditorPage key={`${versionCompany}:${versionCareer}`} user={user} companyId={versionCompany} occupationId={versionCareer} />;
+  const ownRole = params.get('role');
+  if (versionCompany && versionCareer) return <VersionEditorPage key={`${versionCompany}:${versionCareer}`} user={user} companyId={versionCompany} subject={{ career: versionCareer }} />;
+  if (versionCompany && ownRole) return <VersionEditorPage key={`${versionCompany}:role:${ownRole}`} user={user} companyId={versionCompany} subject={{ role: ownRole }} />;
   const editId = params.get('edit');
   const copyId = params.get('copy');
   const sourceId = editId ?? copyId;
@@ -201,7 +203,7 @@ function EmployerHome({ user, posting }: { user: AccountUser; posting: boolean }
  * is not theirs, said plainly. (The server refuses their saves whatever is
  * drawn here.)
  */
-function VersionEditorPage({ user, companyId, occupationId }: { user: AccountUser; companyId: string; occupationId: string }) {
+function VersionEditorPage({ user, companyId, subject }: { user: AccountUser; companyId: string; subject: RoleSubject }) {
   const employer = useEmployer();
   useYourCompanyTitle();
   if (employer.isPending) return <PageLoading label="Loading role" />;
@@ -222,7 +224,7 @@ function VersionEditorPage({ user, companyId, occupationId }: { user: AccountUse
       </PageContainer>
     );
   }
-  return <VersionEditor companyId={companyId} occupationId={occupationId} />;
+  return <VersionEditor companyId={companyId} subject={subject} />;
 }
 
 // ---------------------------------------------------------------------------

@@ -29,7 +29,7 @@ router.param('occupationId', uuidParam);
 // The company, by id or slug, found once: the handlers below read its id from `companyOf`, never from the
 // address. (A parameter of the path this router is mounted on is set afresh for each handler, so an id written
 // to `req.params` here does not reach them: a slug used to arrive at the statement as if it were an id.)
-router.use(async (req: Request, res: Response, next: NextFunction) => {
+export async function findCompanyOfAddress(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const raw = req.params.company;
     if (req.method !== 'GET' && !isUuid(raw)) {
@@ -46,13 +46,14 @@ router.use(async (req: Request, res: Response, next: NextFunction) => {
   } catch (error) {
     next(error);
   }
-});
+}
+router.use(findCompanyOfAddress);
 
 /** The id of the company the address names, as the middleware above found it. */
-const companyOf = (res: Response): string => (res.locals.company as { id: string }).id;
+export const companyOf = (res: Response): string => (res.locals.company as { id: string }).id;
 
 /** Continue only for someone who may act for the company: 401 signed out, 403 otherwise. */
-function requireCompanyWriter(req: Request, res: Response, next: NextFunction): void {
+export function requireCompanyWriter(req: Request, res: Response, next: NextFunction): void {
   getSessionUser(req).then(async (user) => {
     if (!user) res.status(401).json({ error: 'Sign in required' });
     else if (!(await canManageCompany(user, companyOf(res)))) res.status(403).json({ error: "Only the company's own people can change its careers." });

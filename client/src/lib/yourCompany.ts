@@ -49,6 +49,21 @@ export function roleEditorHref(companyId: string, occupationId: string): string 
   return `/employer?company=${companyId}&career=${occupationId}`;
 }
 
+/** Where a company's people change one of its own roles (no career behind it): Your company, with the role in the address. */
+export function ownRoleEditorHref(companyId: string, roleId: string): string {
+  return `/employer?company=${companyId}&role=${roleId}`;
+}
+
+/** A role's editor: its career's, or for the company's own role, its own. */
+export function roleHref(companyId: string, role: Pick<EmployerRole, 'id' | 'occupation'>): string {
+  return role.occupation ? roleEditorHref(companyId, role.occupation.id) : ownRoleEditorHref(companyId, role.id);
+}
+
+/** What a role is known by in the list and on the wheel: its career, or for the company's own role, its own id. */
+export function roleKey(role: Pick<EmployerRole, 'id' | 'occupation'>): string {
+  return role.occupation?.id ?? role.id;
+}
+
 /** A company's Roles view, by the company's id or slug: where a role's editor goes back to. */
 export function rolesHref(company: string): string {
   return yourCompanyHref({ company, view: 'roles' });
@@ -59,10 +74,12 @@ const skills = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 
 /**
  * The one grey line under a role: how many skills it has, and only where it differs from the standard career, how:
  * "24 skills", "22 skills · 22 of the standard's 23", "25 skills · all 23 of the standard · 2 of your own",
- * "24 skills · 22 of the standard's 23 · 2 of your own" (the role editor's own words).
+ * "24 skills · 22 of the standard's 23 · 2 of your own" (the role editor's own words). The company's own role, which
+ * has no standard, says so: "12 skills · your own role".
  */
-export function roleLine(role: Pick<EmployerRole, 'standard' | 'used' | 'own'>): string {
+export function roleLine(role: Pick<EmployerRole, 'standard' | 'used' | 'own'> & { occupation?: EmployerRole['occupation'] }): string {
   const total = role.used + role.own;
+  if (role.occupation === null) return total === 0 ? 'No skills · your own role' : `${skills(total)} · your own role`;
   if (total === 0) return 'No skills';
   const parts = [skills(total)];
   const short = role.used < role.standard;

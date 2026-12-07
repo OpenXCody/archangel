@@ -1,6 +1,6 @@
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { db, companies, companyCareers, companyMembers, jobs, occupations } from '../db/index.js';
-import { isService, notAnEmployerHere } from './military.js';
+import { civilianCareer, isService, notAnEmployerHere } from './military.js';
 import { recordAudit, type Executor } from './audit.js';
 import type { SessionUser } from './auth.js';
 import { listOpenJobs } from './openJobs.js';
@@ -11,7 +11,7 @@ import { byCompanyStanding, companyStandings } from './industries.js';
 import { placeOf, placeSql, type SkillPlace } from './taxonomy.js';
 import { routeJoins, routeOrder } from './route.js';
 import { isUuid } from './writes.js';
-import { VERSION_ADDED_MAX, VERSION_TOOLS_MAX, versionTitle, type VersionOrigin } from '../../shared/versions.js';
+import { OWN_ROLE_TITLE_MAX, OWN_ROLE_TITLE_MIN, VERSION_ADDED_MAX, VERSION_TOOLS_MAX, ownRoleTitle, versionTitle, type VersionOrigin } from '../../shared/versions.js';
 
 /**
  * A company's version of a career: how the career is done at that company,
@@ -87,6 +87,22 @@ export interface Version {
   /** The standard's skills it leaves out, in path order. */
   leftOut: VersionSkill[];
 }
+
+/**
+ * A company's own role as a path ready to draw: a role it hires for that is no
+ * career of the catalogue (migration 0123). Read as a version with no standard:
+ * every skill on it is the company's (`added`), and none is left out. Seen in
+ * Your company alone: every public reader of a version joins its career.
+ */
+export interface OwnRole extends Omit<Version, 'occupation' | 'leftOut'> {
+  occupation: null;
+  /** The role, by its own id and name. */
+  role: { id: string; title: string };
+  leftOut: [];
+}
+
+/** The most skills a company's own role holds: a career's path is at most 34. */
+export const OWN_ROLE_SKILLS_MAX = 60;
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 
@@ -183,7 +199,12 @@ export function versionsOfCareer(occupationId: string, limit = 200): Promise<Ver
  * skills, which is what the company's atlas lays over the wheel.
  */
 export interface RoleSummary {
-  occupation: { id: string; title: string };
+  /** The role's own id (company_careers). */
+  id: string;
+  /** Its name: its career's title, or for the company's own role, the name the company gave it. */
+  title: string;
+  /** The career it is the company's take on; null for the company's own role. */
+  occupation: { id: string; title: string } | null;
   /** How many skills the standard career has. */
   standard: number;
   /** How many of the standard's skills the role uses. */
@@ -202,9 +223,9 @@ export interface RoleSummary {
 export async function rolesOfCompanies(companyIds: string[]): Promise<Map<string, RoleSummary[]>> {
   const byCompany = new Map<string, RoleSummary[]>();
   if (companyIds.length === 0) return byCompany;
-  const rows = rowsOf<{ company_id: string; occupation_id: string; title: string; standard: number; on_path: [string, boolean][] | string }>(
+  const rows = rowsOf<{ id: string; company_id: string; occupation_id: string | null; title: string; standard: number; on_path: [string, boolean][] | string }>(
     await db.execute(sql`
-      SELECT cc.company_id, o.id AS occupation_id, o.title,
+      SELECT cc.id, cc.company_id, o.id AS occupation_id, COALESCE(o.title, cc.title) AS title,
         (SELECT COUNT(*)::int FROM occupation_skills os WHERE os.occupation_id = cc.occupation_id) AS standard,
         (SELECT COALESCE(json_agg(json_build_array(p.id, p.standard) ORDER BY p.place), '[]'::json) FROM (
            SELECT s.id,
@@ -218,16 +239,19 @@ export async function rolesOfCompanies(companyIds: string[]): Promise<Map<string
                SELECT x.skill_id FROM company_career_skills x WHERE x.company_career_id = cc.id)
              AND ${onVersionPath(sql`s.id`)}) p) AS on_path
       FROM company_careers cc
-      INNER JOIN occupations o ON o.id = cc.occupation_id
+      -- A company's own role has no career: it is listed by its own name.
+      LEFT JOIN occupations o ON o.id = cc.occupation_id
       WHERE cc.company_id IN (${sql.join(companyIds.map((id) => sql`${id}::uuid`), sql`, `)})
-      ORDER BY lower(o.title), o.id
+      ORDER BY lower(COALESCE(o.title, cc.title)), cc.id
     `)
   );
   for (const row of rows) {
     const onPath = typeof row.on_path === 'string' ? (JSON.parse(row.on_path) as [string, boolean][]) : (row.on_path ?? []);
     const used = onPath.filter(([, standard]) => standard).length;
     const role: RoleSummary = {
-      occupation: { id: String(row.occupation_id), title: String(row.title) },
+      id: String(row.id),
+      title: String(row.title),
+      occupation: row.occupation_id ? { id: String(row.occupation_id), title: String(row.title) } : null,
       standard: Number(row.standard) || 0,
       used,
       own: onPath.length - used,
@@ -266,7 +290,48 @@ export async function readVersion(executor: Executor, companyId: string, occupat
     `)
   );
   if (!head) return null;
+  const { skills, leftOut } = await pathOf(executor, head.id, occupationId);
+  return {
+    company: { id: head.company_id, name: head.company_name, slug: head.slug, domain: head.domain },
+    occupation: { id: head.occupation_id, title: head.title, description: head.description },
+    title: versionTitle(head.company_name, head.title),
+    origin: head.origin as VersionOrigin,
+    updatedAt: new Date(head.updated_at).toISOString(),
+    skills,
+    leftOut,
+  };
+}
 
+/** One of a company's own roles as a path ready to draw, or null when the company has no such role. */
+export async function readOwnRole(executor: Executor, companyId: string, roleId: string): Promise<OwnRole | null> {
+  const [head] = rowsOf<Omit<HeadRow, 'occupation_id' | 'description'>>(
+    await executor.execute(sql`
+      SELECT cc.id, cc.origin, cc.updated_at, c.id AS company_id, c.name AS company_name, c.slug, c.domain, cc.title
+      FROM company_careers cc
+      INNER JOIN companies c ON c.id = cc.company_id
+      WHERE cc.company_id = ${companyId} AND cc.id = ${roleId} AND cc.occupation_id IS NULL AND ${companyInScope('c')}
+    `)
+  );
+  if (!head) return null;
+  const { skills } = await pathOf(executor, head.id, null);
+  return {
+    company: { id: head.company_id, name: head.company_name, slug: head.slug, domain: head.domain },
+    occupation: null,
+    role: { id: head.id, title: head.title },
+    title: head.title,
+    origin: head.origin as VersionOrigin,
+    updatedAt: new Date(head.updated_at).toISOString(),
+    skills,
+    leftOut: [],
+  };
+}
+
+/**
+ * Every skill a role touches, in path order: the standard's (none for the company's own role) and the ones it
+ * adds; each kept skill with its tools, saying which the company runs, and the standard's it leaves out apart.
+ */
+async function pathOf(executor: Executor, roleId: string, occupationId: string | null): Promise<{ skills: VersionSkill[]; leftOut: VersionSkill[] }> {
+  const head = { id: roleId };
   // Every skill the version touches: the standard's, and the ones it adds. In path order.
   const place = placeSql('s');
   const skillRows = rowsOf<{ id: string; name: string; how_learned: string | null; description: string | null; standard: boolean; change: string | null; level: unknown; group_slug: unknown; group_name: unknown; domain_slug: unknown; domain_name: unknown }>(
@@ -320,16 +385,7 @@ export async function readVersion(executor: Executor, companyId: string, occupat
     };
     (out ? leftOut : skills).push(skill);
   }
-
-  return {
-    company: { id: head.company_id, name: head.company_name, slug: head.slug, domain: head.domain },
-    occupation: { id: head.occupation_id, title: head.title, description: head.description },
-    title: versionTitle(head.company_name, head.title),
-    origin: head.origin as VersionOrigin,
-    updatedAt: new Date(head.updated_at).toISOString(),
-    skills,
-    leftOut,
-  };
+  return { skills, leftOut };
 }
 
 /** The open jobs for a career at one company: what a version's page lists. */
@@ -395,7 +451,7 @@ async function auditVersion(
 }
 
 /** What a version says, in words, for the audit log. */
-function versionWords(version: Version): { adds: string[]; leavesOut: string[]; runs: string[] } {
+function versionWords(version: Pick<Version, 'skills' | 'leftOut'>): { adds: string[]; leavesOut: string[]; runs: string[] } {
   return {
     adds: version.skills.filter((skill) => skill.added).map((skill) => skill.name),
     leavesOut: version.leftOut.map((skill) => skill.name),
@@ -493,73 +549,7 @@ export async function changeVersion(actor: SessionUser, companyId: string, occup
     if (!head) throw new RecordRefusal(404, 'This company has no version of that career.');
     const before = actor.isAdmin ? await readVersion(tx, companyId, occupationId) : null;
 
-    const standard = new Set(
-      rowsOf<{ skill_id: string }>(await tx.execute(sql`SELECT skill_id FROM occupation_skills WHERE occupation_id = ${occupationId}`)).map((row) => String(row.skill_id))
-    );
-    const stored = rowsOf<{ skill_id: string; change: string }>(
-      await tx.execute(sql`SELECT skill_id, change FROM company_career_skills WHERE company_career_id = ${head.id}`)
-    );
-
-    if (leftOut?.some((id) => !standard.has(id))) {
-      throw new RecordRefusal(400, 'Only a skill on the standard path can be left out.', { field: 'leftOut' });
-    }
-    // A skill the standard already has is no addition: it is on the path as it is.
-    const adding = added?.filter((id) => !standard.has(id));
-    if (adding && adding.length > 0) {
-      const known = rowsOf(await tx.execute(sql`SELECT id FROM skills WHERE id IN (${sql.join(adding.map((id) => sql`${id}::uuid`), sql`, `)})`));
-      if (known.length !== adding.length) throw new RecordRefusal(400, 'One of the skills to add does not exist.', { field: 'added' });
-    }
-
-    // The skills on the version's path once this is saved.
-    const nowAdded = adding ?? stored.filter((row) => row.change === 'added' && !standard.has(String(row.skill_id))).map((row) => String(row.skill_id));
-    const nowOut = new Set(leftOut ?? stored.filter((row) => row.change === 'left_out').map((row) => String(row.skill_id)));
-    const path = new Set([...[...standard].filter((id) => !nowOut.has(id)), ...nowAdded]);
-
-    let running: { tool_id: string; skill_id: string }[] | null = null;
-    if (toolPairs) {
-      running =
-        toolPairs.length > 0
-          ? rowsOf<{ tool_id: string; skill_id: string }>(
-              await tx.execute(sql`SELECT ts.tool_id, ts.skill_id FROM tool_skills ts
-                WHERE (ts.skill_id, ts.tool_id) IN (${sql.join(toolPairs.map((pair) => sql`(${pair.skillId}::uuid, ${pair.toolId}::uuid)`), sql`, `)})`)
-            )
-          : [];
-      if (running.length !== toolPairs.length || running.some((tool) => !path.has(String(tool.skill_id)))) {
-        throw new RecordRefusal(400, 'Choose only tools of the skills on this path.', { field: 'tools' });
-      }
-    }
-
-    // The changes, each kind as the whole list it was given as.
-    const replace = async (change: 'added' | 'left_out', ids: string[]) => {
-      const keep = ids.length > 0 ? sql`AND skill_id NOT IN (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})` : sql``;
-      await tx.execute(sql`DELETE FROM company_career_skills WHERE company_career_id = ${head.id} AND change = ${change} ${keep}`);
-      if (ids.length === 0) return;
-      // A skill that carried the other kind of change (one that no longer applied) now carries this one.
-      await tx.execute(sql`
-        INSERT INTO company_career_skills (company_career_id, skill_id, change)
-        VALUES ${sql.join(ids.map((id) => sql`(${head.id}::uuid, ${id}::uuid, ${change})`), sql`, `)}
-        ON CONFLICT (company_career_id, skill_id) DO UPDATE SET change = EXCLUDED.change`);
-    };
-    if (adding) await replace('added', adding);
-    if (leftOut) await replace('left_out', leftOut);
-
-    if (running) {
-      const keep =
-        running.length > 0
-          ? sql`AND (skill_id, tool_id) NOT IN (${sql.join(running.map((tool) => sql`(${tool.skill_id}::uuid, ${tool.tool_id}::uuid)`), sql`, `)})`
-          : sql``;
-      await tx.execute(sql`DELETE FROM company_career_tools WHERE company_career_id = ${head.id} ${keep}`);
-      if (running.length > 0) {
-        await tx.execute(sql`
-          INSERT INTO company_career_tools (company_career_id, skill_id, tool_id)
-          VALUES ${sql.join(running.map((tool) => sql`(${head.id}::uuid, ${tool.skill_id}::uuid, ${tool.tool_id}::uuid)`), sql`, `)}
-          ON CONFLICT DO NOTHING`);
-      }
-    } else {
-      // The tools stay as they are, but for a skill that has just left the path.
-      const on = path.size > 0 ? sql`AND skill_id NOT IN (${sql.join([...path].map((id) => sql`${id}::uuid`), sql`, `)})` : sql``;
-      await tx.execute(sql`DELETE FROM company_career_tools WHERE company_career_id = ${head.id} ${on}`);
-    }
+    await changePath(tx, head.id, occupationId, { added, leftOut, toolPairs });
     await tx.update(companyCareers).set({ updatedBy: actor.id, updatedAt: new Date() }).where(eq(companyCareers.id, head.id));
 
     const after = (await readVersion(tx, companyId, occupationId)) as Version;
@@ -579,6 +569,89 @@ export async function changeVersion(actor: SessionUser, companyId: string, occup
   });
 }
 
+/**
+ * The changes to a role's path, inside its transaction: `added` (skills it adds), `leftOut` (skills of the standard it
+ * leaves out; a company's own role has no standard, so none), each a whole list, and `tools` (the tools it runs, a
+ * whole list of { skillId, toolId }); a list not sent stays as it is. A skill that leaves the path takes its tools.
+ */
+async function changePath(
+  tx: Executor,
+  roleId: string,
+  occupationId: string | null,
+  { added, leftOut, toolPairs, addedField = 'added' }: { added: string[] | undefined; leftOut: string[] | undefined; toolPairs: { skillId: string; toolId: string }[] | undefined; addedField?: string }
+): Promise<void> {
+  const head = { id: roleId };
+  const standard = new Set(
+    occupationId
+      ? rowsOf<{ skill_id: string }>(await tx.execute(sql`SELECT skill_id FROM occupation_skills WHERE occupation_id = ${occupationId}`)).map((row) => String(row.skill_id))
+      : []
+  );
+  const stored = rowsOf<{ skill_id: string; change: string }>(
+    await tx.execute(sql`SELECT skill_id, change FROM company_career_skills WHERE company_career_id = ${head.id}`)
+  );
+
+  if (leftOut?.some((id) => !standard.has(id))) {
+    throw new RecordRefusal(400, 'Only a skill on the standard path can be left out.', { field: 'leftOut' });
+  }
+  // A skill the standard already has is no addition: it is on the path as it is.
+  const adding = added?.filter((id) => !standard.has(id));
+  if (adding && adding.length > 0) {
+    const known = rowsOf(await tx.execute(sql`SELECT id FROM skills WHERE id IN (${sql.join(adding.map((id) => sql`${id}::uuid`), sql`, `)})`));
+    if (known.length !== adding.length) throw new RecordRefusal(400, 'One of the skills to add does not exist.', { field: addedField });
+  }
+
+  // The skills on the version's path once this is saved.
+  const nowAdded = adding ?? stored.filter((row) => row.change === 'added' && !standard.has(String(row.skill_id))).map((row) => String(row.skill_id));
+  const nowOut = new Set(leftOut ?? stored.filter((row) => row.change === 'left_out').map((row) => String(row.skill_id)));
+  const path = new Set([...[...standard].filter((id) => !nowOut.has(id)), ...nowAdded]);
+
+  let running: { tool_id: string; skill_id: string }[] | null = null;
+  if (toolPairs) {
+    running =
+      toolPairs.length > 0
+        ? rowsOf<{ tool_id: string; skill_id: string }>(
+            await tx.execute(sql`SELECT ts.tool_id, ts.skill_id FROM tool_skills ts
+              WHERE (ts.skill_id, ts.tool_id) IN (${sql.join(toolPairs.map((pair) => sql`(${pair.skillId}::uuid, ${pair.toolId}::uuid)`), sql`, `)})`)
+          )
+        : [];
+    if (running.length !== toolPairs.length || running.some((tool) => !path.has(String(tool.skill_id)))) {
+      throw new RecordRefusal(400, 'Choose only tools of the skills on this path.', { field: 'tools' });
+    }
+  }
+
+  // The changes, each kind as the whole list it was given as.
+  const replace = async (change: 'added' | 'left_out', ids: string[]) => {
+    const keep = ids.length > 0 ? sql`AND skill_id NOT IN (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})` : sql``;
+    await tx.execute(sql`DELETE FROM company_career_skills WHERE company_career_id = ${head.id} AND change = ${change} ${keep}`);
+    if (ids.length === 0) return;
+    // A skill that carried the other kind of change (one that no longer applied) now carries this one.
+    await tx.execute(sql`
+      INSERT INTO company_career_skills (company_career_id, skill_id, change)
+      VALUES ${sql.join(ids.map((id) => sql`(${head.id}::uuid, ${id}::uuid, ${change})`), sql`, `)}
+      ON CONFLICT (company_career_id, skill_id) DO UPDATE SET change = EXCLUDED.change`);
+  };
+  if (adding) await replace('added', adding);
+  if (leftOut) await replace('left_out', leftOut);
+
+  if (running) {
+    const keep =
+      running.length > 0
+        ? sql`AND (skill_id, tool_id) NOT IN (${sql.join(running.map((tool) => sql`(${tool.skill_id}::uuid, ${tool.tool_id}::uuid)`), sql`, `)})`
+        : sql``;
+    await tx.execute(sql`DELETE FROM company_career_tools WHERE company_career_id = ${head.id} ${keep}`);
+    if (running.length > 0) {
+      await tx.execute(sql`
+        INSERT INTO company_career_tools (company_career_id, skill_id, tool_id)
+        VALUES ${sql.join(running.map((tool) => sql`(${head.id}::uuid, ${tool.skill_id}::uuid, ${tool.tool_id}::uuid)`), sql`, `)}
+        ON CONFLICT DO NOTHING`);
+    }
+  } else {
+    // The tools stay as they are, but for a skill that has just left the path.
+    const on = path.size > 0 ? sql`AND skill_id NOT IN (${sql.join([...path].map((id) => sql`${id}::uuid`), sql`, `)})` : sql``;
+    await tx.execute(sql`DELETE FROM company_career_tools WHERE company_career_id = ${head.id} ${on}`);
+  }
+}
+
 /** Delete a company's version of a career. Null when it had none. */
 export async function removeVersion(actor: SessionUser, companyId: string, occupationId: string): Promise<{ title: string } | null> {
   return db.transaction(async (tx) => {
@@ -596,18 +669,160 @@ export async function removeVersion(actor: SessionUser, companyId: string, occup
 }
 
 // ---------------------------------------------------------------------------
+// A company's own roles (migration 0123): no career behind them, seen in Your company alone
+// ---------------------------------------------------------------------------
+
+/** A civilian career of the catalogue that has this name, as its title or another of its names, in any letter case. */
+async function careerNamed(executor: Executor, title: string): Promise<{ id: string; title: string } | null> {
+  const [row] = rowsOf<{ id: string; title: string }>(
+    await executor.execute(sql`
+      SELECT o.id, o.title FROM occupations o
+      WHERE ${civilianCareer('o')}
+        AND (lower(o.title) = lower(${title})
+          OR EXISTS (SELECT 1 FROM occupation_aliases a WHERE a.canonical_occupation_id = o.id AND lower(a.alias_text) = lower(${title})))
+      ORDER BY (lower(o.title) = lower(${title})) DESC, o.title
+      LIMIT 1
+    `)
+  );
+  return row ? { id: String(row.id), title: String(row.title) } : null;
+}
+
+/** The company's own role of this name (any letter case), but `except`. */
+async function ownRoleNamed(executor: Executor, companyId: string, title: string, except?: string): Promise<{ id: string; title: string } | null> {
+  const [row] = rowsOf<{ id: string; title: string }>(
+    await executor.execute(sql`
+      SELECT id, title FROM company_careers
+      WHERE company_id = ${companyId} AND occupation_id IS NULL AND lower(title) = lower(${title}) ${except ? sql`AND id <> ${except}` : sql``}
+      LIMIT 1
+    `)
+  );
+  return row ? { id: String(row.id), title: String(row.title) } : null;
+}
+
+const TITLE_REFUSAL = `A role's name is ${OWN_ROLE_TITLE_MIN} to ${OWN_ROLE_TITLE_MAX} characters.`;
+
+/**
+ * A name a company's own role cannot take: a career's (that career is the role to take, and make the company's own
+ * there: 409 with `career`), or another of its own roles' (409 with `existing`).
+ */
+async function refuseTakenName(executor: Executor, companyId: string, title: string, except?: string): Promise<void> {
+  const career = await careerNamed(executor, title);
+  if (career) throw new RecordRefusal(409, `${career.title} is a career already: choose it from the careers, and make it your own there.`, { field: 'title', career });
+  const existing = await ownRoleNamed(executor, companyId, title, except);
+  if (existing) throw new RecordRefusal(409, `There is a role called ${existing.title} already.`, { field: 'title', existing: { roleId: existing.id, title: existing.title } });
+}
+
+/**
+ * Add one of a company's own roles, named, with no skills yet. Throws RecordRefusal: 404 for a company that is not
+ * there, 400 (field `title`) for a name that is not 2 to 80 characters, 409 for a name that is taken
+ * (`refuseTakenName`).
+ */
+export async function addOwnRole(actor: SessionUser, companyId: string, rawTitle: unknown): Promise<OwnRole> {
+  const title = ownRoleTitle(rawTitle);
+  if (!title) throw new RecordRefusal(400, TITLE_REFUSAL, { field: 'title' });
+  return db.transaction(async (tx) => {
+    const [company] = await tx.select({ id: companies.id, name: companies.name }).from(companies).where(eq(companies.id, companyId)).limit(1);
+    if (!company) throw new RecordRefusal(404, 'Company not found');
+    if (await isService(tx, company.id)) throw new RecordRefusal(400, notAnEmployerHere(company.name));
+    await refuseTakenName(tx, companyId, title);
+    const made = await tx
+      .insert(companyCareers)
+      .values({ companyId, occupationId: null, title, origin: await originOf(tx, actor, companyId), createdBy: actor.id, updatedBy: actor.id })
+      .onConflictDoNothing()
+      .returning({ id: companyCareers.id });
+    // Two adds of one name at once: the second finds the first.
+    if (made.length === 0) {
+      await refuseTakenName(tx, companyId, title);
+      throw new RecordRefusal(409, 'There is a role of that name already.', { field: 'title' });
+    }
+    await auditVersion(tx, actor, { companyId, companyName: company.name, careerTitle: title }, 'own role added', {});
+    return (await readOwnRole(tx, companyId, made[0].id)) as OwnRole;
+  });
+}
+
+/**
+ * Change one of a company's own roles: `title` (its name), `skills` (every skill on it, a whole list of ids) and
+ * `tools` (the tools it runs, a whole list of { skillId, toolId }), each optional; one not sent stays as it is.
+ * Throws RecordRefusal naming the `field`, as `changeVersion` does, and 409 for a name that is taken.
+ */
+export async function changeOwnRole(actor: SessionUser, companyId: string, roleId: string, body: unknown): Promise<OwnRole> {
+  const input = (body && typeof body === 'object' ? body : {}) as { title?: unknown; skills?: unknown; tools?: unknown };
+  const skills = readIds(input.skills, OWN_ROLE_SKILLS_MAX);
+  const toolPairs = readToolPairs(input.tools, VERSION_TOOLS_MAX);
+  const title = input.title === undefined ? undefined : ownRoleTitle(input.title);
+  if (skills === null) throw new RecordRefusal(400, `skills must be a list of at most ${OWN_ROLE_SKILLS_MAX} skill ids.`, { field: 'skills' });
+  if (toolPairs === null) throw new RecordRefusal(400, `tools must be a list of at most ${VERSION_TOOLS_MAX} { skillId, toolId }.`, { field: 'tools' });
+  if (title === null) throw new RecordRefusal(400, TITLE_REFUSAL, { field: 'title' });
+  if (title === undefined && skills === undefined && toolPairs === undefined) throw new RecordRefusal(400, 'Nothing to change.');
+
+  return db.transaction(async (tx) => {
+    // The role is held, so two saves of it cannot cross.
+    const [head] = rowsOf<{ id: string; title: string; company_name: string }>(
+      await tx.execute(sql`
+        SELECT cc.id, cc.title, c.name AS company_name
+        FROM company_careers cc
+        INNER JOIN companies c ON c.id = cc.company_id
+        WHERE cc.company_id = ${companyId} AND cc.id = ${roleId} AND cc.occupation_id IS NULL
+        FOR UPDATE OF cc
+      `)
+    );
+    if (!head) throw new RecordRefusal(404, 'This company has no such role.');
+    const before = actor.isAdmin ? await readOwnRole(tx, companyId, roleId) : null;
+    if (title !== undefined && title !== head.title) {
+      await refuseTakenName(tx, companyId, title, head.id);
+      await tx.update(companyCareers).set({ title }).where(eq(companyCareers.id, head.id));
+    }
+    if (skills !== undefined || toolPairs !== undefined) await changePath(tx, head.id, null, { added: skills, leftOut: undefined, toolPairs, addedField: 'skills' });
+    await tx.update(companyCareers).set({ updatedBy: actor.id, updatedAt: new Date() }).where(eq(companyCareers.id, head.id));
+
+    const after = (await readOwnRole(tx, companyId, roleId)) as OwnRole;
+    if (before) {
+      const was = versionWords(before);
+      const is = versionWords(after);
+      const changes: Record<string, [string[], string[]] | [string, string]> = {};
+      if (before.title !== after.title) changes.title = [before.title, after.title];
+      for (const key of ['adds', 'runs'] as const) {
+        if (was[key].join('\n') !== is[key].join('\n')) changes[key] = [was[key], is[key]];
+      }
+      if (Object.keys(changes).length > 0) {
+        await auditVersion(tx, actor, { companyId, companyName: head.company_name, careerTitle: after.title }, 'own role changed', { changes });
+      }
+    }
+    return after;
+  });
+}
+
+/** Delete one of a company's own roles. Null when the company has no such role. */
+export async function removeOwnRole(actor: SessionUser, companyId: string, roleId: string): Promise<{ title: string } | null> {
+  return db.transaction(async (tx) => {
+    const role = await readOwnRole(tx, companyId, roleId);
+    if (!role) return null;
+    await tx.delete(companyCareers).where(and(eq(companyCareers.companyId, companyId), eq(companyCareers.id, roleId)));
+    const words = versionWords(role);
+    await auditVersion(tx, actor, { companyId, companyName: role.company.name, careerTitle: role.title }, 'own role deleted', {
+      ...(words.adds.length > 0 ? { adds: words.adds } : {}),
+      ...(words.runs.length > 0 ? { runs: words.runs } : {}),
+    });
+    return { title: role.title };
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Merges (called by recordMerge.ts, inside its transaction)
 // ---------------------------------------------------------------------------
 
 /**
  * A company or a career that is merged into another takes its versions with
  * it. Where the kept record already has a version of the same career (or for
- * the same company), that one stands and the merged record's goes with it.
+ * the same company), that one stands and the merged record's goes with it; so
+ * does a company's own role whose name the kept company's own roles already have.
  */
 export async function moveVersions(tx: Executor, kind: 'company' | 'career', fromId: string, intoId: string): Promise<void> {
   if (kind === 'company') {
+    // An own role (no career) moves unless the kept company has an own role of its name.
     await tx.execute(sql`UPDATE company_careers x SET company_id = ${intoId} WHERE x.company_id = ${fromId}
-      AND NOT EXISTS (SELECT 1 FROM company_careers y WHERE y.company_id = ${intoId} AND y.occupation_id = x.occupation_id)`);
+      AND NOT EXISTS (SELECT 1 FROM company_careers y WHERE y.company_id = ${intoId}
+        AND (y.occupation_id = x.occupation_id OR (x.occupation_id IS NULL AND y.occupation_id IS NULL AND lower(y.title) = lower(x.title))))`);
   } else {
     await tx.execute(sql`UPDATE company_careers x SET occupation_id = ${intoId} WHERE x.occupation_id = ${fromId}
       AND NOT EXISTS (SELECT 1 FROM company_careers y WHERE y.occupation_id = ${intoId} AND y.company_id = x.company_id)`);
