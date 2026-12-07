@@ -2175,6 +2175,7 @@ interface DeviceVersion {
   title: string;
   skills: DeviceVersionSkill[];
   leftOut: DeviceVersionSkill[];
+  published?: boolean;
 }
 
 /**
@@ -2759,7 +2760,12 @@ test("an employer edits a role with a thumb: the wheel beside it, a tap takes a 
   let current = version!;
   await page.route(`**/api/companies/${company.id}/careers/${occupation.id}`, async (route) => {
     if (route.request().method() !== 'PUT') return route.fallback();
-    const body = route.request().postDataJSON() as { added?: string[]; leftOut?: string[]; tools?: { skillId: string; toolId: string }[] };
+    const body = route.request().postDataJSON() as { added?: string[]; leftOut?: string[]; tools?: { skillId: string; toolId: string }[]; published?: boolean };
+    // Publishing changes nothing else: the version as it stands, published or a draft.
+    if (body.published !== undefined && body.added === undefined && body.leftOut === undefined && body.tools === undefined) {
+      current = { ...current, published: body.published };
+      return route.fulfill({ json: current });
+    }
     saves.push(body);
     const every = [...current.skills, ...current.leftOut];
     const out = new Set(body.leftOut ?? current.leftOut.map((skill) => skill.id));
@@ -2791,6 +2797,18 @@ test("an employer edits a role with a thumb: the wheel beside it, a tap takes a 
   await row.locator('a').click();
   await expect(page).toHaveURL(new RegExp(`/employer\\?company=${company.id}&career=${occupation.id}$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(version!.title);
+  // Published, it has its page and can be taken back to a draft; a draft says so above its name and offers to publish.
+  await expect(page.locator('[data-role-state]')).toHaveAttribute('data-role-state', 'published');
+  await expect(page.locator('[data-role-state]')).toHaveText('Role');
+  await page.locator('[data-role-unpublish]').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Unpublish' }).click();
+  await expect(page.locator('[data-role-state]')).toHaveText('Draft role');
+  await expect(page.locator('[data-version-page], [data-role-unpublish]')).toHaveCount(0);
+  await page.locator('[data-role-publish]').click();
+  await expect(page.getByRole('alertdialog')).toContainText(`It is shown on ${company.name}'s page`);
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Publish' }).click();
+  await expect(page.locator('[data-role-state]')).toHaveText('Role');
+  await expect(page.locator('[data-version-page]')).toBeVisible();
   const editor = page.locator('[data-version-editor]');
   const every = [...version!.skills, ...version!.leftOut];
   await expect(editor.locator('[data-edit-skill]')).toHaveCount(every.length);

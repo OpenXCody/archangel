@@ -131,7 +131,9 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   // A company's own role: a company_careers row with no career and a name of its own, seen in Your company alone.
   '0123_own_roles.sql',
   // Which of a company's roles each of its factories has, and how many people it needs in each: the company's alone.
-  '0124_role_factories.sql'];
+  '0124_role_factories.sql',
+  // A version of a career is a draft until the company publishes it; every version already public stays published.
+  '0125_published_roles.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

@@ -49,6 +49,8 @@ export interface EmployerRole {
   skillIds: string[];
   /** The company's factories that have the role, each with how many people it needs there (null where not said). */
   factories: { factoryId: string; people: number | null }[];
+  /** Published (a version of a career only): on the career's page, the company's and beside its jobs. */
+  published: boolean;
 }
 
 export interface EmployerJob {

@@ -110,6 +110,9 @@ test("a role's line counts its skills, and says how it differs from the standard
   assert.equal(roleLine({ standard: 0, used: 0, own: 12, occupation: null }), '12 skills · your own role');
   assert.equal(roleLine({ standard: 0, used: 0, own: 1, occupation: null }), '1 skill · your own role');
   assert.equal(roleLine({ standard: 0, used: 0, own: 0, occupation: null }), 'No skills · your own role');
+  // A version not yet published is a draft, and says so first.
+  assert.equal(roleLine({ standard: 26, used: 24, own: 2, published: false }), "Draft · 26 skills · 24 of the standard's 26 · 2 of your own");
+  assert.equal(roleLine({ standard: 26, used: 26, own: 0, published: true }), '26 skills');
   // Nothing at all is said so, never "0 skills".
   assert.equal(roleLine({ standard: 0, used: 0, own: 0 }), 'No skills');
   assert.equal(roleLine({ standard: 12, used: 0, own: 0 }), 'No skills');

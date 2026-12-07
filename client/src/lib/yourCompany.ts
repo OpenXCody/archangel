@@ -74,12 +74,18 @@ const skills = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 
 /**
  * The one grey line under a role: how many skills it has, and only where it differs from the standard career, how:
  * "24 skills", "22 skills · 22 of the standard's 23", "25 skills · all 23 of the standard · 2 of your own",
- * "24 skills · 22 of the standard's 23 · 2 of your own" (the role editor's own words). The company's own role, which
- * has no standard, says so: "12 skills · your own role".
+ * "24 skills · 22 of the standard's 23 · 2 of your own" (the role editor's own words), led by "Draft" until it is
+ * published. The company's own role, which has no standard and is not published, says so: "12 skills · your own role".
  */
-export function roleLine(role: Pick<EmployerRole, 'standard' | 'used' | 'own'> & { occupation?: EmployerRole['occupation'] }): string {
+export function roleLine(role: Pick<EmployerRole, 'standard' | 'used' | 'own'> & { occupation?: EmployerRole['occupation']; published?: boolean }): string {
   const total = role.used + role.own;
   if (role.occupation === null) return total === 0 ? 'No skills · your own role' : `${skills(total)} · your own role`;
+  // A version not yet published says so first: it is the company's alone until it is.
+  const line = roleCount(role, total);
+  return role.published === false ? `Draft · ${line}` : line;
+}
+
+function roleCount(role: Pick<EmployerRole, 'standard' | 'used' | 'own'>, total: number): string {
   if (total === 0) return 'No skills';
   const parts = [skills(total)];
   const short = role.used < role.standard;

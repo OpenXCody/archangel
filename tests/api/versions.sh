@@ -111,6 +111,20 @@ expect "nothing was added by any of that"          0 "$(sql "SELECT COUNT(*) FRO
 OTHERS=$(sql "SELECT COUNT(*) FROM company_careers")
 OUT=$(req m POST $V "{\"occupationId\":\"$O\"}")
 check "a member adds the company's version"        201 "$OUT" '"origin":"member"'
+# A version is a draft, the company's alone, until it is published.
+expect "it starts as a draft"                      false "$(printf '%s' "$OUT" | j published)"
+check "a draft is not public"                      404 "$(req anon GET $V/$O)"
+expect "nor listed"                                0 "$(req anon GET $V | j versions.length)"
+check "nor read by someone with no tie"            404 "$(req p GET $V/$O)"
+check "the company's people read it"               200 "$(req m GET $V/$O)" '"published":false'
+expect "Your company says it is a draft"           false "$(req m GET /employer | j "$MINE.roles[0].published")"
+check "published is yes or no"                     400 "$(req m PUT $V/$O '{"published":"yes"}')" '"field":"published"'
+check "a member publishes it"                      200 "$(req m PUT $V/$O '{"published":true}')" '"published":true'
+check "published, it is public"                    200 "$(req anon GET $V/$O)" '"published":true'
+check "taken back, a draft again"                  200 "$(req m PUT $V/$O '{"published":false}')" '"published":false'
+check "and not public"                             404 "$(req anon GET $V/$O)"
+check "published again"                            200 "$(req m PUT $V/$O '{"published":true}')" '"published":true'
+expect "Your company says so"                      true "$(req m GET /employer | j "$MINE.roles[0].published")"
 expect "titled with the company as it is said"     "$REC Alpha $REC Operator" "$(printf '%s' "$OUT" | j title)"
 expect "it starts as the standard path"            "01,02,03,04|" "$(printf '%s' "$OUT" | names skills)|$(printf '%s' "$OUT" | names leftOut)"
 expect "each skill with its place"                 "1 $GRP" "$(printf '%s' "$OUT" | j 'skills[0].level + " " + o.skills[0].group.slug')"
@@ -205,6 +219,7 @@ check "the admin deletes it"                       200 "$(req a DELETE /companie
 OUT=$(req a GET "/admin/audit?kind=company&record=$CB")
 expect "and the line says what it held"            "career version deleted|$REC Skill 01|$REC Skill 06: $REC Siemens" "$(printf '%s' "$OUT" | j 'entries[0].action + "|" + o.entries[0].detail.leavesOut.join(",") + "|" + o.entries[0].detail.runs.join(",")')"
 check "the member of that company adds it again"   201 "$(req o POST /companies/$CB/careers "{\"occupationId\":\"$O2\"}")" '"origin":"member"'
+check "and publishes it"                           200 "$(req o PUT /companies/$CB/careers/$O2 '{"published":true}')" '"published":true'
 
 # --- The version follows the standard ---------------------------------------------
 # Now: the standard is 01 02 03 04; the version leaves out 01 and 03, adds 05, runs 02:Haas, 02:Okuma, 05:Fanuc.
@@ -288,6 +303,7 @@ expect "a company with a version of both keeps the kept career's" "1|07:added,08
 expect "the career lists both companies"           2 "$(req anon GET /occupations/$O/versions | j versions.length)"
 # Beta also has a version of a third career. Beta is merged into Alpha.
 check "Beta adds a version of a third career"      201 "$(req o POST /companies/$CB/careers "{\"occupationId\":\"$O3\"}")"
+check "and publishes it"                           200 "$(req o PUT /companies/$CB/careers/$O3 '{"published":true}')" '"published":true'
 check "merge the second company into the first"    200 "$(req a POST /admin/records/company/$CB/merge "{\"into\":\"$CA\"}")"
 expect "its version of another career came along"  "$REC Operator,$REC Specialist" "$(req anon GET $V | j 'versions.map((v) => v.occupation.title).join(",")')"
 expect "the kept company's own version stands"     "07:added,08:left_out" "$(stored $CA $O)"

@@ -292,7 +292,7 @@ expect "but it does in the list of all companies" "Tie B,People,Jobs,Sites,Tie A
 # recorded for the factory. The careers typical of its industry are not its own and are not listed.
 C2=$(sql "SELECT id FROM occupations WHERE service_company_id IS NULL AND id <> '$CAREER' ORDER BY title LIMIT 1 OFFSET 1")
 C3=$(sql "SELECT id FROM occupations WHERE service_company_id IS NULL AND id NOT IN ('$CAREER', '$C2') ORDER BY title LIMIT 1 OFFSET 2")
-sql "INSERT INTO company_careers (company_id, occupation_id, origin) VALUES ('$RJ', '$C2', 'admin')" >/dev/null
+sql "INSERT INTO company_careers (company_id, occupation_id, origin, published_at) VALUES ('$RJ', '$C2', 'admin', now())" >/dev/null
 sql "INSERT INTO factory_occupations (factory_id, occupation_id, headcount) VALUES ('$RJP', '$C3', 7)" >/dev/null
 OWN="$CAREER 2 false|$C2 0 true|$C3 0 false"
 own() { j "o.careers.map(c=>c.id+' '+c.openJobs+' '+c.version).join('|')"; }

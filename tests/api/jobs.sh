@@ -344,7 +344,7 @@ if [ "$HAD_VERSION" = 0 ]; then
   # The company says how the career is done there, leaving the first skill out: the route follows its version.
   MADE_VERSION=1
   check "the company gets its own version of the career" 201 "$(req admin POST /companies/$CA/careers "{\"occupationId\":\"$OCC\"}")"
-  check "which leaves a skill out"    200 "$(req admin PUT /companies/$CA/careers/$OCC "{\"leftOut\":[\"$FIRST\"]}")"
+  check "which leaves a skill out, published" 200 "$(req admin PUT /companies/$CA/careers/$OCC "{\"leftOut\":[\"$FIRST\"],\"published\":true}")"
   OUT=$(req anon GET /jobs/$BARE)
   expect "the route is then the company's version" "version $(req anon GET /companies/$CA/careers/$OCC | j "skills.map(s => s.id).join(',')")" "$(printf '%s' "$OUT" | j "path.route.of + ' ' + o.path.route.skills.map(s => s.id).join(',')")"
   expect "without the skill the company leaves out" "false $((OCC_SKILLS - 1))" "$(printf '%s' "$OUT" | j "path.route.skills.some(s => s.id === '$FIRST') + ' ' + o.path.route.skills.length")"

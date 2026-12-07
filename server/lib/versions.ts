@@ -86,6 +86,8 @@ export interface Version {
   skills: VersionSkill[];
   /** The standard's skills it leaves out, in path order. */
   leftOut: VersionSkill[];
+  /** Published by the company (on the career's page, its own and beside its jobs); a draft is its people's alone. */
+  published: boolean;
   /** The company's factories that have the role, and how many people each needs in it: for the company's people alone. */
   factories?: RoleFactory[];
 }
@@ -180,7 +182,8 @@ async function listVersions(where: SQL, order: SQL, limit: number): Promise<Vers
       INNER JOIN companies c ON c.id = cc.company_id
       INNER JOIN occupations o ON o.id = cc.occupation_id
       LEFT JOIN LATERAL (${companyStandings({ of: sql`c.id` })}) cs ON TRUE
-      WHERE ${where} AND ${companyInScope('c')}
+      -- Lists are public: a draft is the company's own until it is published.
+      WHERE ${where} AND cc.published_at IS NOT NULL AND ${companyInScope('c')}
       ORDER BY ${order}
       LIMIT ${limit}
     `)
@@ -227,6 +230,8 @@ export interface RoleSummary {
   skillIds: string[];
   /** The company's factories that have the role, with how many people each needs in it. */
   factories: RoleFactory[];
+  /** Published (a version of a career only); a draft, and every own role, is the company's alone. */
+  published: boolean;
 }
 
 /**
@@ -237,9 +242,9 @@ export interface RoleSummary {
 export async function rolesOfCompanies(companyIds: string[]): Promise<Map<string, RoleSummary[]>> {
   const byCompany = new Map<string, RoleSummary[]>();
   if (companyIds.length === 0) return byCompany;
-  const rows = rowsOf<{ id: string; company_id: string; occupation_id: string | null; title: string; standard: number; on_path: [string, boolean][] | string }>(
+  const rows = rowsOf<{ id: string; company_id: string; occupation_id: string | null; title: string; published: boolean; standard: number; on_path: [string, boolean][] | string }>(
     await db.execute(sql`
-      SELECT cc.id, cc.company_id, o.id AS occupation_id, COALESCE(o.title, cc.title) AS title,
+      SELECT cc.id, cc.company_id, o.id AS occupation_id, COALESCE(o.title, cc.title) AS title, (cc.published_at IS NOT NULL) AS published,
         (SELECT COUNT(*)::int FROM occupation_skills os WHERE os.occupation_id = cc.occupation_id) AS standard,
         (SELECT COALESCE(json_agg(json_build_array(p.id, p.standard) ORDER BY p.place), '[]'::json) FROM (
            SELECT s.id,
@@ -271,6 +276,7 @@ export async function rolesOfCompanies(companyIds: string[]): Promise<Map<string
       own: onPath.length - used,
       skillIds: onPath.map(([id]) => String(id)),
       factories: [],
+      published: Boolean(row.published),
     };
     const list = byCompany.get(String(row.company_id));
     if (list) list.push(role);
@@ -285,6 +291,7 @@ export async function rolesOfCompanies(companyIds: string[]): Promise<Map<string
 interface HeadRow {
   id: string;
   origin: string;
+  published: boolean;
   updated_at: Date | string;
   company_id: string;
   company_name: string;
@@ -295,16 +302,20 @@ interface HeadRow {
   description: string | null;
 }
 
-/** One version as a path ready to draw, or null when the company has none of that career. */
-export async function readVersion(executor: Executor, companyId: string, occupationId: string): Promise<Version | null> {
+/**
+ * One version as a path ready to draw, or null when the company has none of that career. With `published`, a draft
+ * is none: what every reader but the company's own people asks for.
+ */
+export async function readVersion(executor: Executor, companyId: string, occupationId: string, opts: { published?: boolean } = {}): Promise<Version | null> {
   const [head] = rowsOf<HeadRow>(
     await executor.execute(sql`
-      SELECT cc.id, cc.origin, cc.updated_at, c.id AS company_id, c.name AS company_name, c.slug, c.domain,
+      SELECT cc.id, cc.origin, cc.updated_at, (cc.published_at IS NOT NULL) AS published, c.id AS company_id, c.name AS company_name, c.slug, c.domain,
              o.id AS occupation_id, o.title, o.description
       FROM company_careers cc
       INNER JOIN companies c ON c.id = cc.company_id
       INNER JOIN occupations o ON o.id = cc.occupation_id
       WHERE cc.company_id = ${companyId} AND cc.occupation_id = ${occupationId} AND ${companyInScope('c')}
+        ${opts.published ? sql`AND cc.published_at IS NOT NULL` : sql``}
     `)
   );
   if (!head) return null;
@@ -317,6 +328,7 @@ export async function readVersion(executor: Executor, companyId: string, occupat
     updatedAt: new Date(head.updated_at).toISOString(),
     skills,
     leftOut,
+    published: Boolean(head.published),
   };
 }
 
@@ -341,6 +353,7 @@ export async function readOwnRole(executor: Executor, companyId: string, roleId:
     updatedAt: new Date(head.updated_at).toISOString(),
     skills,
     leftOut: [],
+    published: false,
     // Read by the company's people alone (routes/ownRoles.ts), so its factories come with it.
     factories: await roleFactoriesOf(executor, head.id),
   };
@@ -425,7 +438,7 @@ export async function versionPathSkills(companyId: string, occupationId: string)
 
 /** Whether the company has a version of the career: for a `SELECT` over jobs, as a column. */
 export function hasVersionOf(companyId: SQL, occupationId: SQL): SQL<boolean> {
-  return sql<boolean>`EXISTS (SELECT 1 FROM company_careers hv WHERE hv.company_id = ${companyId} AND hv.occupation_id = ${occupationId})`;
+  return sql<boolean>`EXISTS (SELECT 1 FROM company_careers hv WHERE hv.company_id = ${companyId} AND hv.occupation_id = ${occupationId} AND hv.published_at IS NOT NULL)`;
 }
 
 /** The factories of the roles matching a condition over `cc` (company_careers), by role, each the role's company's, by name. */
@@ -622,7 +635,7 @@ function readToolPairs(value: unknown, max: number): { skillId: string; toolId: 
  *     skill. A skill that leaves the path takes its tools with it.
  */
 export async function changeVersion(actor: SessionUser, companyId: string, occupationId: string, body: unknown): Promise<Version> {
-  const input = (body && typeof body === 'object' ? body : {}) as { added?: unknown; leftOut?: unknown; tools?: unknown; factories?: unknown };
+  const input = (body && typeof body === 'object' ? body : {}) as { added?: unknown; leftOut?: unknown; tools?: unknown; factories?: unknown; published?: unknown };
   const added = readIds(input.added, VERSION_ADDED_MAX);
   const leftOut = readIds(input.leftOut, 500);
   const toolPairs = readToolPairs(input.tools, VERSION_TOOLS_MAX);
@@ -631,7 +644,9 @@ export async function changeVersion(actor: SessionUser, companyId: string, occup
   if (leftOut === null) throw new RecordRefusal(400, 'leftOut must be a list of skill ids.', { field: 'leftOut' });
   if (toolPairs === null) throw new RecordRefusal(400, `tools must be a list of at most ${VERSION_TOOLS_MAX} { skillId, toolId }.`, { field: 'tools' });
   if (factories === null) throw new RecordRefusal(400, FACTORIES_REFUSAL, { field: 'factories' });
-  if (added === undefined && leftOut === undefined && toolPairs === undefined && factories === undefined) throw new RecordRefusal(400, 'Nothing to change.');
+  if (input.published !== undefined && typeof input.published !== 'boolean') throw new RecordRefusal(400, 'published must be true or false.', { field: 'published' });
+  const published = input.published as boolean | undefined;
+  if (added === undefined && leftOut === undefined && toolPairs === undefined && factories === undefined && published === undefined) throw new RecordRefusal(400, 'Nothing to change.');
 
   return db.transaction(async (tx) => {
     // The version is held, so two saves of it cannot cross.
@@ -651,6 +666,9 @@ export async function changeVersion(actor: SessionUser, companyId: string, occup
 
     if (added !== undefined || leftOut !== undefined || toolPairs !== undefined) await changePath(tx, head.id, occupationId, { added, leftOut, toolPairs });
     if (factories !== undefined) await setRoleFactories(tx, head.id, companyId, factories);
+    // Published or a draft: a version published again keeps when it was first published.
+    if (published === true) await tx.execute(sql`UPDATE company_careers SET published_at = COALESCE(published_at, now()) WHERE id = ${head.id}`);
+    if (published === false) await tx.execute(sql`UPDATE company_careers SET published_at = NULL WHERE id = ${head.id}`);
     await tx.update(companyCareers).set({ updatedBy: actor.id, updatedAt: new Date() }).where(eq(companyCareers.id, head.id));
 
     const after: Version = { ...((await readVersion(tx, companyId, occupationId)) as Version), factories: await roleFactoriesOf(tx, head.id) };
@@ -665,6 +683,7 @@ export async function changeVersion(actor: SessionUser, companyId: string, occup
         const placed = await factoryWords(tx, after.factories ?? []);
         if (placedBefore.join('\n') !== placed.join('\n')) changes.factories = [placedBefore, placed];
       }
+      if (before.published !== after.published) changes.published = [[String(before.published)], [String(after.published)]];
       // A save that changed nothing writes no line.
       if (Object.keys(changes).length > 0) {
         await auditVersion(tx, actor, { companyId, companyName: head.company_name, careerTitle: head.title }, 'career version changed', { changes });

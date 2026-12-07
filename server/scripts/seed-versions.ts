@@ -54,7 +54,7 @@ async function seedVersions(): Promise<void> {
     }
 
     await db.transaction(async (tx) => {
-      await tx.execute(sql`INSERT INTO company_careers (company_id, occupation_id, origin) VALUES (${companyId}, ${occupationId}, 'member') ON CONFLICT DO NOTHING`);
+      await tx.execute(sql`INSERT INTO company_careers (company_id, occupation_id, origin, published_at) VALUES (${companyId}, ${occupationId}, 'member', now()) ON CONFLICT DO NOTHING`);
       const [version] = rowsOf<{ id: string }>(await tx.execute(sql`SELECT id FROM company_careers WHERE company_id = ${companyId} AND occupation_id = ${occupationId}`));
       await tx.execute(sql`DELETE FROM company_career_tools WHERE company_career_id = ${version.id}`);
       await tx.execute(sql`DELETE FROM company_career_skills WHERE company_career_id = ${version.id}`);

@@ -10,9 +10,10 @@ import { uuidParam } from '../middleware/validateUuid.js';
  * A company's versions of careers, under the company:
  *
  *   GET    /api/companies/:company/careers                 its versions
- *   GET    /api/companies/:company/careers/:occupationId   one version as a path ready to draw
+ *   GET    /api/companies/:company/careers/:occupationId   one version as a path ready to draw (a draft, and its
+ *                                                           factories, for the company's own people alone)
  *   POST   /api/companies/:company/careers                 { occupationId }: add one, with no changes yet
- *   PUT    /api/companies/:company/careers/:occupationId   { added?, leftOut?, tools? }: its changes
+ *   PUT    /api/companies/:company/careers/:occupationId   { added?, leftOut?, tools?, factories?, published? }: its changes
  *   DELETE /api/companies/:company/careers/:occupationId
  *
  * Reads are public; `:company` is the company's id or, for a read, its slug.
@@ -72,11 +73,11 @@ router.get(
   '/:occupationId',
   handle(async (req: Request, res) => {
     const occupationId = req.params.occupationId;
-    const version = await readVersion(db, companyOf(res), occupationId);
-    if (!version) return res.status(404).json({ error: 'This company has no version of that career.' });
-    // Which of the company's factories have the role, and how many people each needs, is for its own people alone.
+    // A draft, and which of the company's factories have the role with how many people, are its own people's alone.
     const user = await getSessionUser(req);
-    const own = user && (await canManageCompany(user, companyOf(res)));
+    const own = Boolean(user && (await canManageCompany(user, companyOf(res))));
+    const version = await readVersion(db, companyOf(res), occupationId, { published: !own });
+    if (!version) return res.status(404).json({ error: 'This company has no version of that career.' });
     const roleId = own ? await versionRoleId(db, companyOf(res), occupationId) : null;
     res.json({ ...version, jobs: await versionJobs(companyOf(res), occupationId), ...(roleId ? { factories: await roleFactoriesOf(db, roleId) } : {}) });
   })
