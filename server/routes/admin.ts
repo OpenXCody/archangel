@@ -8,6 +8,7 @@ import { inviteDays, invitePath, isInviteRole } from '../lib/invites.js';
 import { RecordRefusal, isRecordKind, readRecord } from '../lib/records.js';
 import { mergeRecords } from '../lib/recordMerge.js';
 import { searchRecords, similarRecords } from '../lib/recordSearch.js';
+import { similarNewIndustries } from '../lib/newIndustries.js';
 import { RESET_HOURS, resetPath } from '../lib/passwordResets.js';
 import { accessDecided, emailAtDomain, sendAdminResetLink, sendInvite } from '../lib/notices.js';
 import { emailEnabled } from '../lib/email.js';
@@ -842,6 +843,17 @@ router.get(
       longitude: number(req.query.lng),
     });
     res.json({ records });
+  })
+);
+
+// GET /api/admin/new-industries/similar?name= - what the "New industries" field of a company's record is told about
+// a name being typed: the name as it would be kept (or why it cannot be a label's), the label that has it already,
+// and the labels it comes close to, the closest first, each with how many companies carry it (`near` on the ones
+// it may be a second spelling of). Nothing is written: a label is made by the company's own save.
+router.get(
+  '/new-industries/similar',
+  handle(async (req, res) => {
+    res.json(await similarNewIndustries(cleanText(req.query.name, 80) ?? ''));
   })
 );
 

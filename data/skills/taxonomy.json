@@ -4231,30 +4231,10 @@
         {
           "slug": "meat-processing",
           "name": "Meat",
-          "what": "Turning animals into meat: humane handling and stunning, dressing the carcass, the antimicrobial step, breaking it into cuts, boning and trimming, keeping the knife, and cooking and smoking processed meat.",
+          "what": "Meat as a processing line handles it: the antimicrobial step on the carcass, and cooking, smoking and chilling processed meat.",
           "skills": [
             {
-              "name": "Knife Sharpening and Steeling",
-              "level": 1
-            },
-            {
               "name": "Carcass Antimicrobial Intervention",
-              "level": 2
-            },
-            {
-              "name": "Carcass Dressing",
-              "level": 2
-            },
-            {
-              "name": "Carcass Fabrication",
-              "level": 2
-            },
-            {
-              "name": "Humane Handling and Stunning",
-              "level": 2
-            },
-            {
-              "name": "Meat Deboning and Trimming",
               "level": 2
             },
             {

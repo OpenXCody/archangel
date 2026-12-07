@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end check of what a career seeker's skills turn into: careers within
-# reach (GET /api/me/careers/reach), the next skills on their chosen careers
-# (GET /api/me/goals) and the skills suggested to them
+# reach (GET /api/me/careers/reach), the next skills, the whole route and the
+# open jobs of their chosen careers (GET /api/me/goals) and the skills suggested to them
 # (GET /api/me/skills/suggested); of the jobs list narrowed by place and by
 # what was typed (GET /api/jobs?near=&within=&q=) and the open jobs on a map
 # overview; and of a person's own account: changing their email
@@ -145,8 +145,20 @@ expect "goal shows its next skills"   "S04:2 S05:3 S06:3" "$(printf '%s' "$OUT" 
 # A goal carries the ids of every skill of its career: what Profile draws its small plate from.
 expect "goal lists every skill of its career by id" "$(sql "SELECT string_agg(skill_id::text, ' ' ORDER BY skill_id) FROM occupation_skills WHERE occupation_id='$A'")" "$(printf '%s' "$OUT" | j "goals.find(g=>g.occupationId==='$A').skillIds.join(' ')")"
 expect "as many ids as the goal counts skills" true "$(printf '%s' "$OUT" | j "goals.every(g=>g.skillIds.length===g.totalSkills)")"
+# A goal carries its career's whole route, in the route's order (S04 before S03 in its group), each skill with how it
+# is learned: what Profile reads a goal's directions from against the person's marks, so a mark moves them at once.
+expect "goal carries its whole route, in the route's order" "S01 S02 S04 S03 S05 S06" "$(printf '%s' "$OUT" | j "goals.find(g=>g.occupationId==='$A').route.map(s=>s.name.replace('$P ','')).join(' ')")"
+expect "a route's skill carries id, name and how it is learned" "howLearned,id,name" "$(printf '%s' "$OUT" | j "goals.filter(g=>g.occupationId==='$A').map(g=>Object.keys(g.route[0]).sort().join(','))[0]")"
+expect "the route is the goal's skills, each once" true "$(printf '%s' "$OUT" | j "goals.every(g=>g.route.length===g.totalSkills && g.route.map(s=>s.id).sort().join()===[...g.skillIds].sort().join())")"
+expect "what comes next is the route's first three not held" true "$(printf '%s' "$OUT" | j "goals.every(g=>g.next.map(n=>n.id).join()===g.route.filter(s=>g.next.some(n=>n.id===s.id)).map(s=>s.id).join())")"
+sql "UPDATE skills SET how_learned = 'Taught in the first term. Shown on the floor.' WHERE id='$S04'" >/dev/null
+expect "how a skill is learned is the catalogue's sentence, whole" "Taught in the first term. Shown on the floor." "$(req s GET /me/goals | j "goals.find(g=>g.occupationId==='$A').route.find(s=>s.id==='$S04').howLearned")"
+expect "a goal for a career with no open job counts none" 0 "$(printf '%s' "$OUT" | j "goals.find(g=>g.occupationId==='$A').openJobs")"
 check "aim at Unwritten"              200 "$(req s PUT /me/goals/$UNWRITTEN)"
-expect "a goal with no path written still lists next skills, in the same order" "S04:2 S05:3 S06:3" "$(req s GET /me/goals | j "goals.find(g=>g.occupationId==='$UNWRITTEN').next.map(n=>n.name.replace('$P ','')+':'+n.level).join(' ')")"
+OUT=$(req s GET /me/goals)
+expect "a goal with no path written still lists next skills, in the same order" "S04:2 S05:3 S06:3" "$(printf '%s' "$OUT" | j "goals.find(g=>g.occupationId==='$UNWRITTEN').next.map(n=>n.name.replace('$P ','')+':'+n.level).join(' ')")"
+# The newest goal leads: one set a moment ago, on a job's page or a career's, is first on Profile.
+expect "goals are listed newest first" "Unwritten|A" "$(printf '%s' "$OUT" | j "goals.map(g=>g.title.replace('$P ','')).join('|')")"
 check "stop aiming at A"              200 "$(req s DELETE /me/goals/$A)"
 expect "an unchosen career is suggested again" true "$(req s GET /me/careers/reach | j "careers.some(c=>c.id==='$A')")"
 
@@ -430,6 +442,10 @@ check "sign-up for the deletion"      201 "$(req d POST /auth/sign-up '{"email":
 DID=$(req d GET /auth/me | j user.id)
 check "a skill"                       200 "$(req d PUT /me/skills/$S01 '{"status":"held"}')"
 check "a goal"                        200 "$(req d PUT /me/goals/$A)"
+# A goal says how many jobs are open for its career: the same count the Jobs list narrowed to the career gives.
+OPEN_A=$(req anon GET "/jobs?occupationId=$A" | j total)
+expect "the career has open jobs"     true "$([ "$OPEN_A" -gt 0 ] && echo true || echo false)"
+expect "a goal counts its career's open jobs" "$OPEN_A" "$(req d GET /me/goals | j "goals[0].openJobs")"
 check "an application"                201 "$(req d POST /jobs/$JOB/apply '{"note":"hello"}')"
 # What the account is for changes the tools drawn, and nothing the person has.
 expect "a new account is for work"    work "$(req d GET /auth/me | j user.purpose)"

@@ -4,7 +4,7 @@ import { industryBySlug } from '@shared/industry';
 import { accountQuery } from './account';
 import { industriesApi, type DetailType } from './api';
 import { jobListQuery, jobPageQuery, jobsSummaryQuery, readJobAddress } from './jobs';
-import { countsQuery, exploreOverviewQuery, pinsQuery, recordQuery, statesOutlineQuery, taxonomyQuery } from './queries';
+import { countsQuery, exploreOverviewQuery, newIndustriesQuery, pinsQuery, recordQuery, statesOutlineQuery, taxonomyQuery } from './queries';
 import { publicKeys } from './queryKeys';
 import { isUuid } from './validation';
 
@@ -89,6 +89,8 @@ export function preloadRoute(queryClient: QueryClient, pathname: string, search 
       read(exploreOverviewQuery);
       read(countsQuery);
     }
+    // The Companies list's filter offers the new industries, and reads one an address names.
+    if (params.get('tab') === 'companies') read(newIndustriesQuery);
     return;
   }
   if (first === 'atlas' && parts.length === 1) {
@@ -100,6 +102,8 @@ export function preloadRoute(queryClient: QueryClient, pathname: string, search 
   if (first === 'industries') {
     if (parts.length === 1) {
       code(pageLoaders.explore);
+      // The Industries view ends in the new industries, where there are any.
+      read(newIndustriesQuery);
       return;
     }
     code(pageLoaders.industry);
@@ -138,6 +142,8 @@ export function preloadRoute(queryClient: QueryClient, pathname: string, search 
     admin: pageLoaders.admin,
   };
   if (first in signedInPages) code(signedInPages[first]);
+  // Your company's Roles view draws the wheel, which waits for the taxonomy.
+  if (first === 'employer' && params.get('view') === 'roles') read(taxonomyQuery);
 }
 
 /**

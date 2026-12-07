@@ -32,7 +32,7 @@ import { useViewer } from '../../lib/viewer';
 export function accountPageTitle(pathname: string, isAdmin: boolean): string | null {
   if (pathname === '/sign-in') return 'Sign in';
   if (pathname === '/me') return 'Profile';
-  if (pathname === '/employer') return 'Your jobs';
+  if (pathname === '/employer') return 'Your company';
   if (pathname === '/settings') return 'Settings';
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return isAdmin ? 'Admin Tools' : null;
   return null;
@@ -74,8 +74,8 @@ function useSeenOnVisit(news: News | undefined): void {
  *
  * The menu leads with the person's own place: a seeker's profile, and Admin
  * Tools for an admin. Then settings and signing out, the same for everyone.
- * An employer's jobs are in the header ("Your jobs"), so the menu does not
- * say them again; it lists them only while applicants are waiting there, as
+ * An employer's workspace is in the header ("Your company"), so the menu does
+ * not say it again; it lists it only while applicants are waiting there, as
  * it lists a profile for someone here to hire only while an application has
  * news, so the dot always leads somewhere.
  */
@@ -184,7 +184,7 @@ export default function AccountMenu() {
           <DropdownMenuItem asChild className={pageItemClass(news?.applicants)}>
             <Link to="/employer" data-has-news={news?.applicants || undefined}>
               <BriefcaseBusiness className={pageIconClass(news?.applicants)} />
-              Your jobs
+              Your company
             </Link>
           </DropdownMenuItem>
         )}

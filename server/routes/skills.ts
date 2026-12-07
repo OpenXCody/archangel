@@ -6,7 +6,7 @@ import { pageLimit, pageOffset } from '../lib/paging.js';
 import { addSkillTool, answerRefusal, changeRecord, orderSkillTools, removeRecord, removeSkillTool, renameSkillTool } from '../lib/records.js';
 import { addSkill } from '../lib/recordAdd.js';
 import { toolsOf } from '../lib/tools.js';
-import { countOpenJobs, listOpenJobs } from '../lib/openJobs.js';
+import { countOpenJobs, jobIsOpen, listOpenJobs } from '../lib/openJobs.js';
 import { rowsOf } from '../lib/rows.js';
 import { containing } from '../lib/like.js';
 import { placeColumns, placeOf, placeSql, readLevel, readTaxonomy } from '../lib/taxonomy.js';
@@ -155,6 +155,8 @@ router.get('/:id', handle(async (req: Request, res: Response) => {
       howLearned: skills.howLearned,
       doneWith: skills.tools,
       createdAt: skills.createdAt,
+      // The group's one sentence: what its skills have in common, said over the group on the page.
+      groupAbout: skillGroups.description,
       ...placeColumns,
     })
     .from(skills)
@@ -169,18 +171,20 @@ router.get('/:id', handle(async (req: Request, res: Response) => {
   const related = placeSql('s');
 
   const [careers, groupSkills, industryRows, relatedRows, openJobs, toolRows, militaryCareers] = await Promise.all([
-    // Every career gives a skill the same level, so they are one list, by title.
+    // Every career gives a skill the same level, so they are one list: the careers with the most open jobs first (the
+    // ones a person could be hired into now), then by title.
     db
       .select({
         id: occupations.id,
         title: occupations.title,
         onetCode: occupations.onetCode,
         importance: occupationSkills.importance,
+        openJobs: sql<number>`(SELECT COUNT(*)::int FROM jobs j WHERE j.occupation_id = ${occupations.id} AND ${jobIsOpen('j')})`,
       })
       .from(occupationSkills)
       .innerJoin(occupations, eq(occupationSkills.occupationId, occupations.id))
       .where(and(eq(occupationSkills.skillId, id), civilianCareer()))
-      .orderBy(sql`lower(${occupations.title})`),
+      .orderBy(sql`(SELECT COUNT(*) FROM jobs j WHERE j.occupation_id = ${occupations.id} AND ${jobIsOpen('j')}) DESC`, sql`lower(${occupations.title})`),
     // The other skills of its group, in the group's order.
     groupSlug
       ? db

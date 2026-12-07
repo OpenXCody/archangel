@@ -109,3 +109,59 @@ export function shareOf(skills: readonly { id: string }[], statusOf: (skillId: s
   }
   return { held, learning, total: skills.length };
 }
+
+/** How many skills a route names as what comes after what a person holds: a route card, a goal on Profile, a career within reach. */
+export const ROUTE_AHEAD = 3;
+
+/**
+ * What comes after what a person holds on a route: its first skills not held,
+ * in the order they arrive (the route's). A skill being learned is not held,
+ * so it can be one of them. With every skill held, nothing.
+ *
+ * `kept` are skills that keep their row whatever their standing: one marked a
+ * moment ago on the page that lists them, so the list does not move under the
+ * finger. A kept skill stands where the route has it; held, it is not one of
+ * the `count`, so the skill after the last one listed comes into view.
+ */
+export function routeAhead<S extends { id: string }>(
+  skills: readonly S[],
+  statusOf: (skillId: string) => RouteStatus,
+  count: number = ROUTE_AHEAD,
+  kept?: ReadonlySet<string>
+): S[] {
+  const ahead: S[] = [];
+  let taken = 0;
+  for (const skill of skills) {
+    const takes = statusOf(skill.id) !== 'held' && taken < count;
+    if (takes) taken += 1;
+    if (takes || kept?.has(skill.id)) ahead.push(skill);
+  }
+  return ahead;
+}
+
+/**
+ * The first sentence of a line of the catalogue ("How it is learned"), for a
+ * row that has room for one: up to the first full stop that ends a sentence.
+ * A stop inside a number or a standard's name ("AWS D1.1", "OSHA 1910.132")
+ * ends nothing, nor does one after a single letter ("U.S. Naval Academy") or
+ * before a word that does not open a sentence. Null for nothing.
+ */
+export function firstSentence(text: string | null | undefined): string | null {
+  const said = (text ?? '').trim();
+  if (!said) return null;
+  for (let at = said.indexOf('.'); at !== -1; at = said.indexOf('.', at + 1)) {
+    const after = said.slice(at + 1);
+    if (after === '') break;
+    // A sentence ends at a stop followed by a space and a capital, a figure or an opening quote.
+    if (!/^\s+["'“‘(]?[A-Z0-9]/.test(after)) continue;
+    // "U.S." and "No." are no end: the word the stop closes is one letter, or a short form written with a stop.
+    const word = /([A-Za-z]+)$/.exec(said.slice(0, at))?.[1] ?? '';
+    const shortForm = /(^|[\s(.])([A-Za-z]\.)*[A-Za-z]$/.test(said.slice(0, at)) && word.length === 1;
+    if (shortForm || SHORT_FORMS.has(word.toLowerCase())) continue;
+    return said.slice(0, at + 1);
+  }
+  return said;
+}
+
+/** Words written with a stop that end no sentence. */
+const SHORT_FORMS = new Set(['no', 'nos', 'vs', 'etc', 'inc', 'co', 'corp', 'ltd', 'st', 'mt', 'dr', 'mr', 'ms', 'sec', 'fig', 'approx']);

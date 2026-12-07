@@ -114,6 +114,7 @@ function fieldOf(view: NonNullable<Awaited<ReturnType<typeof readRecord>>>, key:
   if (key === 'aliases') return view.aliases;
   if (key === 'leadsTo') return (view.leadsTo ?? []).map((career) => career.id);
   if (key === 'tools') return view.tools ?? [];
+  if (key === 'newIndustries') return (view.newIndustries ?? []).map((label) => label.name);
   return view.fields[key] ?? null;
 }
 

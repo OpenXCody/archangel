@@ -11,6 +11,7 @@ import { SKILL_LEVELS } from '../../shared/skillLevels.js';
 import { careerDomains, militaryCareerDomains } from '../lib/careers.js';
 import { civilianCareer, civilianPathLine } from '../lib/military.js';
 import { handle } from '../lib/auth.js';
+import { newIndustriesJson, newIndustriesOfRow } from '../lib/newIndustries.js';
 
 const router = Router();
 
@@ -94,6 +95,7 @@ async function loadEmployers() {
               FROM factories f
              WHERE f.company_id = c.id AND ${factoryInScope('f')} AND f.primary_naics_description IN (${INDUSTRY_NAME_LIST})) AS industry,
            cs.factories AS site_count, cs.factories, cs.counted, cs.people, cs.open_jobs,
+           ${newIndustriesJson(sql`c.id`)} AS new_industries,
            (SELECT COUNT(DISTINCT f.state)::int FROM factories f WHERE f.company_id = c.id AND ${factoryInScope('f')}) AS state_count
     FROM companies c
     INNER JOIN LATERAL (${companyStandings({ of: sql`c.id` })}) cs ON TRUE
@@ -112,6 +114,8 @@ async function loadEmployers() {
     people: standingOf(r).people,
     counted: standingOf(r).counted,
     openJobs: standingOf(r).openJobs,
+    // Its new industries ([] for none), said on its tile in place of its tags.
+    newIndustries: newIndustriesOfRow(r.new_industries),
   }));
 }
 

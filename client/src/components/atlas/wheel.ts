@@ -23,12 +23,22 @@ import { fill as fillIn, pen as penIn, readInk, type Tone } from './ink';
  * `have` is a military rating laid under it: what the rating lacks is drawn
  * dashed. `held` is a signed-in seeker's own skills: with no rating, a skill
  * of the career they hold is drawn bright in place of the accent.
+ *
+ * Several careers can be laid over together, as one `need` (a company's roles,
+ * every one at once). `lit` is then the one among them that is pointed at: its
+ * route keeps the accent's full strength and the rest of what is laid over
+ * steps back to the accent at `BACK`, still one unbroken route. With no `lit`
+ * everything laid over is the accent.
  */
 export interface Overlay {
   need: readonly number[];
   have: ReadonlySet<number> | null;
   held: ReadonlySet<number> | null;
+  lit?: ReadonlySet<number> | null;
 }
+
+/** How strong the accent is on what is laid over but not pointed at, while one of several careers is lit. */
+const BACK = 0.34;
 
 /** A name as the wheel last drew it (for tests of what is named and how its line joins). */
 export interface ShownName {
@@ -94,6 +104,13 @@ interface Part {
 interface Fillet {
   rho: number;
   dir: number;
+}
+/** Where a route turns: how far each line stops short of the corner it rounds (by the group or skill it leads to), and each bar end's corner. */
+interface Turns {
+  top: Map<number, number>;
+  low: Map<number, number>;
+  sk: Map<number, number>;
+  end: Map<string, Fillet>;
 }
 /** A name to set beside the drawing. */
 interface Name {
@@ -203,6 +220,9 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
   let have: ReadonlySet<number> | null = null;
   // A seeker's own skills count only with no rating laid under the career: bright is the person, the accent is the career.
   let held: ReadonlySet<number> | null = null;
+  // One of several careers laid over together, pointed at: its own route, null when none is (or it reaches nothing here).
+  let litOne: ReadonlySet<number> | null = null;
+  let litLaid: LaidOver | null = null;
   function relight(): void {
     hot = new Uint8Array(N);
     hotFull = new Uint8Array(N);
@@ -210,9 +230,14 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
     have = overlay ? overlay.have : null;
     held = overlay && !overlay.have ? overlay.held : null;
     laid = layOver(model, overlay ? overlay.need : null, have);
+    // Only what is laid over can be lit, and a rating laid under a career is another reading of the same lines.
+    const wanted = overlay && !overlay.have && overlay.lit ? overlay.need.filter((s) => overlay?.lit?.has(s)) : [];
+    litOne = wanted.length ? new Set(wanted) : null;
+    litLaid = litOne ? layOver(model, wanted, null) : null;
   }
   // The part of a group's bar one layer draws, and the single line (if any) that turns at each of its ends.
-  function partsFor(on: Uint8Array, full: Uint8Array | null, skills: boolean): Map<number, Part> {
+  // `over` is whose skills turn off the bars when `skills` is asked for: everything laid over, or the one lit.
+  function partsFor(on: Uint8Array, full: Uint8Array | null, skills: boolean, over: LaidOver = laid): Map<number, Part> {
     const out = new Map<number, Part>();
     for (let i = 0; i < N; i++) {
       if (!on[i]) continue;
@@ -220,7 +245,7 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
       if (G[i].parent >= 0) its.push({ a: node[i], dir: -1, k: 'in', id: i });
       for (const c of kids[i]) if (on[c]) its.push({ a: node[c], dir: 1, k: 'kid', id: c });
       if (skills) {
-        const e = laid.need.get(i);
+        const e = over.need.get(i);
         if (e) for (const s of e.all) its.push({ a: skillAng[s], dir: isFloor(i) ? -1 : 1, k: isFloor(i) ? 'mark' : 'skill', id: s });
       }
       let a: number;
@@ -360,7 +385,7 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
       const groupOpen = selG >= 0 && G[selG].field === st.field;
       const cls = (s: number): number => {
         const g = skillGroup[s];
-        if (career && needed(s)) return have && !have.has(s) ? 3 : held && held.has(s) ? 7 : 2;
+        if (career && needed(s)) return have && !have.has(s) ? 3 : held && held.has(s) ? 7 : litOne && !litOne.has(s) ? 8 : 2;
         if (g === selG || (g === ptG && open)) return 4;
         if (hot[g]) return groupOpen && hotFull[g] ? 6 : hotFull[g] || isFloor(g) ? 1 : 0;
         if (ptFull ? ptFull[g] : g === ptG || (ptCore && isFloor(g))) return 5;
@@ -378,6 +403,8 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
         { ray: ink.mix(0.26, ink.t1), w: wRay, head: ink.mix(0.55, ink.t1), hw: Math.max(0.5, Math.min(1, pitch * 0.5)) },
         // a skill of the career the person holds: the career's own mark, bright in place of the accent
         { ray: null, w: 0, head: ink.t1, hw: 2.2 },
+        // a skill laid over while another of the careers is lit: its mark steps back with its line
+        { ray: null, w: 0, head: ink.mix(BACK, ink.ac), hw: 1.6 },
       ];
       const sc = new Uint8Array(S.length);
       for (let s = 0; s < S.length; s++) sc[s] = cls(s);
@@ -433,12 +460,10 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
       //    whole, so nothing is left in pieces; a brighter layer is laid over a quieter one along the same path.
       //    Lines that a brighter layer draws are left out of the quieter one, so no stub shows beside a turn.
       // the career's turns, worked out first so the layers under it turn the same way
-      const wayTop = new Map<number, number>();
-      const wayLow = new Map<number, number>();
-      const waySk = new Map<number, number>();
-      const wayEnd = new Map<string, Fillet>();
-      if (wayParts)
-        for (const [i, p] of wayParts) {
+      const turnsOf = (parts: Map<number, Part> | null): Turns => {
+        const turns: Turns = { top: new Map(), low: new Map(), sk: new Map(), end: new Map() };
+        if (!parts) return turns;
+        for (const [i, p] of parts) {
           const r = rOf(i);
           const [q0, q1] = sweep(p.a, p.b);
           const arcPx = (q1 - q0) * r;
@@ -446,12 +471,16 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
             if (!t || t.k === 'mark') return;
             const rho = rhoFor(r, arcPx, lineLen(t, i));
             if (!rho) return;
-            (t.k === 'in' ? wayTop : t.k === 'kid' ? wayLow : waySk).set(t.id, rho);
-            wayEnd.set(i + ':' + end, { rho, dir: t.dir });
+            (t.k === 'in' ? turns.top : t.k === 'kid' ? turns.low : turns.sk).set(t.id, rho);
+            turns.end.set(i + ':' + end, { rho, dir: t.dir });
           };
           f(p.ea, 'a');
           f(p.eb, 'b');
         }
+        return turns;
+      };
+      const wayTurns = turnsOf(wayParts);
+      const { sk: waySk, end: wayEnd } = wayTurns;
       pen(ink.mix(quiet ? 0.36 : 0.6));
       ctx.lineWidth = 1;
       for (let i = 0; i < N; i++) {
@@ -518,16 +547,27 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
       if (wayParts) {
         ctx.lineCap = 'round';
         // the career's route: its groups' bars and the lines between them
-        const route = (): void => {
-          for (const [i, p] of wayParts) if (p.b - p.a > EPS) piece(rOf(i), p.a, p.b, wayEnd.get(i + ':a') || null, wayEnd.get(i + ':b') || null);
-          for (const i of wayParts.keys()) if (G[i].parent >= 0) radial(disp(node[i]), rOf(G[i].parent) + (wayLow.get(i) || 0), rOf(i) - (wayTop.get(i) || 0));
+        const route = (parts: Map<number, Part> = wayParts, turns: Turns = wayTurns): void => {
+          for (const [i, p] of parts) if (p.b - p.a > EPS) piece(rOf(i), p.a, p.b, turns.end.get(i + ':a') || null, turns.end.get(i + ':b') || null);
+          for (const i of parts.keys()) if (G[i].parent >= 0) radial(disp(node[i]), rOf(G[i].parent) + (turns.low.get(i) || 0), rOf(i) - (turns.top.get(i) || 0));
         };
         ctx.beginPath();
         route();
         for (const en of need.values()) for (const s of en.all) if ((!have || have.has(s)) && !(held && held.has(s))) skillLine(s, waySk.get(s) || 0);
-        pen(ink.ac);
+        // With one of several careers lit, everything laid over steps back and stays whole under it.
+        pen(litLaid ? ink.mix(BACK, ink.ac) : ink.ac);
         ctx.lineWidth = 1.6;
         ctx.stroke();
+        // The one that is lit: its own route from the centre ring out, turned at its own corners, over the rest.
+        if (litLaid) {
+          const litParts = partsFor(litLaid.way, null, true, litLaid);
+          const litTurns = turnsOf(litParts);
+          ctx.beginPath();
+          route(litParts, litTurns);
+          for (const en of litLaid.need.values()) for (const s of en.all) if (!(held && held.has(s))) skillLine(s, litTurns.sk.get(s) || 0);
+          pen(ink.ac);
+          ctx.stroke();
+        }
         // The skills of the career the person holds: their own lines, bright, at the career's width, along the
         // path the accent would have taken. Bright goes over the career's other lines (where the wheel is whole
         // they lie closer than they are wide, and what a person holds must not be lost under what they do not),
@@ -585,6 +625,8 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
           ctx.stroke();
         });
       const touched = new Set(careerFields.map((c) => c.f));
+      // while one of several careers is lit, a field only the others reach steps back with them
+      const litFields = litLaid ? new Set(litLaid.fields.map((c) => c.f)) : null;
       fields.forEach((x, f) => {
         const on = f === st.field;
         const pointed = f === ptF;
@@ -595,7 +637,7 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
           const [p0, p1] = sweep(part.a0, part.a1);
           ctx.beginPath();
           ctx.arc(cx, cy, EDGE * R, p0, p1);
-          pen(on || pointed ? ink.t1 : touched.has(f) ? ink.ac : plain ? ink.mix(quiet ? 0.36 : 0.56) : ink.hue(part.k ?? -1));
+          pen(on || pointed ? ink.t1 : touched.has(f) ? (litFields && !litFields.has(f) ? ink.mix(BACK, ink.ac) : ink.ac) : plain ? ink.mix(quiet ? 0.36 : 0.56) : ink.hue(part.k ?? -1));
           ctx.lineWidth = on ? 2 : pointed ? 1.8 : plain ? 1.25 : 1.6;
           ctx.stroke();
         }
@@ -628,9 +670,10 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
         ctx.lineWidth = sel ? 2.4 : 1.8;
         ctx.stroke();
         // each skill: one line from the centre ring to the second, ending in its mark
-        // (plain; the career's; the career's that the rating lacks; the career's that the person holds)
-        const kinds: number[][] = [[], [], [], []];
-        for (const s of g.skills) kinds[career && needed(s) ? (have && !have.has(s) ? 2 : held && held.has(s) ? 3 : 1) : 0].push(s);
+        // (plain; the career's; the career's that the rating lacks; the career's that the person holds; one laid
+        // over while another of the careers is lit)
+        const kinds: number[][] = [[], [], [], [], []];
+        for (const s of g.skills) kinds[career && needed(s) ? (have && !have.has(s) ? 2 : held && held.has(s) ? 3 : litOne && !litOne.has(s) ? 4 : 1) : 0].push(s);
         const lines = (list: number[], tone: Tone, w: number, dash?: number[]): void => {
           if (!list.length) return;
           ctx.beginPath();
@@ -649,6 +692,7 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
         lines(kinds[1], ink.ac, 1.6);
         lines(kinds[2], ink.ac, 1.2, [2.5, 3.5]);
         lines(kinds[3], ink.t1, 1.6);
+        lines(kinds[4], ink.mix(BACK, ink.ac), 1.6);
       });
       if (st.skill >= 0 && isFloor(skillGroup[st.skill])) {
         ctx.beginPath();
@@ -850,7 +894,8 @@ export function createWheel({ canvas: cv, stage, model, onChoose, onHover }: Whe
       ctx.globalAlpha = 1;
     } else if (!ph) {
       layer = blend ? fade : 1;
-      const touched = new Set(careerFields.map((c) => c.f));
+      // the fields the career reaches are named in full ink; with one of several lit, the fields that one reaches
+      const touched = litLaid ? new Set(litLaid.fields.map((c) => c.f)) : new Set(careerFields.map((c) => c.f));
       around(
         fields.map((x, f) => ({ p: P(x.mid), text: x.name.toUpperCase(), kind: 'field' as const, f, on: f === ptF, color: touched.has(f) ? ink.t1 : ink.t2 })),
         (EDGE + 0.012) * R,

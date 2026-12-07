@@ -18,6 +18,7 @@ import industriesRouter from './routes/industries.js';
 import companyCareersRouter from './routes/versions.js';
 import adminAgentsRouter from './routes/agents.js';
 import { adminProposalsRouter, proposalsRouter } from './routes/proposals.js';
+import newIndustriesRouter from './routes/newIndustries.js';
 import { noStore } from './lib/auth.js';
 import { agentGate, requireAdminUser, requireAdminForWrites } from './middleware/adminAuth.js';
 import { onlyQuery, publicCache } from './middleware/cache.js';
@@ -125,6 +126,9 @@ app.use('/api/search', publicCache(60), searchRouter);
 app.use('/api/map', publicCache(60), mapRouter);
 app.use('/api/explore', publicCache(300), exploreRouter);
 app.use('/api/industries', publicCache(300), industriesRouter);
+// The labels an admin gives companies by hand, each with how many carry it. An admin's change shows at once to the
+// admin (the browser revalidates) and within the minute to everyone else.
+app.use('/api/new-industries', publicCache(60), newIndustriesRouter);
 
 // 404
 app.use((_req: Request, res: Response) => {

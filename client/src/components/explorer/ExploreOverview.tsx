@@ -11,7 +11,8 @@ import {
 } from '../../lib/api';
 import { formatCompanyName } from '@shared/displayName';
 import { FOCUS_AREAS } from '@shared/scope';
-import { factoryTags, tagLabel, TAGS } from '@shared/tags';
+import { factoryTags, TAGS } from '@shared/tags';
+import { makesLine } from '@shared/newIndustries';
 import { cn, companyFigure, focusRing, plural } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, PageSection } from '../layout/Page';
@@ -59,8 +60,9 @@ function TextLink({ to, children }: { to: string; children: ReactNode }) {
 
 function CompanyTile({ company, className }: { company: ExploreEmployer; className?: string }) {
   const name = formatCompanyName(company.name);
-  // What it makes: its tags (its own, checked by hand, else its leading industry's), two at most.
-  const industry = factoryTags({ subsector: company.industry, companyName: company.name }).slice(0, 2).map(tagLabel).join(' · ') || null;
+  // What it makes: its new industries where it has any, else its tags (its own, checked by hand, else its leading
+  // industry's), two at most.
+  const industry = makesLine(company.newIndustries, factoryTags({ subsector: company.industry, companyName: company.name }));
   return (
     <Link to={`/companies/${company.slug ?? company.id}`} className={cn(TILE, 'flex-col p-4 sm:p-5', className)}>
       <CompanyLogo name={name} domain={company.domain} size={40} />

@@ -1,12 +1,13 @@
 // A career's path, cut for drawing (shared/route.ts): into stops, by skill
-// group, and how much of it is held; and what a career's page must never
-// draw again. `npm run test:unit`. No browser, no database.
+// group, how much of it is held and what comes after what is held (a seeker's
+// route card, a goal on Profile); and what a career's page must never draw
+// again. `npm run test:unit`. No browser, no database.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildRoute, groupRoute, routeSkills, shareOf, type RouteStatus } from '../../shared/route';
+import { buildRoute, firstSentence, groupRoute, ROUTE_AHEAD, routeAhead, routeSkills, shareOf, type RouteStatus } from '../../shared/route';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const group = (slug: string) => ({ slug, name: slug.replace(/-/g, ' ') });
@@ -179,4 +180,111 @@ test("an open node's ring is never filled", () => {
   const open = [...css.matchAll(/([^{}]*\[data-open\][^{}]*\.tree-dot[^{}]*)\{([^}]*)\}/g)];
   assert.ok(open.length > 0, 'the stylesheet says how an open node is marked');
   for (const [, selector, body] of open) assert.doesNotMatch(body, /background/, selector.trim());
+});
+
+// A seeker's route: on a job's page and a civilian career's (the route card) and under a goal on Profile, the
+// skills named are the first three not held, in the route's order (`routeAhead`), each with how it is learned
+// cut to its first sentence (`firstSentence`).
+test('what comes after what a person holds is the first three skills not held, in the order given', () => {
+  assert.equal(ROUTE_AHEAD, 3);
+  const none = () => 'none' as RouteStatus;
+  const ids = (skills: { id: string }[]) => skills.map((each) => each.id).join(' ');
+  assert.equal(ids(routeAhead(path6, none)), 'a b c');
+  // Held skills are passed over wherever they stand; one being learned is still ahead.
+  const status: Record<string, RouteStatus> = { a: 'held', c: 'held', d: 'learning' };
+  assert.equal(ids(routeAhead(path6, (id) => status[id] ?? 'none')), 'b d e');
+  // Fewer than three left is what is left; all held is nothing.
+  assert.equal(ids(routeAhead(path6, (id) => (id === 'f' ? 'none' : 'held'))), 'f');
+  assert.deepEqual(routeAhead(path6, () => 'held'), []);
+  assert.deepEqual(routeAhead([], none), []);
+  assert.equal(ids(routeAhead(path6, none, 2)), 'a b');
+  // The skills are handed back as given: the caller's rows, whatever else they carry.
+  const rows = [{ id: 'a', name: 'Blueprint Reading' }];
+  assert.equal(routeAhead(rows, none)[0], rows[0]);
+});
+
+test('a skill marked on the page keeps its row, in its place, and the next one not held joins below', () => {
+  const ids = (skills: { id: string }[]) => skills.map((each) => each.id).join(' ');
+  // a was marked held here a moment ago: it stays where it stood, and three not held are still named.
+  const afterOne: Record<string, RouteStatus> = { a: 'held' };
+  assert.equal(ids(routeAhead(path6, (id) => afterOne[id] ?? 'none', ROUTE_AHEAD, new Set(['a']))), 'a b c d');
+  const afterTwo: Record<string, RouteStatus> = { a: 'held', b: 'held' };
+  assert.equal(ids(routeAhead(path6, (id) => afterTwo[id] ?? 'none', ROUTE_AHEAD, new Set(['a', 'b']))), 'a b c d e');
+  // Its mark taken off again, the rows are as they were: nothing is listed twice.
+  assert.equal(ids(routeAhead(path6, () => 'none', ROUTE_AHEAD, new Set(['a']))), 'a b c');
+  // A skill held before the page was opened has no row to keep.
+  assert.equal(ids(routeAhead(path6, (id) => afterOne[id] ?? 'none', ROUTE_AHEAD, new Set())), 'b c d');
+  // Every skill held, the ones marked here still stand.
+  assert.equal(ids(routeAhead(path6, () => 'held', ROUTE_AHEAD, new Set(['e', 'f']))), 'e f');
+});
+
+test('how a skill is learned is said by its first sentence, and a short form inside it ends nothing', () => {
+  assert.equal(
+    firstSentence('Taught in the first term of machining, welding and drafting programs at community colleges, and in most apprenticeships. Shown by making or inspecting a part to print.'),
+    'Taught in the first term of machining, welding and drafting programs at community colleges, and in most apprenticeships.'
+  );
+  // One sentence is itself; nothing is nothing, and never an empty line.
+  assert.equal(firstSentence('On the job in the first weeks; shown by passing a station qualification.'), 'On the job in the first weeks; shown by passing a station qualification.');
+  assert.equal(firstSentence('No full stop'), 'No full stop');
+  assert.equal(firstSentence(''), null);
+  assert.equal(firstSentence('   '), null);
+  assert.equal(firstSentence(null), null);
+  assert.equal(firstSentence(undefined), null);
+  // A number, a clause of a code and initials carry full stops of their own.
+  assert.equal(
+    firstSentence('Employer training as an authorized employee under OSHA 1910.147, with a yearly check of each procedure. Shown on the floor.'),
+    'Employer training as an authorized employee under OSHA 1910.147, with a yearly check of each procedure.'
+  );
+  assert.equal(firstSentence('Welding programs teach AWS D1.1 structural code work. Shown by a bend test.'), 'Welding programs teach AWS D1.1 structural code work.');
+  assert.equal(
+    firstSentence('A naval architecture degree (Webb Institute, the U.S. Naval Academy and others), then a shipyard. The society publishes the methods.'),
+    'A naval architecture degree (Webb Institute, the U.S. Naval Academy and others), then a shipyard.'
+  );
+  assert.equal(firstSentence('Taught by makers such as Lincoln Electric Co. Inc. in their own schools. Then on the job.'), 'Taught by makers such as Lincoln Electric Co. Inc. in their own schools.');
+  // A sentence that ends on a code's number ends there.
+  assert.equal(firstSentence('Employer training under OSHA 1910.132. Refreshed each year.'), 'Employer training under OSHA 1910.132.');
+  // Outer space is not part of the sentence.
+  assert.equal(firstSentence('  Learned on the job. Then tested.  '), 'Learned on the job.');
+});
+
+// The route card (components/route/RouteCard.tsx) is a seeker's alone: it is drawn only where the person's marks
+// are (`useSkillMarks`, null for a visitor and for someone here to hire), on a job's page and a civilian career's,
+// and nothing in it asks anyone to sign in. It has no action: a goal is set on Profile (the owner's decision, Nov 23),
+// and it marks no skill.
+test("the route card is a seeker's: drawn from their marks alone, with no action and no way to sign in", () => {
+  const card = read('client/src/components/route/RouteCard.tsx');
+  const code = card.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.doesNotMatch(code, /signInPath|canSignIn|sign-in|Sign in/);
+  // Its words (CLAUDE.md, "Words").
+  assert.match(code, /title="Your route"/);
+  assert.doesNotMatch(code, /Set as goal|useSetGoal|<button/);
+  // With none held the count alone: the figure is written only where a skill is held.
+  assert.match(code, /share\.held > 0 \? \([\s\S]*?\{share\.held\} of \{share\.total\} held[\s\S]*?\) : \([\s\S]*?plural\(share\.total, 'skill', 'skills'\)/);
+  // It reads marks and changes none: no toggle, and nothing calls a mark.
+  assert.doesNotMatch(code, /SkillHeldToggle|marks\.mark\(|useMarkSkill/);
+  // The two pages that draw it hand it the seeker's marks and draw it only when there are some; a military career has none.
+  const career = read('client/src/components/entity/OccupationDetailView.tsx');
+  assert.match(career, /\{marks && !service && <RouteCard /);
+  const job = read('client/src/components/jobs/JobSkills.tsx');
+  assert.match(job, /const card = marks && route\.length > 0 \? \(\s*<RouteCard /);
+  // The same figure is said once: the Skills heading under the card leaves it to the card.
+  assert.match(career, /<SkillGroups [^>]*heldSaid=\{Boolean\(marks\) && !service\}/);
+  assert.match(read('client/src/components/route/SkillGroups.tsx'), /share\.held > 0 && !onlyNamed && !heldSaid/);
+  // No other page draws it: a company's version of a career, a skill's and a tool's page have none.
+  const drawn = clientFiles().filter((file) => /<RouteCard\b/.test(read(file)));
+  assert.deepEqual(drawn.sort(), ['client/src/components/entity/OccupationDetailView.tsx', 'client/src/components/jobs/JobSkills.tsx']);
+});
+
+// A goal on Profile is a row that opens here: closed on arrival, kept for the way back, its figure never "0 of".
+test('a goal on Profile opens in place, is kept for the way back and never says "0 of"', () => {
+  const goals = read('client/src/components/me/GoalsSection.tsx');
+  assert.match(goals, /useKept<Record<string, boolean>>\('goals', \{\}\)/);
+  assert.match(goals, /aria-expanded=\{open\}/);
+  assert.match(goals, /held > 0 \? \([\s\S]*?\{held\} of \{total\}[\s\S]*?skills held[\s\S]*?\) : \([\s\S]*?plural\(total, 'skill', 'skills'\)/);
+  // Its rows are the route's rule, with the skills marked on the page kept.
+  assert.match(goals, /routeAhead\(route, \(id\) => statusOf\(id\) \?\? 'none', undefined, marked\)/);
+  // The ways on: the career's page at its skills, and Jobs narrowed to the career.
+  assert.match(goals, /to=\{`\/occupations\/\$\{goal\.occupationId\}#skills`\}/);
+  assert.match(goals, /to=\{`\/jobs\?career=\$\{goal\.occupationId\}`\}/);
+  assert.doesNotMatch(goals, /lib\/storage|readStored|writeStored|sessionStorage|localStorage/);
 });

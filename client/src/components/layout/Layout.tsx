@@ -21,15 +21,21 @@ interface NavItem {
 // are. The map and Explore are for everyone; Explore stands for everything
 // reached through it (the industries and every company, factory, career and
 // skill page). Jobs is the list of open jobs for a visitor and a seeker; for
-// someone here to hire it is "Your jobs", their own, with the open list one
-// link below them. A person's own page, settings and Admin Tools are in the
-// account menu.
+// someone here to hire it is "Your company", their own workspace (its jobs,
+// roles and factories), with the open list one link below them. A person's
+// own page, settings and Admin Tools are in the account menu.
 const navItems: NavItem[] = [
   { to: '/map', label: 'Map' },
   { to: '/explore', label: 'Explore', also: ['/industries', '/atlas', '/companies', '/factories', '/occupations', '/skills'] },
   { to: '/jobs', label: 'Jobs' },
 ];
-const employerJobs: NavItem = { to: '/employer', label: 'Your jobs', also: ['/jobs'] };
+const employerJobs: NavItem = { to: '/employer', label: 'Your company', also: ['/jobs'] };
+/**
+ * The room round each word when the third is "Your company", which is longer than a phone's header has room for at
+ * the usual spacing: the words stand closer as the screen narrows (the space between them follows its width), and
+ * under 340px they are set in meta size, so no word is ever cut by the search beside them.
+ */
+const LONG_WORD_ROOM = 'px-[clamp(0.25rem,calc((100vw-316px)/6),0.75rem)] max-[339px]:px-1 max-[339px]:text-xs';
 
 function isAt(pathname: string, path: string): boolean {
   return pathname === path || pathname.startsWith(`${path}/`);
@@ -197,8 +203,9 @@ export default function Layout() {
                     // Lit, and said to be current, for everything the item stands for, not only its own address.
                     aria-current={isActive ? 'page' : undefined}
                     className={`
-                      flex min-h-11 items-center whitespace-nowrap rounded-lg px-2 text-sm font-medium max-[339px]:px-1.5 xs:px-3
+                      flex min-h-11 items-center whitespace-nowrap rounded-lg text-sm font-medium
                       transition-colors lg:min-h-0 lg:px-4 lg:py-2
+                      ${viewer.employer ? LONG_WORD_ROOM : 'px-2 max-[339px]:px-1.5 xs:px-3'}
                       ${isActive
                         ? 'bg-surface text-text-1'
                         : 'text-text-2 hover:text-text-1 hover:bg-surface'

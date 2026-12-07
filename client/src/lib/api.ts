@@ -3,6 +3,7 @@ import type { SkillLevel } from '@shared/skillLevels';
 import type { CodeSystemKey, ServiceKey } from '@shared/military';
 import { API_BASE, fetchWithTimeout, queryString } from './http';
 import type { VersionSummary } from './versions';
+import type { NewIndustry } from '@shared/newIndustries';
 
 export interface PaginatedResponse<T> {
   data: T[];
@@ -69,6 +70,8 @@ export interface RelatedOccupationWithImportance {
   title: string;
   onetCode: string | null;
   importance: 'required' | 'preferred' | 'nice_to_have';
+  /** On a skill's page: the career's open jobs, which put it first in the list. */
+  openJobs?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -265,6 +268,8 @@ export interface Company {
   /** How many of its factories the people are summed over (fewer than its factories: the figure is partial). */
   counted?: number;
   openJobCount?: number;
+  /** Its new industries, given by hand ([] for none): where it has any they are said in place of its tags (`saidToMake`). */
+  newIndustries?: NewIndustry[];
 }
 
 // Company with relations
@@ -356,6 +361,8 @@ export interface Factory {
   createdAt: string;
   /** The company's website domain, for its logo, where a response carries it. */
   companyDomain?: string | null;
+  /** Its company's new industries ([] for none): where there are any they are said in place of the factory's tags. */
+  newIndustries?: NewIndustry[];
 }
 
 // Factory with relations
@@ -501,9 +508,11 @@ export interface SkillDetail extends Skill {
   doneWith?: string[] | null;
   /** The other skills of its group, by level and then in the curated order. */
   groupSkills: GroupSkill[];
+  /** Its group's one sentence: what the group's skills have in common. */
+  groupAbout?: string | null;
   /** Its tools, in the order they are shown. Empty for a skill that depends on no named product. */
   tools?: ToolRow[];
-  /** The careers that use it, by title. The skill sits at its own level in each. */
+  /** The careers that use it, the most open jobs first, then by title. The skill sits at its own level in each. */
   occupations: RelatedOccupationWithImportance[];
   /** The military careers whose path has it, by title. */
   militaryOccupations?: MilitaryCareerRow[];
@@ -668,6 +677,8 @@ export interface SearchResultItem {
   leads?: true;
   /** Companies only: a military service, listed because the query is its name. */
   service?: true;
+  /** Industries only: a new industry, given to companies by hand; `id` is its slug, and it opens the Companies list narrowed to it. */
+  newIndustry?: true;
 }
 
 export interface SearchResults {
@@ -823,6 +834,8 @@ export interface ExploreEmployer {
   /** How many of its factories the people are summed over (fewer than its factories: the figure is partial). */
   counted?: number;
   openJobs?: number;
+  /** Its new industries ([] for none), said on its tile in place of its tags. */
+  newIndustries?: NewIndustry[];
 }
 
 /** One level of a career's path: how many of its skills are at it and the first few by name. */
@@ -994,6 +1007,16 @@ export interface IndustryDetail {
   /** For a state or a focus area: its cities, most factories first, each with a box around its factories for the map. */
   cities?: { name: string; state: string | null; plants: number; box: [[number, number], [number, number]] | null }[];
 }
+
+/** A new industry: a label an admin gave companies by hand, with how many companies the Companies list holds under it. */
+export interface CountedNewIndustry extends NewIndustry {
+  companies: number;
+}
+
+export const newIndustriesApi = {
+  /** Every label a listed company carries, the most carried first. Empty when no company has one. */
+  list: () => apiFetch<{ newIndustries: CountedNewIndustry[] }>('/new-industries').then((answer) => answer.newIndustries),
+};
 
 /** `place`: a state code or a focus area's id, as the page's address carries it. */
 export const industriesApi = {

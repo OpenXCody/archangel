@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { EntityType, SkillLevel, TaxonomyRef, ToolKind, ToolRow } from './api';
+import type { CountedNewIndustry, EntityType, SkillLevel, TaxonomyRef, ToolKind, ToolRow } from './api';
+import type { NewIndustry } from '@shared/newIndustries';
 import { ApiError, queryString, request, retryUnlessClientError } from './http';
 import { accountKeys, publicKeys } from './queryKeys';
 
@@ -109,7 +110,8 @@ export function recordsChanged(queryClient: QueryClient, kind: RecordKind, goneI
     accountKeys.adminAudit,
     accountKeys.adminOverview,
   ];
-  if (kind === 'company') stale.push(accountKeys.adminCompanies, publicKeys.records('factories'), accountKeys.jobs, accountKeys.employer);
+  // A company's new industries are said on its factories' pages and rows too, and counted in the labels' list.
+  if (kind === 'company') stale.push(accountKeys.adminCompanies, publicKeys.records('factories'), publicKeys.exploreLists('factories'), publicKeys.newIndustries, accountKeys.jobs, accountKeys.employer);
   if (kind === 'company' || kind === 'factory') stale.push(publicKeys.pins, publicKeys.stateCounts, publicKeys.stateOverviews, publicKeys.areaOverviews);
   // A path that gained or lost a skill changes how many careers use it, which the taxonomy says.
   if (kind === 'career') stale.push(accountKeys.adminPaths, accountKeys.me, publicKeys.taxonomy);
@@ -221,6 +223,20 @@ export interface RecordView {
   tools?: string[];
   /** Skills: its tools in the order they are shown, each with how many people marked it. */
   toolsRun?: EditorTool[];
+  /** Companies: its new industries, in order (two at most). */
+  newIndustries?: NewIndustry[];
+}
+
+/** What the server says of a new industry's name as it is typed (`GET /api/admin/new-industries/similar`). */
+export interface SimilarNewIndustries {
+  /** The name as it would be kept, or null when it cannot be a label's. */
+  name: string | null;
+  /** Why it cannot be one: not a name, or a tag's or an industry's already. */
+  problem: string | null;
+  /** The label that already has this name, in any letter case. */
+  existing: CountedNewIndustry | null;
+  /** The labels it comes close to, the closest first; `near` marks the ones it may be a second spelling of. */
+  similar: (CountedNewIndustry & { near: boolean })[];
 }
 
 /** One tool of a skill, as the skill's editor lists it. */
@@ -281,6 +297,7 @@ const recordsApi = {
     request<{ records: FoundRecord[] }>(`/admin/records/${kind}${queryString({ q, service: noServices ? '0' : undefined })}`).then((r) => r.records),
   similar: (kind: RecordKind, params: { name: string; exclude?: string; company?: string; lat?: number; lng?: number }) =>
     request<{ records: FoundRecord[] }>(`/admin/records/${kind}/similar${queryString(params)}`).then((r) => r.records),
+  newIndustriesSimilar: (name: string) => request<SimilarNewIndustries>(`/admin/new-industries/similar${queryString({ name })}`),
   get: (kind: RecordKind, id: string) => request<RecordView>(`/admin/records/${kind}/${id}`),
   change: (kind: RecordKind, id: string, body: Record<string, unknown>) =>
     request<SavedRecord>(`${PATH[kind]}/${id}`, { method: 'PUT', body }),
@@ -322,6 +339,17 @@ export function useSimilarRecords(kind: RecordKind, params: { name: string; excl
     enabled: enabled && ready,
     staleTime: 30_000,
     placeholderData: keepPreviousData,
+    retry: retryUnlessClientError,
+  });
+}
+
+/** The new industries a typed name comes close to, and whether it could be a new one: from two letters. */
+export function useSimilarNewIndustries(name: string) {
+  return useQuery({
+    queryKey: accountKeys.adminNewIndustriesSimilar(name),
+    queryFn: () => recordsApi.newIndustriesSimilar(name),
+    enabled: name.length >= 2,
+    staleTime: 30_000,
     retry: retryUnlessClientError,
   });
 }

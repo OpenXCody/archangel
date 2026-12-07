@@ -1,13 +1,22 @@
 import { useMemo, type ReactNode } from 'react';
 import { ChevronDown } from '@/components/ui/icons';
 import { US_STATES, type StateCode } from '@shared/states';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import { industryLabel } from '@shared/industry';
 import { TAGS, tagBySlug } from '@shared/tags';
 import { SERVICES, serviceShortName, type ServiceKey } from '@shared/military';
 import { SegmentedChoice } from '../account/parts';
-import { cn, focusRing } from '@/lib/utils';
+import { cn, focusRing, labelClass } from '@/lib/utils';
 import type { BrowseTab } from './ExploreNav';
+import type { NewIndustry } from '@shared/newIndustries';
 
 // Sort options per list
 type SortOption = {
@@ -90,6 +99,8 @@ interface FilterBarProps {
   onFilterChange: (filters: FilterState) => void;
   /** Skills: the domains to offer, each with its groups. Careers: the domains that are some career's home. */
   domains?: DomainChoice[];
+  /** Companies: the new industries to offer after the tags, under their own quiet heading. None, and the filter is the tags alone. */
+  newIndustries?: readonly NewIndustry[];
   /** Leads the bar (the Skills list's switch to the Atlas). On a phone it shares the first line with the sort, and the filters follow. */
   leading?: ReactNode;
 }
@@ -106,6 +117,7 @@ function Choice({
   onChange,
   allLabel,
   align = 'start',
+  more,
 }: {
   label: string;
   value: string | undefined;
@@ -114,8 +126,10 @@ function Choice({
   /** The entry that clears the choice ("All states"). Omit when one option is always chosen. */
   allLabel?: string;
   align?: 'start' | 'end';
+  /** A second run of options after the first, under a quiet heading of its own (the new industries after the tags). */
+  more?: { heading: string; options: { value: string; label: string }[] };
 }) {
-  const selected = options.find((o) => o.value === value)?.label;
+  const selected = [...options, ...(more?.options ?? [])].find((o) => o.value === value)?.label;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -140,6 +154,17 @@ function Choice({
               {option.label}
             </DropdownMenuRadioItem>
           ))}
+          {more && more.options.length > 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className={cn(labelClass, 'px-2 pb-1 pt-2')}>{more.heading}</DropdownMenuLabel>
+              {more.options.map((option) => (
+                <DropdownMenuRadioItem key={option.value} value={option.value} className="min-h-11 sm:min-h-9" data-new-industry={option.value}>
+                  {option.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </>
+          )}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -160,6 +185,7 @@ export default function FilterBar({
   filters,
   onFilterChange,
   domains = [],
+  newIndustries = [],
   leading,
 }: FilterBarProps) {
   const sortOptions = SORT_OPTIONS[activeTab];
@@ -168,8 +194,13 @@ export default function FilterBar({
   const industryOptions = useMemo(() => {
     const tags = TAGS.filter((tag) => tag.slug !== 'other').map((tag) => ({ value: tag.slug, label: tag.name }));
     const current = filters.industry;
-    return current && !tagBySlug(current) ? [...tags, { value: current, label: industryLabel(current) }] : tags;
-  }, [filters.industry]);
+    return current && !tagBySlug(current) && !newIndustries.some((label) => label.slug === current) ? [...tags, { value: current, label: industryLabel(current) }] : tags;
+  }, [filters.industry, newIndustries]);
+  // The new industries, given to companies by hand, follow the tags on the Companies list, in the order their list has.
+  const newIndustryOptions = useMemo(
+    () => (activeTab === 'companies' ? newIndustries.map((label) => ({ value: label.slug, label: label.name })) : []),
+    [activeTab, newIndustries]
+  );
   // Domains and groups keep the taxonomy's order. A group is offered once its domain is chosen.
   const domainOptions = useMemo(() => domains.map((domain) => ({ value: domain.slug, label: domain.name })), [domains]);
   const groupOptions = useMemo(
@@ -195,6 +226,7 @@ export default function FilterBar({
       onChange={(value) => onFilterChange({ ...filters, industry: value })}
       allLabel="All industries"
       align={industryAtEnd ? 'end' : 'start'}
+      more={{ heading: 'New industries', options: newIndustryOptions }}
     />
   );
 

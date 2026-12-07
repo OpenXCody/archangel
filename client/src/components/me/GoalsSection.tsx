@@ -1,46 +1,62 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2, X } from '@/components/ui/icons';
-import { Button } from '@/components/ui/button';
+import { ChevronRight } from '@/components/ui/icons';
 import { cn, focusRing, plural } from '@/lib/utils';
 import {
-  goalNextSkills,
   useCareersInReach,
   type NextSkill,
   useAddGoal,
+  useMarkSkill,
   useMyGoals,
   useMySkills,
   useRemoveGoal,
+  type GoalRouteSkill,
   type MyGoal,
+  type SkillMark,
+  type SkillStatus,
 } from '../../lib/seeker';
 import {
   CardNote,
   ErrorNote,
   LoadError,
   RowsSkeleton,
+  busyButtonClass,
   rowClass,
   textButtonClass,
 } from '../account/parts';
+import { SkillHeldToggle } from '../account/SkillStatusButton';
 import { PageSection } from '../layout/Page';
+import { OpenChevron } from '../layout/Panel';
 import GoalPlate, { GoalPlateGround } from '../atlas/GoalPlate';
+import type { AtlasModel } from '../atlas/model';
 import { useAtlasModel } from '../atlas/useAtlasModel';
 import { ShareRing } from '../path/HeldShare';
 import { SkillsLine } from '../path/SkillsLine';
+import { ROUTE_WHOLE } from '../route/RouteCard';
 import { accountKeys } from '../../lib/queryKeys';
+import { useKept } from '../../lib/kept';
 import { reachOrClosest } from '@shared/reach';
+import { firstSentence, routeAhead } from '@shared/route';
 import CareerPicker from '../account/CareerPicker';
 import { RemovedRow } from './parts';
 
 /** The id of the field that adds a goal: what an empty list's button and a new goal's focus point at. */
 const ADD_GOAL_ID = 'add-goal';
 
-/** Put the focus on a goal's name once its row is drawn (the list is read again after the goal is added). */
+/** Put the focus on a goal's row once it is drawn (the list is read again after the goal is added). */
 function focusGoal(occupationId: string, tries = 20) {
-  const link = document.querySelector<HTMLElement>(`[data-goal="${CSS.escape(occupationId)}"] [data-goal-link]`);
-  if (link) link.focus();
+  const row = document.querySelector<HTMLElement>(`[data-goal="${CSS.escape(occupationId)}"] [data-goal-open]`);
+  if (row) row.focus();
   else if (tries > 0) window.setTimeout(() => focusGoal(occupationId, tries - 1), 100);
 }
+
+/**
+ * Goals: the careers a person is aiming for, the newest first (a goal set on
+ * a job's page a moment ago leads), each a row that opens here to its
+ * directions (`GoalRow`). Under them the field that adds one, and the careers
+ * within reach.
+ */
 
 export default function GoalsSection() {
   const queryClient = useQueryClient();
@@ -56,6 +72,15 @@ export default function GoalsSection() {
   const mySkills = useMySkills();
   const statusById = useMemo(() => new Map((mySkills.data ?? []).map((skill) => [skill.skillId, skill.status])), [mySkills.data]);
   const statusOf = useCallback((skillId: string) => statusById.get(skillId), [statusById]);
+  // A skill marked in a goal's rows keeps its row until the page is left: the rows hold still under the finger.
+  const markSkill = useMarkSkill();
+  const [marked, setMarked] = useState<ReadonlySet<string>>(() => new Set());
+  const mark = (skill: { id: string; name: string }, next: SkillMark) => {
+    setMarked((current) => new Set(current).add(skill.id));
+    markSkill.mutate({ skillId: skill.id, name: skill.name, mark: next });
+  };
+  // Which goals are open: none on arrival, and as they were left on the way back.
+  const [open, setOpen] = useKept<Record<string, boolean>>('goals', {});
 
   const refreshSuggestions = () => {
     void queryClient.invalidateQueries({ queryKey: accountKeys.suggestedSkills });
@@ -82,7 +107,8 @@ export default function GoalsSection() {
   const listed = [
     ...(goals.data ?? []).filter((goal) => !removedIds.has(goal.occupationId)),
     ...removed,
-  ].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    // The newest first, as the server lists them.
+  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.title.localeCompare(b.title));
 
   return (
     <PageSection title="Goals" description="Careers you are aiming for, and the skills you hold toward each.">
@@ -120,66 +146,28 @@ export default function GoalsSection() {
                 />
               );
             }
-            const removing = removeGoal.isPending && removeGoal.variables === goal.occupationId;
             return (
-              <li key={goal.occupationId} className={cn(rowClass, 'flex items-center gap-3 py-4')} data-goal={goal.occupationId}>
-                {/* The career on the Atlas, small: how much of it is filled. It opens the career's page at its path, the route. */}
-                {model && model.N > 0 && goal.skillIds && goal.skillIds.length > 0 && (
-                  <Link
-                    to={`/occupations/${goal.occupationId}#skills`}
-                    aria-label={`Path of ${goal.title}`}
-                    data-goal-plate-link
-                    className={cn('-my-1 -ml-1 shrink-0 self-start rounded-full p-1 transition-opacity hover:opacity-80', focusRing)}
-                  >
-                    <GoalPlate model={model} skillIds={goal.skillIds} statusOf={statusOf} className="h-16 w-16" />
-                  </Link>
-                )}
-                <div className="min-w-0 flex-1">
-                  <Link
-                    to={`/occupations/${goal.occupationId}`}
-                    data-goal-link
-                    className="block truncate text-sm font-medium text-text-1 hover:underline"
-                  >
-                    {goal.title}
-                  </Link>
-                  {goal.totalSkills > 0 ? (
-                    // The same ring the career's own page carries above its path.
-                    <p className="mt-1 flex items-center gap-2 text-sm text-text-2" data-goal-held>
-                      <ShareRing share={{ held: goal.heldSkills, learning: 0, total: goal.totalSkills }} className="h-4 w-4" />
-                      <span>
-                        <span className="font-semibold tabular-nums text-text-1">
-                          {goal.heldSkills} of {goal.totalSkills}
-                        </span>{' '}
-                        skills held
-                      </span>
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-sm text-text-2">Path not written yet.</p>
-                  )}
-                  <NextSkills next={goalNextSkills(goal)} className="mt-1.5" />
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Remove ${goal.title}`}
-                  title="Remove"
-                  aria-busy={removing}
-                  onClick={() => {
-                    if (removeGoal.isPending) return;
-                    addGoal.reset();
-                    removeGoal.mutate(goal.occupationId, {
-                      onSuccess: () => {
-                        setRemoved((current) => [...current, goal]);
-                        refreshSuggestions();
-                      },
-                    });
-                  }}
-                  className="-mr-3 h-11 w-11 shrink-0"
-                >
-                  {removing ? <Loader2 className="animate-spin" /> : <X />}
-                </Button>
-              </li>
+              <GoalRow
+                key={goal.occupationId}
+                goal={goal}
+                model={model && model.N > 0 ? model : null}
+                statusOf={statusOf}
+                marked={marked}
+                onMark={mark}
+                open={Boolean(open[goal.occupationId])}
+                onToggle={() => setOpen((current) => ({ ...current, [goal.occupationId]: !current[goal.occupationId] }))}
+                removing={removeGoal.isPending && removeGoal.variables === goal.occupationId}
+                onRemove={() => {
+                  if (removeGoal.isPending) return;
+                  addGoal.reset();
+                  removeGoal.mutate(goal.occupationId, {
+                    onSuccess: () => {
+                      setRemoved((current) => [...current, goal]);
+                      refreshSuggestions();
+                    },
+                  });
+                }}
+              />
             );
           })}
         </ul>
@@ -193,13 +181,149 @@ export default function GoalsSection() {
           <CareerPicker id={ADD_GOAL_ID} value={null} onChange={(career) => career && setGoal(career.id)} disabled={addGoal.isPending} flip />
         </div>
       )}
-      <ErrorNote error={removeGoal.error ?? addGoal.error} className="mt-2" />
+      <ErrorNote error={removeGoal.error ?? addGoal.error ?? markSkill.error} className="mt-2" />
       <CareersInReach onSetGoal={setGoal} busyId={addGoal.isPending ? addGoal.variables : undefined} />
     </PageSection>
   );
 }
 
-/** The skills to pick up next for a career: the one line a goal and a career within reach both carry. */
+interface GoalRowProps {
+  goal: MyGoal;
+  /** The wheel the plate is cut from; null until it is read. */
+  model: AtlasModel | null;
+  /** The person's mark on a skill, live: the figure, the plate and the rows all follow it. */
+  statusOf: (skillId: string) => SkillStatus | undefined;
+  /** Skills marked from a goal's rows since the page was opened: each keeps its row. */
+  marked: ReadonlySet<string>;
+  onMark: (skill: { id: string; name: string }, next: SkillMark) => void;
+  open: boolean;
+  onToggle: () => void;
+  removing: boolean;
+  onRemove: () => void;
+}
+
+/**
+ * One goal: a row that opens here. Closed, it is the career as a small plate,
+ * its name and how much of it is held ("5 of 23 skills held" with the ring;
+ * with none held the count alone, never "0 of"), all worked out from the
+ * person's marks as they stand, so a tap on a mark moves them at once.
+ *
+ * Open, it gives directions: the first three skills of the route not held,
+ * each with the person's mark as a toggle before its name (which opens the
+ * skill's page) and how it is learned under it; a skill marked here keeps its
+ * row, quiet, until the page is left, and the next one takes its place below.
+ * Then "All 23 skills", the way to the career's page at its skills, and, where
+ * the career has any, "12 open jobs", the way to Jobs narrowed to it. Removing
+ * the goal is the panel's last line.
+ */
+function GoalRow({ goal, model, statusOf, marked, onMark, open, onToggle, removing, onRemove }: GoalRowProps) {
+  const panelId = useId();
+  const route: GoalRouteSkill[] = goal.route ?? [];
+  // A goal set a moment ago, before the server has answered with its route, says its name alone.
+  const total = route.length > 0 ? route.length : goal.totalSkills;
+  const held = route.length > 0 ? route.filter((skill) => statusOf(skill.id) === 'held').length : goal.heldSkills;
+  const ahead = routeAhead(route, (id) => statusOf(id) ?? 'none', undefined, marked);
+  const openJobs = goal.openJobs ?? 0;
+
+  return (
+    <li className={rowClass} data-goal={goal.occupationId} data-open={open || undefined}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={onToggle}
+        className={cn('flex w-full min-w-0 items-center gap-3 rounded-lg py-4 text-left', focusRing)}
+        data-goal-open
+      >
+        {/* The career on the Atlas, small: how much of it is filled. */}
+        {model && goal.skillIds && goal.skillIds.length > 0 && <GoalPlate model={model} skillIds={goal.skillIds} statusOf={statusOf} className="-my-1 h-16 w-16 shrink-0" />}
+        <span className="min-w-0 flex-1">
+          <span className={cn('block break-words text-sm text-text-1', open ? 'font-semibold' : 'font-medium')} data-goal-name>
+            {goal.title}
+          </span>
+          {goal.provisional ? null : total === 0 ? (
+            <span className="mt-1 block text-sm text-text-2">Path not written yet.</span>
+          ) : held > 0 ? (
+            // The same ring the career's own page carries on its route.
+            <span className="mt-1 flex items-center gap-2 text-sm text-text-2" data-goal-held>
+              <ShareRing share={{ held, learning: 0, total }} className="h-4 w-4" />
+              <span>
+                <span className="font-semibold tabular-nums text-text-1">
+                  {held} of {total}
+                </span>{' '}
+                skills held
+              </span>
+            </span>
+          ) : (
+            <span className="mt-1 block text-sm tabular-nums text-text-2" data-goal-held>
+              {plural(total, 'skill', 'skills')}
+            </span>
+          )}
+        </span>
+        <OpenChevron open={open} />
+      </button>
+
+      {open && (
+        <div id={panelId} className="pb-2" data-goal-directions>
+          <ul className="border-t border-line">
+            {ahead.map((skill) => {
+              const status = statusOf(skill.id) ?? 'none';
+              const learned = firstSentence(skill.howLearned);
+              return (
+                <li key={skill.id} className={cn(rowClass, 'flex items-center gap-1 py-0.5')} data-goal-skill={skill.id} data-status={status}>
+                  <SkillHeldToggle value={status} label={skill.name} onChange={(next) => onMark(skill, next)} className="-ml-3 self-start" />
+                  <Link to={`/skills/${skill.id}`} className="group min-w-0 flex-1 py-2 text-sm">
+                    <span className={cn('block break-words group-hover:underline', status === 'held' ? 'text-text-2' : 'font-medium text-text-1')}>{skill.name}</span>
+                    {learned && <span className="mt-0.5 block break-words text-[13px] leading-5 text-text-3">{learned}</span>}
+                  </Link>
+                </li>
+              );
+            })}
+            {total > 0 && held === total && (
+              <li className={cn(rowClass, 'py-3 text-sm text-text-1')} data-goal-whole>
+                {ROUTE_WHOLE}
+              </li>
+            )}
+            {total > 0 && (
+              <li className={rowClass}>
+                <Link to={`/occupations/${goal.occupationId}#skills`} className={wayOnClass} data-goal-all>
+                  All {plural(total, 'skill', 'skills')}
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-text-3" />
+                </Link>
+              </li>
+            )}
+            {openJobs > 0 && (
+              <li className={rowClass}>
+                <Link to={`/jobs?career=${goal.occupationId}`} className={wayOnClass} data-goal-jobs>
+                  {plural(openJobs, 'open job', 'open jobs')}
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-text-3" />
+                </Link>
+              </li>
+            )}
+            <li className={rowClass}>
+              <button
+                type="button"
+                aria-label={`Remove ${goal.title}`}
+                aria-busy={removing}
+                aria-disabled={removing || undefined}
+                onClick={onRemove}
+                className={cn(textButtonClass, busyButtonClass, 'min-h-11 text-text-2 hover:text-text-1')}
+                data-goal-remove
+              >
+                Remove goal
+              </button>
+            </li>
+          </ul>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** A row of an open goal that goes to another page: its words, and the chevron that points there. */
+const wayOnClass = cn('flex min-h-11 w-full items-center justify-between gap-3 rounded-lg py-2 text-sm font-medium text-text-1 hover:underline', focusRing);
+
+/** The skills to pick up next for a career within reach, in one line. */
 function NextSkills({ next, className }: { next: NextSkill[]; className?: string }) {
   return <SkillsLine lead="Next" skills={next} className={className} />;
 }

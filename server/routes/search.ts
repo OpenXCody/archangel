@@ -14,7 +14,9 @@ import { pageLimit } from '../lib/paging.js';
 import { likeLiteral } from '../lib/like.js';
 import { searchTools } from '../lib/tools.js';
 import { byCompanyStanding, companyIndustry, companyStandings, searchIndustries } from '../lib/industries.js';
-import { factoryTags, tagLabel } from '../../shared/tags.js';
+import { factoryTags } from '../../shared/tags.js';
+import { makesLine } from '../../shared/newIndustries.js';
+import { newIndustriesJson, searchNewIndustries } from '../lib/newIndustries.js';
 import { formatCompanyName, formatFactoryName } from '../../shared/displayName.js';
 import { jobPath } from '../../shared/jobs.js';
 import { cityState } from '../../shared/places.js';
@@ -75,6 +77,8 @@ interface SearchResultItem {
   leads?: true;
   /** Companies only: the company is a military service, listed because the query is its name. */
   service?: true;
+  /** Industries only: a new industry (a label given to companies by hand); `id` is its slug, and it opens the Companies list narrowed to it. */
+  newIndustry?: true;
 }
 
 interface SearchResults {
@@ -167,6 +171,7 @@ router.get('/', handle(async (req: Request, res: Response) => {
           // The industry most of its plants are in; the free text on the row is not shown.
           industry: companyIndustry(sql`${companies.id}`),
           domain: companies.domain,
+          newIndustries: newIndustriesJson(),
         })
         .from(companies)
         .leftJoinLateral(sql`(${companyStandings({ of: sql`${companies.id}` })}) cs`, sql`TRUE`)
@@ -200,8 +205,9 @@ router.get('/', handle(async (req: Request, res: Response) => {
       id: c.id,
       name: c.name,
       type: 'companies' as const,
-      // What it makes, as its tags (its own, checked by hand, else its leading industry's): two at most, or no line.
-      subtitle: factoryTags({ subsector: c.industry, companyName: c.name }).slice(0, 2).map(tagLabel).join(' · ') || undefined,
+      // What it makes: its new industries where it has any, else its tags (its own, checked by hand, else its
+      // leading industry's), two at most, or no line.
+      subtitle: makesLine(c.newIndustries, factoryTags({ subsector: c.industry, companyName: c.name })) ?? undefined,
       domain: c.domain,
     }));
 
@@ -473,16 +479,28 @@ router.get('/', handle(async (req: Request, res: Response) => {
   // Industries come from the fixed list of 21 (shared/industry.ts), matched
   // by name and by what they make. Like a state, an industry has no id of
   // its own: its slug stands in, and the client opens its page.
+  // A new industry (a label given to companies by hand) is found by its name and listed with them, first: it
+  // opens the Companies list narrowed to it.
   if (typeFilter.includes('industries')) {
-    const found = await searchIndustries(query, 21);
+    const [found, labels] = await Promise.all([searchIndustries(query, 21), searchNewIndustries(query, 3)]);
+    const labelItems: SearchResultItem[] = labels.map((label) => ({
+      id: label.slug,
+      name: label.name,
+      type: 'industries' as const,
+      subtitle: `New industry · ${label.companies === 1 ? '1 company' : `${label.companies} companies`}`,
+      newIndustry: true as const,
+    }));
     results.results.industries = {
-      count: found.length,
-      items: found.slice(0, maxLimit).map((industry) => ({
-        id: industry.slug,
-        name: industry.name,
-        type: 'industries' as const,
-        subtitle: industry.summary ?? undefined,
-      })),
+      count: found.length + labelItems.length,
+      items: [
+        ...labelItems,
+        ...found.map((industry) => ({
+          id: industry.slug,
+          name: industry.name,
+          type: 'industries' as const,
+          subtitle: industry.summary ?? undefined,
+        })),
+      ].slice(0, maxLimit),
     };
   }
 

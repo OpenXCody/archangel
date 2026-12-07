@@ -54,6 +54,26 @@ export function sitesOf(job) {
   };
 }
 
+/**
+ * A posting's own page on the board's site: the feed's canonical address where it stands on the board's own host,
+ * else the board's own job page (`/jobs/<id>`), else the apply address. A feed can name another company's site as
+ * canonical: H-E-B's named H&R Block's (careers.hrblock.com) for every posting, so Apply opened a page that is not there.
+ */
+export function postingPage(board, job) {
+  const host = String(board).split('/')[0].toLowerCase();
+  const canonical = webAddress(job.meta_data?.canonical_url);
+  if (canonical) {
+    try {
+      if (new URL(canonical).hostname.toLowerCase() === host) return canonical;
+    } catch {
+      // not an address: the board's own page below
+    }
+  }
+  const id = job.slug ?? job.req_id;
+  if (id !== undefined && id !== null && String(id).trim()) return `https://${host}/jobs/${encodeURIComponent(String(id).trim())}?lang=en-us`;
+  return webAddress(job.apply_url);
+}
+
 export async function* pages(board, { get }) {
   const seen = new Set();
   let listed = 0;
@@ -77,7 +97,7 @@ export async function* pages(board, { get }) {
         address,
         department: (job.categories ?? []).map((c) => words(c?.name)).filter(Boolean).join(', ') || null,
         // The posting's own page on the career site; the apply address is a sign-in.
-        url: webAddress(job.meta_data?.canonical_url) ?? webAddress(job.apply_url),
+        url: postingPage(board, job),
         postedAt: isoTime(job.posted_date),
         updatedAt: isoTime(job.update_date),
         country,

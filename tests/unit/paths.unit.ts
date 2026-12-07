@@ -32,11 +32,12 @@ const FOURTH_MIGRATION = 'migrations/0094_career_paths_4.sql';
 const THIRD_MIGRATION = 'migrations/0086_career_paths_3.sql';
 const SECOND_MIGRATION = 'migrations/0075_career_paths_2.sql';
 // The careers that left the catalogue with 0084 (cleaning a plant, preparing food by hand), and the skills only
-// their paths held. No skill was removed with them: these nine stay in the catalogue, the taxonomy and the Atlas,
-// on no career's path until one takes them.
+// their paths held. No skill was removed with them then; the five of the kill floor and the meat cutter's block left
+// the catalogue in 0121, since no career of ours will take them. The baking four stay, on no career's path until one does.
 const TAKEN_OUT = ['Sanitation Technician', 'Meat Cutter', 'Slaughterer', 'Baker'];
-const LEFT_WITHOUT_A_CAREER = ['Knife Sharpening and Steeling', 'Carcass Fabrication', 'Meat Deboning and Trimming', 'Humane Handling and Stunning', 'Carcass Dressing',
-  'Dough Mixing', 'Dough Fermentation and Proofing', 'Dough Makeup', 'Industrial Oven Baking'];
+// The meat cutter's and the kill floor's five left the catalogue in 0121 (work that is never ours); the baking four wait
+// for the owner, since an industrial bakery's line is ours.
+const LEFT_WITHOUT_A_CAREER = ['Dough Mixing', 'Dough Fermentation and Proofing', 'Dough Makeup', 'Industrial Oven Baking'];
 // The skills the eight areas rebuilt in November 2026 left off every path, as the owner approved them: the NDT methods'
 // finer skills and the composite NDT ones wait for the airframers' postings (the test area's decision), and the rest
 // were named by no posting and no curriculum the areas read for the careers that had them. They stay in the
@@ -143,7 +144,7 @@ test('the skills added last round are on a path, so they show in the Skills list
   assert.equal(military.size, 66);
   const onMilitaryPath = new Set(read<{ careers: { skills: string[] }[] }>('data/careers/military/paths.json').careers.flatMap((career) => career.skills));
   for (const skill of military) assert.ok(onMilitaryPath.has(skill), `${skill} is on a military path`);
-  // The nine the four careers left behind are on no path, civilian or military, and are named: any other skill off every path counts.
+  // The four the removed careers left behind are on no path, civilian or military, and are named: any other skill off every path counts.
   for (const skill of LEFT_WITHOUT_A_CAREER) {
     assert.ok(skills.some((each) => each.name === skill), `${skill} is still a skill of the catalogue`);
     assert.ok(!used.has(skill) && !onMilitaryPath.has(skill), `${skill} is on a path again: take it off the list of those left without a career`);

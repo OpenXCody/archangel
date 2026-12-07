@@ -726,6 +726,9 @@ test('pay, however it is written', () => {
   assert.equal(pay('$1 — $2 USD'), null);
   assert.equal(pay('Sign-on bonus of $5,000 and a $5000 tax credit'), null);
   assert.equal(pay('Pay rate: CAD $60,008'), null);
+  // A health plan's premium, paid "per pay period", is not the job's pay (NOV's CNC Machinist read as $131 an hour).
+  assert.equal(pay('Competitive medical plans that cover your entire family as of your first date of hire for as little as $131 per pay period (bi-weekly)'), null);
+  assert.equal(pay('Starting pay: $24.50 per hour, paid every pay period'), '24.5-24.5 hour');
 });
 
 // --- The text, however it arrives -------------------------------------------------

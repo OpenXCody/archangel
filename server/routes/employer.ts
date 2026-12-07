@@ -13,6 +13,7 @@ import { companyRequestsRouter } from './companyRequests.js';
 import { recordAudit } from '../lib/audit.js';
 import { jobIsOpen } from '../lib/openJobs.js';
 import { jobAsGiven } from '../lib/jobRows.js';
+import { rolesOfCompanies } from '../lib/versions.js';
 
 /**
  * The employer area. An employer is a signed-in person with an active
@@ -26,10 +27,13 @@ router.param('companyId', uuidParam);
 // Asking for a company, or a plant of one, that is not in the data.
 router.use('/company-requests', companyRequestsRouter);
 
-// GET /api/employer - the person's companies, each with its factories in the
-// region and the jobs its members posted, with applicant counts. Jobs that came
-// from the company's own careers site are kept in step with it and are not
-// managed here: each company carries how many of those are open (`listedJobs`).
+// GET /api/employer - the person's companies, each as Your company shows it:
+// its factories in the region (with the people recorded there and the open jobs
+// at each), the jobs its members posted, with applicant counts, and its roles
+// (its own takes on careers: each with its figures against the standard and
+// its skills, `rolesOfCompanies`). Jobs that came from the company's own
+// careers site are kept in step with it and are not managed here: each company
+// carries how many of those are open (`listedJobs`).
 router.get(
   '/',
   handle(async (req, res) => {
@@ -37,6 +41,9 @@ router.get(
       .select({
         companyId: companies.id,
         companyName: companies.name,
+        // How the company's page is addressed, and where its mark is found.
+        slug: companies.slug,
+        domain: companies.domain,
         role: companyMembers.role,
         status: companyMembers.status,
         decidedAt: companyMembers.decidedAt,
@@ -57,6 +64,9 @@ router.get(
             address: factories.address,
             city: factories.city,
             state: factories.state,
+            // People recorded at the factory (null when none is), and every open job there, posted here or not.
+            workforceSize: factories.workforceSize,
+            openJobs: sql<number>`(SELECT COUNT(*)::int FROM jobs j WHERE j.factory_id = ${factories.id} AND ${jobIsOpen('j')})`,
           })
           .from(factories)
           .where(and(inArray(factories.companyId, activeIds), factoryInScope()))
@@ -99,6 +109,7 @@ router.get(
           .where(and(inArray(jobs.companyId, activeIds), sql`${jobs.source} IS NOT NULL`, jobIsOpen()))
           .groupBy(jobs.companyId)
       : [];
+    const roles = await rolesOfCompanies(activeIds);
 
     res.json({
       companies: memberships.map((m) => ({
@@ -108,6 +119,7 @@ router.get(
         factories: factoryRows.filter((f) => f.companyId === m.companyId),
         jobs: jobRows.filter((j) => j.companyId === m.companyId).map(jobAsGiven),
         listedJobs: listed.find((row) => row.companyId === m.companyId)?.open ?? 0,
+        roles: roles.get(m.companyId) ?? [],
       })),
     });
   })

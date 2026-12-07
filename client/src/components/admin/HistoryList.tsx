@@ -112,6 +112,8 @@ const FIELD: Record<string, string> = {
   openedYear: 'opened',
   status: 'status',
   parent: 'part of',
+  // A company's new industries, by name, in order.
+  newIndustries: 'new industries',
   headquartersCity: 'headquarters city',
   headquartersState: 'headquarters state',
   headquartersCountry: 'headquarters country',
@@ -136,6 +138,8 @@ const ATTACHED: Record<string, [string, string]> = {
   // Companies' versions of careers: a company's own, a career's, or the ones that add or leave out a skill.
   versions: ['version of a career', 'versions of careers'],
   memberships: ['company membership', 'company memberships'],
+  // A company's new industries: what a delete takes and a merge moves.
+  newIndustries: ['new industry', 'new industries'],
   // What a factory merge gathers on the kept factory.
   citations: ['source', 'sources'],
   ids: ['outside id', 'outside ids'],
@@ -199,6 +203,8 @@ function detailWords(entry: AuditEntry): string | null {
   if (typeof other === 'string') parts.push(`from ${other}`);
   const moved = attachedWords(detail.moved as Record<string, number> | undefined);
   if (moved) parts.push(`moved ${moved}`);
+  // A company merge: the merged company's new industries the kept one had no room for (it takes two at most).
+  if (names(detail.newIndustriesLeft)) parts.push(`no room for ${names(detail.newIndustriesLeft)}`);
   if (detail.removed && typeof detail.removed === 'object') {
     const removed = attachedWords(detail.removed as Record<string, number>);
     if (removed) parts.push(`with ${removed}`);
