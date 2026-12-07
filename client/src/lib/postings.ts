@@ -25,6 +25,25 @@ export interface PostingRun {
   closed: number | null;
   waiting: number | null;
   requests: number | null;
+  /** What its postings asked for that the catalogue lacks: the commonest phrases, each with how many postings asked. */
+  unknown?: [phrase: string, postings: number][];
+}
+
+/** The phrases every employer's latest run found and the catalogue lacks, added up: the most postings first. */
+export function unknownAcross(sources: readonly PostingSource[], most = 40): { phrase: string; postings: number; employers: string[] }[] {
+  const tally = new Map<string, { postings: number; employers: string[] }>();
+  for (const source of sources) {
+    for (const [phrase, postings] of source.run?.unknown ?? []) {
+      const entry = tally.get(phrase) ?? { postings: 0, employers: [] };
+      entry.postings += postings;
+      if (!entry.employers.includes(source.employer)) entry.employers.push(source.employer);
+      tally.set(phrase, entry);
+    }
+  }
+  return [...tally]
+    .map(([phrase, entry]) => ({ phrase, ...entry }))
+    .sort((a, b) => b.postings - a.postings || b.employers.length - a.employers.length || a.phrase.localeCompare(b.phrase))
+    .slice(0, most);
 }
 
 export interface PostingSource {

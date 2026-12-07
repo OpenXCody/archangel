@@ -463,6 +463,7 @@ check "403 deciding a place"                403 "$(req m POST /admin/postings/pl
 OUT=$(req a GET /admin/postings)
 check "the employers' runs"                 200 "$OUT" '"slug":"postings-e2e-acme"'
 expect "read, kept, added, changed, closed, waiting" 'read 11 9 8 0 0 2 1' "$(printf '%s' "$OUT" | j "sources.filter((x) => x.slug === 'postings-e2e-acme').map((x) => [x.run.outcome, x.run.read, x.run.kept, x.run.added, x.run.changed, x.run.closed, x.run.waiting, x.waitingPlaces].join(' '))[0]")"
+expect "each run says what its postings asked for that the catalogue lacks" "$(sql "SELECT COALESCE(counts->'unknown', '[]'::jsonb) FROM intake_runs WHERE source = 'postings-e2e-acme' ORDER BY id DESC LIMIT 1" | tr -d ' ')" "$(printf '%s' "$OUT" | j "sources.filter((x) => x.slug === 'postings-e2e-acme').map((x) => JSON.stringify(x.run.unknown))[0]")"
 expect "a refusal, with what refused"       'refused|api.lever.co/robots.txt answered 403' "$(printf '%s' "$OUT" | j "sources.filter((x) => x.slug === 'postings-e2e-refused').map((x) => x.run.outcome + '|' + x.run.why)[0]")"
 expect "a company we do not list"           'not listed' "$(printf '%s' "$OUT" | j "sources.find((x) => x.slug === 'postings-e2e-ghost').run.outcome")"
 expect "a board read to its end today is not stale" 'false true' "$(printf '%s' "$OUT" | j "sources.filter((x) => x.slug === 'postings-e2e-acme').map((x) => [x.stale, x.lastComplete !== null].join(' '))[0]")"

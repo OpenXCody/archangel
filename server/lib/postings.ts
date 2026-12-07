@@ -130,6 +130,11 @@ export async function postingSources(): Promise<PostingSource[]> {
               closed: figure(counts, 'jobsClosed'),
               waiting: figure(counts, 'waiting'),
               requests: figure(counts, 'requests'),
+              // What its postings asked for that the catalogue has no skill or tool for: the commonest phrases, each with
+              // how many postings asked (the runner keeps them; see scripts/ingest/postings/jobs.mjs).
+              unknown: Array.isArray(counts.unknown)
+                ? (counts.unknown as unknown[]).flatMap((pair) => (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'number' ? [[pair[0], pair[1]] as [string, number]] : []))
+                : [],
             },
     };
   });
