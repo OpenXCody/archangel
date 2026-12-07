@@ -2463,8 +2463,8 @@ test('Your company: one company at a time, its jobs, roles and factories in the 
   // The first role is its standard career as it stands; the second leaves the standard's last two skills out.
   const kept = welder.skills.slice(0, -2);
   const roles = [
-    { occupation: { id: machinist.id, title: machinist.title }, standard: machinist.skills.length, used: machinist.skills.length, own: 0, skillIds: machinist.skills.map((skill) => skill.id) },
-    { occupation: { id: welder.id, title: welder.title }, standard: welder.skills.length, used: kept.length, own: 0, skillIds: kept.map((skill) => skill.id) },
+    { id: '00000000-0000-4000-8000-0000000000c1', title: machinist.title, occupation: { id: machinist.id, title: machinist.title }, standard: machinist.skills.length, used: machinist.skills.length, own: 0, skillIds: machinist.skills.map((skill) => skill.id) },
+    { id: '00000000-0000-4000-8000-0000000000c2', title: welder.title, occupation: { id: welder.id, title: welder.title }, standard: welder.skills.length, used: kept.length, own: 0, skillIds: kept.map((skill) => skill.id) },
   ];
   const lines = [`${machinist.skills.length} skills`, `${kept.length} skills · ${kept.length} of the standard's ${welder.skills.length}`];
   const every = new Set(roles.flatMap((role) => role.skillIds)).size;
@@ -2738,6 +2738,8 @@ test("an employer edits a role with a thumb: the wheel beside it, a tap takes a 
   await page.route('**/api/me/news', (route) => route.fulfill({ json: { applications: false, applicants: false, access: false } }));
   // The company as Your company reads it: the version is its one role, counted against the standard.
   const role = {
+    id: '00000000-0000-4000-8000-0000000000c3',
+    title: occupation.title,
     occupation,
     standard: version!.skills.filter((skill) => !skill.added).length + version!.leftOut.length,
     used: version!.skills.filter((skill) => !skill.added).length,
@@ -2776,11 +2778,12 @@ test("an employer edits a role with a thumb: the wheel beside it, a tap takes a 
   await expect(roles.locator('[data-add-role]')).toHaveText('Add a role');
   await roles.locator('[data-roles]').scrollIntoViewIfNeeded();
   await assertHealthyLayout(page, '/employer?view=roles');
-  // Adding one is choosing a career: the picker, which takes the keyboard, and nothing else to fill in.
+  // Adding one is choosing a career, the picker taking the keyboard, or naming a role of the company's own: two fields.
   await roles.locator('[data-add-role]').click();
   const adding = roles.locator('[data-add-role-form]');
   await expect(adding.getByRole('combobox')).toBeFocused();
-  await expect(adding.locator('input, textarea, select')).toHaveCount(1);
+  await expect(adding.locator('input, textarea, select')).toHaveCount(2);
+  await expect(adding.getByLabel('Or name a role of your own')).toBeVisible();
   await adding.getByRole('button', { name: 'Cancel' }).click();
   await expect(adding).toHaveCount(0);
 
@@ -2857,6 +2860,116 @@ test("an employer edits a role with a thumb: the wheel beside it, a tap takes a 
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('[data-version-page]')).toHaveAttribute('href', new RegExp(`/occupations/${occupation.id}\\?at=`));
+});
+
+test("a company's own role: named in Roles, its skills chosen as a career's are, no standard beside it, its people's alone", async ({ page, request }) => {
+  // Nothing is written: the person, their company, the role and its saves are stood in for here, over real skills.
+  const version = await sampleVersion(request);
+  expect(version, "the sample has a made-up company's version of a career").toBeTruthy();
+  const { company } = version!;
+  const roleId = '00000000-0000-4000-8000-0000000000c4';
+  const skills = version!.skills.filter((skill) => !skill.added).slice(0, 3);
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        user: { id: '00000000-0000-4000-8000-000000000003', email: 'employer@device.test', name: 'Device Employer', isAdmin: false, homeZip: null, about: null, emailNotices: true, purpose: 'hire' },
+        memberships: [{ companyId: company.id, companyName: company.name, role: 'member', status: 'active' }],
+        isEmployer: true,
+      },
+    })
+  );
+  await page.route('**/api/me/news', (route) => route.fulfill({ json: { applications: false, applicants: false, access: false } }));
+  let title = 'Design Architect';
+  let on = skills.slice(0, 2);
+  const factory = { id: '00000000-0000-4000-8000-0000000000f1', companyId: company.id, name: `${company.name} Southeast Crossing`, city: 'Austin', state: 'TX', workforceSize: null, openJobs: 0 };
+  let placed: { factoryId: string; people: number | null }[] = [];
+  const summary = () => ({ id: roleId, title, occupation: null, standard: 0, used: 0, own: on.length, skillIds: on.map((skill) => skill.id), factories: placed });
+  await page.route('**/api/employer', (route) =>
+    route.fulfill({
+      json: {
+        companies: [{ companyId: company.id, companyName: company.name, slug: company.slug, domain: null, role: 'member', status: 'active', decidedAt: null, askAgainAt: null, factories: [factory], jobs: [], roles: [summary()] }],
+      },
+    })
+  );
+  await page.route('**/api/employer/company-requests', (route) => route.fulfill({ json: { requests: [] } }));
+  const answer = () => ({
+    company: { id: company.id, name: company.name, slug: company.slug, domain: null },
+    occupation: null,
+    role: { id: roleId, title },
+    title,
+    origin: 'member',
+    updatedAt: '2026-12-07T00:00:00.000Z',
+    skills: on.map((skill, order) => ({ ...skill, added: true, tools: [], order })),
+    leftOut: [],
+    factories: placed,
+  });
+  const saves: { title?: string; skills?: string[]; factories?: { factoryId: string; people: number | null }[] }[] = [];
+  await page.route(`**/api/companies/${company.id}/roles/${roleId}`, async (route) => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON() as { title?: string; skills?: string[]; factories?: { factoryId: string; people: number | null }[] };
+      saves.push(body);
+      if (body.title === 'Welder') return route.fulfill({ status: 409, json: { error: 'Welder is a career already: choose it from the careers, and make it your own there.', field: 'title' } });
+      if (body.title) title = body.title;
+      if (body.skills) on = skills.filter((skill) => body.skills!.includes(skill.id));
+      if (body.factories) placed = body.factories;
+    }
+    return route.fulfill({ json: answer() });
+  });
+
+  // Roles: the own role is a row like any other, its line saying it is the company's own, opening its own editor.
+  await page.goto('/employer?view=roles', { waitUntil: 'domcontentloaded' });
+  const row = page.locator(`[data-roles-view="${company.id}"] [data-role-row="${roleId}"]`);
+  await expect(row).toHaveAttribute('data-own-role', '');
+  expect((await row.locator('a').innerText()).split('\n').map((line) => line.trim()).filter(Boolean)).toEqual(['Design Architect', '2 skills · your own role']);
+  await expect(row.locator('a')).toHaveAttribute('href', `/employer?company=${company.id}&role=${roleId}`);
+  await row.locator('a').click();
+  await expect(page).toHaveURL(new RegExp(`/employer\\?company=${company.id}&role=${roleId}$`));
+
+  // Its editor: the role's name, a way to rename it, no standard career beside it and no page of its own yet.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Design Architect');
+  await expect(page.locator('[data-role-standard], [data-version-page], [data-role-reset], [data-role-showing]')).toHaveCount(0);
+  const editor = page.locator('[data-version-editor]');
+  await expect(editor.locator('[data-version-status]')).toHaveText('2 skills');
+  await expect(editor.locator('[data-edit-skill]')).toHaveCount(2);
+  // Every skill on it is the company's own: there is no standard to differ from, so no row carries the margin's bar.
+  await expect(editor.locator('[data-role-mark]')).toHaveCount(0);
+  await expect(editor).not.toContainText(/standard|leave out|left out|put back/i);
+  await expect(page.locator('[data-role-wheel] canvas')).toBeVisible();
+  await assertHealthyLayout(page, '/employer?role=');
+
+  // A tap takes a skill off, saved as the whole list.
+  await editor.locator(`[data-edit-skill="${on[0].id}"] [role="checkbox"]`).click();
+  await expect.poll(() => saves.at(-1)?.skills?.length, { message: 'the save is the whole list' }).toBe(1);
+  await expect(editor.locator(`[data-edit-skill="${skills[0].id}"] [role="checkbox"]`)).toHaveAttribute('aria-checked', 'false');
+
+  // Rename: a career's name is refused beside the field; another name is the role's.
+  await page.locator('[data-role-rename]').click();
+  const field = page.locator('[data-role-rename-form] input');
+  await expect(field).toBeFocused();
+  await field.fill('Welder');
+  await field.press('Enter');
+  await expect(page.locator('[data-role-rename-form] [role="alert"]')).toContainText('Welder is a career already');
+  await field.fill('Lead Design Architect');
+  await field.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lead Design Architect');
+  await expect(page.locator('[data-role-rename]')).toBeFocused();
+
+  // Its factories: the company's own, each a row that is the switch; on, how many people it needs there.
+  const card = page.locator('[data-role-factories]');
+  const line = card.locator(`[data-role-factory="${factory.id}"]`);
+  await expect(line).toContainText('Southeast Crossing');
+  await expect(line).toContainText('Austin, TX');
+  await line.getByRole('checkbox').click();
+  await expect.poll(() => JSON.stringify(saves.at(-1)?.factories), { message: 'the factory is placed, with no number yet' }).toBe(JSON.stringify([{ factoryId: factory.id, people: null }]));
+  const people = line.locator('[data-role-factory-people]');
+  await people.fill('12');
+  await people.press('Enter');
+  await expect.poll(() => saves.at(-1)?.factories?.[0]?.people, { message: 'how many people, saved' }).toBe(12);
+  await expect(card.locator('[data-role-factories-figure]')).toHaveText('1 factory · 12 people');
+
+  // Your company's Factories: the role under the factory, with its number.
+  await page.goto(`/employer?company=${company.id}&view=factories`, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator(`[data-factory-row="${factory.id}"] [data-factory-roles]`)).toHaveText('Lead Design Architect 12');
 });
 
 test('two rows that may be one factory are set side by side, and merged or kept apart', async ({ page }) => {

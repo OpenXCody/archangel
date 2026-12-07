@@ -60,6 +60,7 @@ test('an agent reads every public read and only the admin reads it is given', ()
     '/api/admin/users',
     '/api/auth/invite/:token',
     '/api/auth/reset/:token',
+    '/api/companies/:company/roles/:roleId',
     '/api/employer',
     '/api/employer/companies',
     '/api/employer/company-requests',

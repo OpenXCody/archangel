@@ -127,7 +127,11 @@ export const MIGRATIONS = ['0010_accounts_jobs.sql', '0011_austin_career_paths.s
   '0119_posting_places_4.sql',
   // New industries: labels an admin gives a company by hand, two at most, said in place of its tags
   // (new_industries, company_new_industries). The first: American Housing is Housing.
-  '0120_new_industries.sql', '0121_skills_catalogue_7.sql', '0122_skill_taxonomy_8.sql'];
+  '0120_new_industries.sql', '0121_skills_catalogue_7.sql', '0122_skill_taxonomy_8.sql',
+  // A company's own role: a company_careers row with no career and a name of its own, seen in Your company alone.
+  '0123_own_roles.sql',
+  // Which of a company's roles each of its factories has, and how many people it needs in each: the company's alone.
+  '0124_role_factories.sql'];
 
 export const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

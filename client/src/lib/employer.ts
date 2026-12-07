@@ -34,7 +34,12 @@ export interface EmployerFactory {
  * the standard career, and `skillIds` are its skills in path order (what the company's atlas lays over the wheel).
  */
 export interface EmployerRole {
-  occupation: { id: string; title: string };
+  /** The role's own id. */
+  id: string;
+  /** Its name: its career's title, or the name the company gave its own role. */
+  title: string;
+  /** The career it is the company's take on; null for the company's own role, which is no career of the catalogue. */
+  occupation: { id: string; title: string } | null;
   /** How many skills the standard career has. */
   standard: number;
   /** How many of the standard's the role uses. */
@@ -42,6 +47,8 @@ export interface EmployerRole {
   /** How many skills it has beyond the standard. */
   own: number;
   skillIds: string[];
+  /** The company's factories that have the role, each with how many people it needs there (null where not said). */
+  factories: { factoryId: string; people: number | null }[];
 }
 
 export interface EmployerJob {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { EmployerCompany } from '../../lib/employer';
-import { factoriesInOrder, factoryRow } from '../../lib/yourCompany';
+import { factoriesInOrder, factoryRoles, factoryRow } from '../../lib/yourCompany';
 import CompanyRequestForm from '../account/CompanyRequestForm';
 import { CardNote } from '../account/parts';
 import { DetailSection, RecordList, RecordRow } from '../layout/Page';
@@ -9,8 +9,9 @@ import { panelRowClass } from '../layout/Panel';
 
 /**
  * Your company's Factories view: the company's factories, most people first, each a row that opens the factory's
- * page: its own name beside the company's, its town, its people where known and its open jobs. The card's last row
- * asks for a factory that is not listed.
+ * page: its own name beside the company's, its town, its people where known and its open jobs; under it, quiet, the
+ * roles the company placed there and how many people each needs (set in a role's editor). The card's last row asks
+ * for a factory that is not listed.
  */
 export default function FactoriesView({ company }: { company: EmployerCompany }) {
   const [asking, setAsking] = useState(false);
@@ -32,7 +33,17 @@ export default function FactoriesView({ company }: { company: EmployerCompany })
       <RecordList footer={ask} data-factories={company.companyId}>
         {factories.map((factory) => {
           const row = factoryRow(factory, company.companyName);
-          return <RecordRow key={factory.id} to={`/factories/${factory.id}`} title={row.name} subtitle={row.line} data-factory-row={factory.id} />;
+          const roles = factoryRoles(factory.id, company.roles ?? []);
+          return (
+            <RecordRow
+              key={factory.id}
+              to={`/factories/${factory.id}`}
+              title={row.name}
+              subtitle={row.line}
+              below={roles ? <p className="text-[13px] leading-[18px] text-text-3" data-factory-roles>{roles}</p> : undefined}
+              data-factory-row={factory.id}
+            />
+          );
         })}
       </RecordList>
     </DetailSection>

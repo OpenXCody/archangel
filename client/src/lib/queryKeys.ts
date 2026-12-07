@@ -42,6 +42,8 @@ export const accountKeys = {
   applicants: (jobId: string) => ['jobs', 'applicants', jobId] as const,
 
   employer: ['employer'] as const,
+  /** A company's own role (no career behind it), read by its people alone. */
+  ownRole: (companyId: string, roleId: string) => ['employer', 'own-role', companyId, roleId] as const,
   companyRequests: ['employer', 'company-requests'] as const,
 
   admin: ['admin'] as const,

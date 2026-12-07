@@ -6,6 +6,7 @@ import { wordsOf, type Hit } from '../atlas/camera';
 import { placesOf } from '../atlas/model';
 import { useAtlasModel } from '../atlas/useAtlasModel';
 import WheelStage from '../atlas/WheelStage';
+import { roleKey } from '../../lib/yourCompany';
 import type { Overlay } from '../atlas/wheel';
 
 /**
@@ -39,7 +40,7 @@ export default function RolesWheel({ roles, lit, companyName, onUnder, className
   const { taxonomy, model } = useAtlasModel();
 
   const need = useMemo(() => (model ? placesOf(model, roles.flatMap((role) => role.skillIds)) : null), [model, roles]);
-  const one = useMemo(() => roles.find((role) => role.occupation.id === lit) ?? null, [roles, lit]);
+  const one = useMemo(() => roles.find((role) => roleKey(role) === lit) ?? null, [roles, lit]);
   const litPlaces = useMemo(() => (model && one ? new Set(placesOf(model, one.skillIds)) : null), [model, one]);
   const overlay: Overlay | null = useMemo(() => (need ? { need, have: null, held: null, lit: litPlaces } : null), [need, litPlaces]);
 

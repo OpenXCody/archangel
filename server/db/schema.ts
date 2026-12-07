@@ -1139,7 +1139,8 @@ export const userGoals = pgTable(
 
 // One version per company and career; one with no changes still says the
 // company hires for the career. `origin` is where it came from: 'member',
-// 'admin', or (a later round) 'source'.
+// 'admin', or (a later round) 'source'. A row with no career and a `title` is the
+// company's own role (migration 0123): every skill on it is the company's own.
 export const companyCareers = pgTable(
   'company_careers',
   {
@@ -1147,9 +1148,9 @@ export const companyCareers = pgTable(
     companyId: uuid('company_id')
       .notNull()
       .references(() => companies.id, { onDelete: 'cascade' }),
-    occupationId: uuid('occupation_id')
-      .notNull()
-      .references(() => occupations.id, { onDelete: 'cascade' }),
+    // Null for the company's own role (migration 0123): a role that is no career of the catalogue, named by `title`.
+    occupationId: uuid('occupation_id').references(() => occupations.id, { onDelete: 'cascade' }),
+    title: text('title'),
     origin: text('origin').default('member').notNull(),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
@@ -1159,6 +1160,27 @@ export const companyCareers = pgTable(
   (table) => ({
     companyCareerKey: uniqueIndex('company_careers_company_career_key').on(table.companyId, table.occupationId),
     occupationIdx: index('company_careers_occupation_idx').on(table.occupationId),
+  })
+);
+
+// Which of a company's roles each of its factories has, and how many people it needs in it (migration 0124): the
+// company's own model of its workforce, seen by the company alone. A factory merged away takes its lines to the one
+// kept (a trigger on factories); any other delete takes them with it.
+export const companyRoleFactories = pgTable(
+  'company_role_factories',
+  {
+    companyCareerId: uuid('company_career_id')
+      .notNull()
+      .references(() => companyCareers.id, { onDelete: 'cascade' }),
+    factoryId: uuid('factory_id')
+      .notNull()
+      .references(() => factories.id, { onDelete: 'cascade' }),
+    people: integer('people'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.companyCareerId, table.factoryId] }),
+    factoryIdx: index('company_role_factories_factory_idx').on(table.factoryId),
   })
 );
 

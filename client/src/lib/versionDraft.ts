@@ -51,7 +51,7 @@ function draftSkill(skill: VersionSkill): DraftSkill {
 }
 
 /** The draft a version opens as. */
-export function draftFromVersion(version: Version): VersionDraft {
+export function draftFromVersion(version: Pick<Version, 'skills' | 'leftOut'>): VersionDraft {
   return {
     skills: [...version.skills, ...version.leftOut].map(draftSkill).sort(byOrder),
     out: version.leftOut.map((skill) => skill.id),
@@ -110,7 +110,7 @@ export function addSkill(draft: VersionDraft, skill: Pick<Skill, 'id' | 'name'> 
  * save was on its way included. An addition taken off again in this visit
  * stays shown.
  */
-export function mergeSaved(draft: VersionDraft, saved: Version): VersionDraft {
+export function mergeSaved(draft: VersionDraft, saved: Pick<Version, 'skills' | 'leftOut'>): VersionDraft {
   const fresh = new Map([...saved.skills, ...saved.leftOut].map((skill) => [skill.id, draftSkill(skill)]));
   // A standard skill the answer no longer names has left the standard, and goes; an addition taken off
   // in this visit (or added a moment ago, and not yet saved) is the draft's own, and stays.
@@ -127,7 +127,7 @@ export function mergeSaved(draft: VersionDraft, saved: Version): VersionDraft {
 }
 
 /** What a save sends: each list whole. Tools are sent only for skills on the path. */
-export function changesOf(draft: VersionDraft): Required<VersionChanges> {
+export function changesOf(draft: VersionDraft): Required<Pick<VersionChanges, 'added' | 'leftOut' | 'tools'>> {
   const on = draft.skills.filter((skill) => isOn(draft, skill));
   const pairs = new Map(on.flatMap((skill) => skill.tools.map((tool) => [runKey(skill.id, tool.id), { skillId: skill.id, toolId: tool.id }] as const)));
   return {
