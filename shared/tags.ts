@@ -154,6 +154,21 @@ export function factoryTags(factory: { naics?: string | null; subsector?: string
   return bySubsector ? [bySubsector] : [];
 }
 
+/**
+ * A company's tags from its factories' codes as a list carries them (`codes`: each six-digit code with how many of
+ * its factories carry it; `uncoded`: how many carry none, which take its hand tags, else its leading industry's):
+ * the same pool `companyTagPool` makes from the factories themselves. With no codes given, its hand tags, else its
+ * leading industry's.
+ */
+export function companyTagsFrom(company: { name: string; industry?: string | null; codes?: readonly { naics: string; n: number }[] | null; uncoded?: number | null }): TagRef[] {
+  const codes = company.codes ?? [];
+  const factories: { naics?: string | null; subsector?: string | null; companyName?: string | null }[] = [];
+  for (const code of codes) for (let i = 0; i < Math.min(code.n, 500); i++) factories.push({ naics: code.naics, subsector: company.industry, companyName: company.name });
+  const rest = codes.length === 0 ? 1 : Math.min(company.uncoded ?? 0, 500);
+  for (let i = 0; i < rest; i++) factories.push({ subsector: company.industry, companyName: company.name });
+  return companyTagPool(factories);
+}
+
 /** A company's tags: every tag its factories have, the most common first, ties by the tags' own order. */
 export function companyTagPool(factories: { naics?: string | null; subsector?: string | null; companyName?: string | null }[]): TagRef[] {
   const counts = new Map<string, { ref: TagRef; count: number }>();

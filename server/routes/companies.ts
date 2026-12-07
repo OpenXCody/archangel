@@ -13,7 +13,7 @@ import { sourcesOf } from '../lib/sources.js';
 import { int, rowsOf, text, type Row } from '../lib/rows.js';
 import { byCompanyStanding, companyIndustries, companyIndustry, companyStandings, standingOf } from '../lib/industries.js';
 import { industryByName, industryBySlug } from '../../shared/industry.js';
-import { factoryUnderTag, filterTag } from '../lib/tags.js';
+import { companyCodesSql, companyUncodedSql, factoryUnderTag, filterTag } from '../lib/tags.js';
 import { ownCareers } from '../lib/careers.js';
 import { versionsOfCompany } from '../lib/versions.js';
 import { toolsMadeBy } from '../lib/tools.js';
@@ -108,6 +108,9 @@ router.get('/', handle(async (req: Request, res: Response) => {
       name: companies.name,
       // The industry most of its plants are in (one of the 21, or null), not the free text on the row.
       industry: companyIndustry(sql`${companies.id}`),
+      // Its factories' own codes, for the tags its line says (shared/tags.ts: companyTagsFrom).
+      codes: sql<{ naics: string; n: number }[]>`${companyCodesSql(sql`${companies.id}`)}`,
+      uncoded: sql<number>`${companyUncodedSql(sql`${companies.id}`)}`,
       description: companies.description,
       domain: companies.domain,
       featured: companies.featured,

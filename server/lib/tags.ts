@@ -46,3 +46,16 @@ export function factoryUnderTag(table: string, slug: string, companyName?: SQL):
     ))
   )`;
 }
+
+/**
+ * A company's factories by their own six-digit code, for the tags its line says (`companyTagsFrom` in
+ * shared/tags.ts): `[{ naics, n }]`, with `uncoded` the factories that carry none (they take the company's hand
+ * tags, else its leading industry's). So a list, search and a company's page say the same of it.
+ */
+export function companyCodesSql(companyId: SQL): SQL {
+  return sql`(SELECT COALESCE(json_agg(json_build_object('naics', cc.naics, 'n', cc.n)), '[]'::json)
+              FROM (SELECT naics, COUNT(*)::int AS n FROM factories WHERE company_id = ${companyId} AND naics IS NOT NULL GROUP BY naics) cc)`;
+}
+export function companyUncodedSql(companyId: SQL): SQL {
+  return sql`(SELECT COUNT(*)::int FROM factories WHERE company_id = ${companyId} AND naics IS NULL)`;
+}

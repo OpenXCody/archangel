@@ -4,7 +4,7 @@ import { ArrowLeft, Loader2 } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatFactoryName } from '@shared/displayName';
-import { useDecidePlace, usePostingSources, useWaitingPlaces, type PostingSource, type WaitingPlace } from '../../lib/postings';
+import { unknownAcross, useDecidePlace, usePostingSources, useWaitingPlaces, type PostingSource, type WaitingPlace } from '../../lib/postings';
 import { formatDay, formatDayCapital } from '../../lib/dates';
 import { cityState, titleCase } from '../../lib/places';
 import { CardNote, Dot, ErrorNote, LoadError, RowsSkeleton, busyButtonClass, fieldClass, outlineButtonClass, rowClass, textButtonClass } from '../account/parts';
@@ -224,37 +224,59 @@ export function PostingRuns() {
     );
   }
   const open = sources.data.reduce((sum, source) => sum + source.openJobs, 0);
+  const lacking = unknownAcross(sources.data);
   return (
-    <Panel
-      title="Postings"
-      description={`Employers' public job postings, read every day by the intake runner. ${n(open)} ${open === 1 ? 'job is' : 'jobs are'} open from them.`}
-    >
-      {sources.isFetching && !sources.data ? (
-        <RowsSkeleton rows={2} />
-      ) : (
-        <ul data-posting-sources>
-          {sources.data.map((source) => (
-            <li key={source.slug} className={cn(rowClass, 'py-3')} data-posting-source={source.slug}>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-                <p className="min-w-0 break-words text-sm text-text-1">{source.employer}</p>
-                <p className="shrink-0 text-xs tabular-nums text-text-3">
-                  {source.stale ? (
-                    // A board no run has read to its end in two days: its jobs are not kept in step, and will expire.
-                    <span className="text-text-1" data-board-stale="">
-                      {source.lastComplete ? `Last read ${formatDay(source.lastComplete)}` : 'Never read in full'}
-                      <Dot />
-                      stale
-                    </span>
-                  ) : source.run ? (
-                    formatDayCapital(source.run.startedAt)
-                  ) : (
-                    ''
-                  )}
-                  {source.openJobs > 0 && (
-                    <>
-                      <Dot />
-                      {n(source.openJobs)} open
-                    </>
+    <>
+      {lacking.length > 0 && (
+        <Panel
+          title="Asked for, not in the catalogue"
+          description="Phrases the postings ask for that no skill or tool of the catalogue matches, over every employer's latest run: a skill or a tool to add, or another name for one that is there."
+          data-postings-unknown=""
+        >
+          <ul>
+            {lacking.map((entry) => (
+              <li key={entry.phrase} className={cn(rowClass, 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2')} data-unknown-phrase={entry.phrase}>
+                <span className="min-w-0 break-words text-sm text-text-1">{entry.phrase}</span>
+                <span className="shrink-0 text-xs tabular-nums text-text-3">
+                  {n(entry.postings)} {entry.postings === 1 ? 'posting' : 'postings'}
+                  <Dot />
+                  {entry.employers.length > 2 ? `${entry.employers.slice(0, 2).join(', ')} and ${entry.employers.length - 2} more` : entry.employers.join(', ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      <Panel
+        title="Postings"
+        description={`Employers' public job postings, read every day by the intake runner. ${n(open)} ${open === 1 ? 'job is' : 'jobs are'} open from them.`}
+      >
+        {sources.isFetching && !sources.data ? (
+          <RowsSkeleton rows={2} />
+        ) : (
+          <ul data-posting-sources>
+            {sources.data.map((source) => (
+              <li key={source.slug} className={cn(rowClass, 'py-3')} data-posting-source={source.slug}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                  <p className="min-w-0 break-words text-sm text-text-1">{source.employer}</p>
+                  <p className="shrink-0 text-xs tabular-nums text-text-3">
+                    {source.stale ? (
+                      // A board no run has read to its end in two days: its jobs are not kept in step, and will expire.
+                      <span className="text-text-1" data-board-stale="">
+                        {source.lastComplete ? `Last read ${formatDay(source.lastComplete)}` : 'Never read in full'}
+                        <Dot />
+                        stale
+                      </span>
+                    ) : source.run ? (
+                      formatDayCapital(source.run.startedAt)
+                    ) : (
+                      ''
+                    )}
+                    {source.openJobs > 0 && (
+                      <>
+                        <Dot />
+                        {n(source.openJobs)} open
+    </>
                   )}
                 </p>
               </div>
@@ -266,5 +288,6 @@ export function PostingRuns() {
         </ul>
       )}
     </Panel>
+    </>
   );
 }

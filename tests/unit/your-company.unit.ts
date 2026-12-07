@@ -29,12 +29,14 @@ import {
 
 // --- The address --------------------------------------------------------------------
 
-test('three views, in the row\'s order: Jobs, Roles, Factories', () => {
-  assert.deepEqual([...COMPANY_VIEWS], ['jobs', 'roles', 'factories']);
+test('five views, in the row\'s order: Jobs, Roles, Factories, Talent, Supply', () => {
+  assert.deepEqual([...COMPANY_VIEWS], ['jobs', 'roles', 'factories', 'talent', 'supply']);
   assert.deepEqual(
     COMPANY_VIEWS.map((view) => COMPANY_VIEW_LABEL[view]),
-    ['Jobs', 'Roles', 'Factories']
+    ['Jobs', 'Roles', 'Factories', 'Talent', 'Supply']
   );
+  assert.equal(readCompanyView('talent'), 'talent');
+  assert.equal(readCompanyView('supply'), 'supply');
 });
 
 test('the view is read from the address; Jobs for none and for a word that is no view', () => {

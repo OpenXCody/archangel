@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { INDUSTRIES } from '../../shared/industry.js';
 import { filterTag, tagCaseSql, tagCodeCases } from '../../server/lib/tags.js';
-import { COMPANY_TAGS, TAGS, TAG_BY_CODE, TAG_BY_SUBSECTOR, factoryTags, companyTagPool, tagBySlug, tagLabel, type TagRef } from '../../shared/tags.js';
+import { COMPANY_TAGS, TAGS, TAG_BY_CODE, TAG_BY_SUBSECTOR, factoryTags, companyTagPool, companyTagsFrom, tagBySlug, tagLabel, type TagRef } from '../../shared/tags.js';
 
 /*
  * The tags (shared/tags.ts) are a standard: each has one definition, every code and subsector reaches one that
@@ -117,4 +117,21 @@ test("the server's SQL reads a factory's code as TAG_BY_CODE does: every prefix,
   assert.equal(filterTag('aircraft'), 'aircraft');
   assert.equal(filterTag('other'), null);
   assert.equal(filterTag('Transportation Equipment Manufacturing'), null);
+});
+
+test("a company's line says what its factories' own codes say, as its page does, never its leading industry's alone", () => {
+  // A shipbuilder files under Transportation Equipment, the industry Vehicles is read from when nothing else is known.
+  const ships = companyTagsFrom({ name: 'Any Shipyard', industry: 'Transportation Equipment Manufacturing', codes: [{ naics: '336611', n: 2 }], uncoded: 0 });
+  assert.equal(ships[0]?.tag, 'ships');
+  assert.ok(!ships.some((ref) => ref.tag === 'vehicles'));
+  // The most common first: two aircraft factories over one with no code of its own.
+  const planes = companyTagsFrom({ name: 'Any Planemaker', industry: 'Transportation Equipment Manufacturing', codes: [{ naics: '336411', n: 2 }], uncoded: 1 });
+  assert.equal(planes[0]?.tag, 'aircraft');
+  // With no code given, the leading industry's tag, as before.
+  assert.equal(companyTagsFrom({ name: 'Any Carmaker', industry: 'Transportation Equipment Manufacturing' })[0]?.tag, 'vehicles');
+  // The same as the pool of the factories themselves.
+  assert.deepEqual(
+    companyTagsFrom({ name: 'Mixed', industry: 'Transportation Equipment Manufacturing', codes: [{ naics: '336611', n: 1 }, { naics: '336411', n: 3 }], uncoded: 0 }),
+    companyTagPool([{ naics: '336611' }, { naics: '336411' }, { naics: '336411' }, { naics: '336411' }])
+  );
 });

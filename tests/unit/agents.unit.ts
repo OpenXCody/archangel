@@ -64,6 +64,8 @@ test('an agent reads every public read and only the admin reads it is given', ()
     '/api/employer',
     '/api/employer/companies',
     '/api/employer/company-requests',
+    '/api/employer/supply',
+    '/api/employer/talent',
     '/api/jobs/:id/applications',
     '/api/me/applications',
     '/api/me/careers/reach',

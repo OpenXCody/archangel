@@ -11,10 +11,10 @@ import type { EmployerCompany, EmployerFactory, EmployerRole } from './employer'
  * a unit test holds the words.
  */
 
-export const COMPANY_VIEWS = ['jobs', 'roles', 'factories'] as const;
+export const COMPANY_VIEWS = ['jobs', 'roles', 'factories', 'talent', 'supply'] as const;
 export type CompanyView = (typeof COMPANY_VIEWS)[number];
 
-export const COMPANY_VIEW_LABEL: Record<CompanyView, string> = { jobs: 'Jobs', roles: 'Roles', factories: 'Factories' };
+export const COMPANY_VIEW_LABEL: Record<CompanyView, string> = { jobs: 'Jobs', roles: 'Roles', factories: 'Factories', talent: 'Talent', supply: 'Supply' };
 
 /** The view an address names; Jobs for none, and for a word that is no view. */
 export function readCompanyView(value: string | null | undefined): CompanyView {

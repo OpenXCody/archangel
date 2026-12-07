@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { sql, type SQL } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { browsableCompanyNameSql } from '../lib/companyFilters.js';
+import { companyCodesSql, companyUncodedSql } from '../lib/tags.js';
 import { factoryInArea, factoryInScope } from '../lib/scope.js';
 import { FOCUS_AREAS } from '../../shared/scope.js';
 import { STATE_CODE_TO_NAME } from '../../shared/states.js';
@@ -96,6 +97,7 @@ async function loadEmployers() {
              WHERE f.company_id = c.id AND ${factoryInScope('f')} AND f.primary_naics_description IN (${INDUSTRY_NAME_LIST})) AS industry,
            cs.factories AS site_count, cs.factories, cs.counted, cs.people, cs.open_jobs,
            ${newIndustriesJson(sql`c.id`)} AS new_industries,
+           ${companyCodesSql(sql`c.id`)} AS codes, ${companyUncodedSql(sql`c.id`)} AS uncoded,
            (SELECT COUNT(DISTINCT f.state)::int FROM factories f WHERE f.company_id = c.id AND ${factoryInScope('f')}) AS state_count
     FROM companies c
     INNER JOIN LATERAL (${companyStandings({ of: sql`c.id` })}) cs ON TRUE
@@ -109,6 +111,8 @@ async function loadEmployers() {
     slug: text(r.slug),
     domain: text(r.domain),
     industry: text(r.industry),
+    codes: (r.codes ?? []) as { naics: string; n: number }[],
+    uncoded: int(r.uncoded),
     siteCount: int(r.site_count),
     stateCount: int(r.state_count),
     people: standingOf(r).people,
